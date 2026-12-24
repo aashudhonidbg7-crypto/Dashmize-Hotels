@@ -1,0 +1,21 @@
+/* V8 — Approved ribbon refinements; no module logic changes. */
+#appShell .sidebar { padding-top:16px; }
+.dm-global-header { width:100%; box-sizing:border-box; min-width:0; gap:14px; }
+.dm-header-spacer { flex:1 1 0; min-width:0; }
+.dm-brand { flex-shrink:0; }
+.dm-slogan { flex:0 1 330px; min-width:0; padding-left:14px; }
+.dm-slogan img { display:block; width:100%; max-width:310px; height:auto; }
+.dm-org-wrap { flex:0 1 auto; }
+.dm-org-button { max-width:250px; }
+.dm-global-header > .dropdown,.dm-bell { flex-shrink:0; }
+#appShell .main { min-width:0; width:calc(100% - 230px); box-sizing:border-box; }
+.dm-add-dialog { position:fixed; inset:0; margin:auto; width:min(460px,calc(100vw - 32px)); border:1px solid #e1e6ee; border-radius:12px; padding:0; color:#172b45; box-shadow:0 18px 60px #172b4533; }
+.dm-add-dialog::backdrop { background:#14243b55; }
+.dm-dialog-heading,.dm-dialog-footer { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; gap:10px; }
+.dm-dialog-heading { border-bottom:1px solid #e5e7eb; }
+.dm-dialog-heading h5 { margin:0; font-size:18px; }
+.dm-dialog-heading button { border:0; background:none; font-size:24px; color:#64748b; }
+.dm-dialog-body { padding:24px 22px; }
+.dm-dialog-footer { justify-content:flex-end; border-top:1px solid #e5e7eb; }
+@media(max-width:950px){.dm-slogan{display:none;}}
+@media(max-width:600px){.dm-global-header{gap:6px;padding:0 8px}.dm-brand strong{font-size:16px}.dm-brand img{width:30px}.dm-org-button{max-width:140px;padding:7px}.dm-global-header .user-menu-name{display:none}.dm-bell{padding:4px}}

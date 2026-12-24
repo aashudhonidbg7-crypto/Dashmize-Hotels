@@ -1,0 +1,2 @@
+const bookingSearch=document.querySelector('#page-bookings .register-search');if(bookingSearch){byId('bookingTools').prepend(bookingSearch);bookingSearch.removeAttribute('oninput');bookingSearch.addEventListener('input',()=>{bookingPage=0;renderBookings();});}
+byId('v2Modal').addEventListener('hidden.bs.modal',()=>{if(registerURL)URL.revokeObjectURL(registerURL);registerURL=null;registerFiles=[];});

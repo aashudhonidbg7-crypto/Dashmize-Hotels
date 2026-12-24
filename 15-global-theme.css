@@ -1,0 +1,17 @@
+/* Shared workspace canvas: fill the viewport even on short pages. */
+html, body { background: #fff; }
+#appShell { --bg: #fff; background: #fff; min-height: var(--dm-viewport-height, 100vh); }
+#appShell .main { background: #fff; min-height: var(--dm-viewport-height, 100vh); }
+#appShell .page { background: #fff; }
+/* Shared table scroll regions: keep headers visible within each register. */
+#appShell .panel:has(table), #appShell .g2b-table-wrap,
+.table-responsive, #roomLogTable, .dm-table-scroll {
+    max-height: min(65vh, 680px); overflow: auto;
+}
+#appShell table, .modal table, #roomLogTable table { border-collapse: separate; border-spacing: 0; }
+#appShell table thead th, .modal table thead th, #roomLogTable table thead th,
+#appShell table > tbody > tr:first-child > th, .modal table > tbody > tr:first-child > th {
+    position: sticky; top: 0; z-index: 3; background: #f8f9fb;
+    box-shadow: 0 1px 0 #e5e7eb;
+}
+@media print { #appShell table th, .modal table th { position: static !important; } .dm-table-scroll, .table-responsive { max-height: none; overflow: visible; } }

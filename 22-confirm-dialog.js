@@ -1,0 +1,1 @@
+function dashmizeDeleteConfirm(title,message){const dialog=byId('dmDeleteDialog');if(dialog.open)return Promise.resolve(false);byId('dmDeleteTitle').textContent=title;byId('dmDeleteBody').textContent=message;dialog.returnValue='cancel';return new Promise(resolve=>{dialog.addEventListener('close',()=>resolve(dialog.returnValue==='delete'),{once:true});dialog.showModal();});}

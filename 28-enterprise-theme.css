@@ -1,0 +1,102 @@
+/* Dashmize V7 — white enterprise workspace, deep navy/blue accents. */
+#appShell .sidebar{transition:width .18s ease,padding .18s ease}
+#appShell .main{transition:margin-left .18s ease,width .18s ease}
+#appShell .sidebar .nav-link{min-height:43px;white-space:nowrap;align-items:center;gap:11px}
+#appShell .sidebar .nav-link i{flex:0 0 19px;text-align:center;font-size:17px}
+#appShell .sidebar .dm-nav-label{overflow:hidden;text-overflow:ellipsis}
+#appShell .sidebar-footer{padding-top:14px;margin-top:auto;border-top:1px solid #e5eaf0}
+.dm-power{display:flex;align-items:center;gap:9px;text-align:left;background:#f6f9ff;border:1px solid #e5ebf5;border-radius:11px;padding:9px 8px;min-width:0}
+.dm-power-mark{width:29px;height:29px;border-radius:8px;background:#fff;display:grid;place-items:center;flex:0 0 29px;color:#2464c5;overflow:hidden;border:1px solid #dce7f8}
+.dm-power-mark img{width:25px!important;height:25px;object-fit:contain}
+.dm-power-mark i{display:none}.dm-power-mark.no-logo i{display:block}
+.dm-power-text{display:flex;flex:1;min-width:0;flex-direction:column;line-height:1.2;gap:2px}
+.dm-power-text small{font-size:9px;letter-spacing:.2px;color:#728096}
+.dm-power-text strong{font-size:14px;color:#213d6a;font-weight:750;letter-spacing:-.25px}
+.dm-collapse-btn{height:30px;width:29px;display:grid;place-items:center;border:1px solid #dde5f0;background:white;border-radius:7px;color:#385988;flex:0 0 29px}
+.dm-collapse-btn:hover{background:#e8f1ff;border-color:#b8cdef}
+#appShell.dm-sidebar-min .sidebar{width:66px;padding:16px 8px 14px}
+#appShell.dm-sidebar-min .main{margin-left:66px;width:calc(100% - 66px)}
+#appShell.dm-sidebar-min .sidebar .nav-link{justify-content:center;padding:10px 0;gap:0}
+#appShell.dm-sidebar-min .sidebar .dm-nav-label,#appShell.dm-sidebar-min .dm-power-text{display:none}
+#appShell.dm-sidebar-min .dm-power{flex-direction:column;gap:7px;padding:8px 0}
+#appShell.dm-sidebar-min .sidebar-footer{padding-top:10px}
+.dm-v7-billing-grid{grid-template-columns:minmax(235px,.75fr) minmax(0,1.8fr);min-height:245px;border:1px solid #e4e9f0;border-radius:11px;box-shadow:none;overflow:visible}
+.dm-v7-billing-grid .dm-bill-list{border-radius:11px 0 0 11px}
+.dm-v7-billing-grid .dm-bill-list-head{padding:18px 18px 13px;background:#fff;border-radius:11px 0 0 0}
+.dm-v7-billing-grid .dm-bill-list-head h6{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:650}
+.dm-count-pill{font-size:12px;font-weight:600;color:#355c89;padding:3px 8px;border-radius:6px;background:#edf3fa}
+.dm-bill-placeholder{display:flex;min-height:190px;align-items:center;justify-content:center;gap:10px;color:#748296;font-size:15px}
+.dm-bill-placeholder i{color:#9daec4;font-size:21px}
+.dm-tax-register{margin-top:27px}
+.dm-tax-register h5{font-size:21px;font-weight:650;color:#1b3049;margin-bottom:16px}
+.dm-invoice-filters{display:flex;justify-content:space-between;gap:13px;flex-wrap:wrap;align-items:end;padding:12px 14px;background:#fff;border:1px solid #e5eaf0;border-radius:9px}
+.dm-filter-dates,.dm-filter-actions,.dm-invoice-toolbar,.dm-inv-selection{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.dm-filter-dates label{font-size:12px;display:flex;flex-direction:column;gap:5px;color:#647184}
+.dm-filter-dates input{min-width:155px}.dm-filter-dates .btn{margin-bottom:0}
+.dm-invoice-toolbar{margin:14px 0 12px;align-items:center}
+.dm-invoice-toolbar #dmInvSearch{width:min(255px,100%)}
+.dm-invoice-toolbar .form-select{width:auto;max-width:100%;min-width:145px}
+.dm-inv-selection{margin-left:auto;align-items:center;font-size:12px;color:#53677d}
+.dm-tax-table{border:1px solid #e3e9f1;border-radius:9px;overflow:auto;max-height:calc(var(--dm-viewport-height, 100vh) - 205px);min-height:110px}
+.dm-tax-table table{border-collapse:separate;border-spacing:0;width:100%;min-width:850px}
+.dm-tax-table th{position:sticky;top:0;z-index:2;background:#f6f8fb;color:#5d6c80;border-bottom:1px solid #e3e9f0;padding:13px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.dm-tax-table td{padding:12px;border-bottom:1px solid #edf0f5;vertical-align:middle;font-size:13px}
+.dm-tax-table tbody tr:hover{background:#f8fbff}
+.dm-tax-table th:first-child,.dm-tax-table td:first-child{padding-right:6px;width:41px;text-align:center}
+.dm-tax-table input[type=checkbox]{accent-color:#2465d4;width:15px;height:15px;cursor:pointer;vertical-align:middle}
+.dm-invoice-link{font-size:13px;font-weight:600;padding:0;text-align:left;color:#2361b1;text-decoration:none}
+.dm-amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
+.dm-e-status{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:650;white-space:nowrap}
+.dm-e-status.live{background:#e5f5eb;color:#18723c}.dm-e-status.sandbox{background:#fff1d6;color:#96620c}.dm-e-status.cancelled{background:#fbe8e9;color:#a22130}
+.dm-inv-footer{display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:#65778c;font-size:12px;gap:14px;flex-wrap:wrap}
+.dm-inv-footer select{border:1px solid #dce4ec;border-radius:5px;padding:4px 7px;background:#fff;color:#43556d;margin-left:6px}
+.dm-invoice,.dm-invoice.classic,.dm-invoice.minimal,.dm-invoice.teal,.dm-invoice.compact,.dm-invoice tr,.dm-invoice td,.dm-invoice .taxable-row,.dm-invoice .total-row,.dm-invoice .inv-details h3{background:#fff!important;color:#1e3247}
+.dm-invoice .total-row td{font-weight:750;border-top:2px solid #b9c6d7}
+.dm-invoice th,.dm-invoice.minimal th{background:#17416f!important;color:#fff!important}
+.dm-invoice .doc-meta strong,.dm-invoice.minimal .doc-meta strong{background:#17416f!important;color:#fff!important}
+.dm-invoice header h1{color:#17416f}
+.dm-food-tax-note{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#f4f8ff;border:1px solid #dce8fb;border-radius:8px;color:#284b78;font-size:13px;line-height:1.4}
+.dm-food-tax-note>i{font-size:19px}.dm-food-tax-note>span{flex:1}.dm-food-tax-note small{display:block;color:#647488;font-size:11px;margin-top:3px}
+.dm-food-tax-review{display:grid;gap:8px;background:#fff7e9;border:1px solid #f0ddbd;color:#865d18;border-radius:8px;padding:13px;margin-bottom:17px;font-size:13px}
+.dm-food-tax-review button{justify-self:start}
+.dm-v7-label{display:flex;flex-direction:column;gap:7px;color:#657287;font-size:13px;font-weight:550}
+#dmRecoRoot{font-family:inherit;gap:18px}
+#dmRecoRoot .dm-reco-heading h4{font-size:24px;letter-spacing:-.4px;color:#1c3049}
+#dmRecoRoot .dm-reco-tabs{gap:8px}
+#dmRecoRoot .dm-reco-tabs button{font-size:14px;padding:12px 17px}
+#dmRecoRoot .dm-reco-tabs button.active{background:#eef4fe;border-bottom-color:#2369d3;color:#2a57a2}
+#dmRecoRoot .dm-reco-scope{background:white;padding:16px;border-radius:9px}
+#dmRecoRoot .dm-reco-empty{border-color:#dce5f3;background:#fff;min-height:350px}
+.dm-reco-drawer{font-family:inherit;width:min(516px,100vw);border:0;border-radius:12px 0 0 12px;box-shadow:-10px 0 35px #23375718}
+.dm-reco-drawer .dm-reco-dialog-head{padding:22px 23px;border-bottom:1px solid #e9edf3;align-items:center}
+.dm-reco-drawer .dm-reco-dialog-head h5{font-size:18px;font-weight:650;color:#1b2e45;margin:0}
+.dm-reco-drawer .dm-reco-dialog-head small:empty{display:none}
+.dm-reco-drawer .dm-reco-dialog-body{padding:22px;gap:19px}
+.dm-reco-orgline{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#647286;padding-bottom:4px}
+.dm-reco-orgline strong{font-weight:600;color:#254e98;text-align:right}
+.dm-reco-scope-value,.dm-reco-period>div{border:1px solid #d5dfed;border-radius:7px;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;min-height:39px;color:#223650;font-size:13px;background:#fff;font-weight:500}
+.dm-reco-scope-value button{font-size:12px;padding:0;text-decoration:none}
+.dm-reco-period{display:grid;gap:7px;font-size:13px;color:#607083}
+.dm-reco-period>div{justify-content:flex-start;gap:9px}
+.dm-reco-input-card{border:1px solid #e2e8f1;border-radius:11px;padding:16px;display:flex;flex-direction:column;gap:24px;background:#fff}
+.dm-reco-upload-section{display:flex;flex-direction:column;gap:10px}
+.dm-reco-source-label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dm-reco-source-label h6{margin:0;color:#52647b;font-size:14px;font-weight:600}
+.dm-reco-source-label .btn-link{font-size:12px;padding:0;text-decoration:none}
+.dm-reco-outline{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #b7cee9;border-radius:7px;background:#fff;color:#275da8;font-size:13px;font-weight:550;padding:10px}
+.dm-reco-outline:hover{background:#f5f9ff}
+.dm-reco-upload-card{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;width:100%;min-height:110px;border:1px dashed #a8c0e6;border-radius:9px;background:#f3f7fe;color:#2a5ca2;text-align:center;padding:14px}
+.dm-reco-upload-card:hover{background:#e9f2ff;border-color:#3679cd}
+.dm-reco-upload-card i{font-size:23px}.dm-reco-upload-card strong{font-weight:600;font-size:13px}.dm-reco-upload-card small{font-size:11px;color:#75849a}
+.dm-reco-outline:disabled,.dm-reco-upload-card:disabled{opacity:.55;cursor:not-allowed}
+.dm-reco-loaded{display:flex;align-items:center;gap:10px;border:1px solid #d7eadd;background:#f4fbf6;padding:11px;border-radius:8px;color:#276742}
+.dm-reco-loaded>i{font-size:20px}.dm-reco-loaded>div{flex:1;min-width:0}.dm-reco-loaded strong,.dm-reco-loaded small{display:block;overflow-wrap:anywhere;font-size:12px}.dm-reco-loaded small{color:#597563;margin-top:3px;font-size:11px}
+.dm-reco-advanced{border:1px solid #e3e9f0;border-radius:8px;padding:11px;color:#54677c;font-size:13px}
+.dm-reco-advanced .dm-reco-fields{margin-top:12px}
+.dm-reco-policy{margin:0;color:#728096;font-size:12px;line-height:1.5}
+.dm-reco-drawer .dm-reco-dialog-foot{padding:15px 22px;background:white;border-top:1px solid #e6ebf1;gap:10px;justify-content:space-between}
+.dm-reco-drawer .dm-reco-dialog-foot .btn{padding:9px 16px;border-radius:8px}
+.dm-reco-drawer .dm-reco-dialog-foot .btn-primary:disabled{background:#95afd6;border-color:#95afd6}
+@media(max-width:950px){.dm-v7-billing-grid{grid-template-columns:1fr}.dm-v7-billing-grid .dm-bill-list{border-radius:11px 11px 0 0;border-right:0}.dm-tax-register{margin-top:22px}}
+@media(max-width:620px){#appShell.dm-sidebar-min .main{padding-left:12px;padding-right:12px}.dm-filter-dates input{min-width:120px}.dm-invoice-filters{padding:10px}.dm-invoice-toolbar .form-select{width:100%}.dm-reco-drawer .dm-reco-dialog-body{padding:17px}}
+@media print{.dm-invoice,.dm-invoice.classic{background:white!important}.dm-invoice td,.dm-invoice .total-row td{background:white!important;color:#1e3247!important}.dm-invoice th{background:#17416f!important;color:white!important}}
