@@ -1,24 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-auth-page="login" data-page-title="Login | Dashmize Hotels">
+<html lang="en" data-auth-page="home" data-page-title="Dashmize Hotels | Hotel Management Software">
 <head>
 <meta charset="UTF-8">
-<base href="../">
+<base href="./">
 <link rel="icon" href="assets/img/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" sizes="180x180">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title id="pageTitle">Login | Dashmize Hotels</title>
-<meta name="description" content="Sign in to your Dashmize Hotels workspace to manage reservations, guests, operations and billing.">
+<title id="pageTitle">Dashmize Hotels | Hotel Management Software</title>
+<meta name="description" content="Manage hotel rooms, reservations, guests, housekeeping, GST-ready billing, food and beverage, expenses and reconciliation with Dashmize Hotels. Sign in or create an account.">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://hotel.dashmize.in/login/">
-<meta property="og:type" content="website"><meta property="og:title" content="Login | Dashmize Hotels">
-<meta property="og:description" content="Sign in to your Dashmize Hotels workspace to manage reservations, guests, operations and billing.">
-<meta property="og:url" content="https://hotel.dashmize.in/login/"><meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://hotel.dashmize.in/">
+<meta property="og:type" content="website"><meta property="og:title" content="Dashmize Hotels | Hotel Management Software">
+<meta property="og:description" content="AI-powered hotel operations: bookings, room management, GST-ready billing and reconciliation in one workspace.">
+<meta property="og:url" content="https://hotel.dashmize.in/"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Dashmize Hotels","alternateName":"Dashmize","url":"https://hotel.dashmize.in/"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dashmize Hotels","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"https://hotel.dashmize.in/","description":"Hotel operations, reservations, guest management, billing, expenses and reconciliation software."}</script>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="assets/vendor/bootstrap-icons.css">
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
 <link rel="stylesheet" href="assets/css/01-base.css">
 <link rel="stylesheet" href="assets/css/02-reconciliation-core.css">
 <link rel="stylesheet" href="assets/css/03-shared-controls.css"><link rel="stylesheet" href="assets/css/04-room-register.css"><link rel="stylesheet" href="assets/css/05-dashboard.css">
@@ -134,7 +135,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      kept in HTML so it is accessible and can be edited without changing the artwork. -->
 <main id="loginScreen" class="auth-wrap dm-auth">
   <section class="dm-auth-showcase" aria-label="About Dashmize">
-    <div class="dm-auth-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42"><span>Dashmize</span></div>
+    <div class="dm-auth-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42"><span class="dm-auth-wordmark"><span class="dm-wordmark-crop"><img class="dm25-light-mark" src="assets/img/dashmize-wordmark-hd.webp" alt="Dashmize"><img class="dm25-gold-dot" src="assets/img/dashmize-wordmark-hd.webp" alt="" aria-hidden="true"></span></span></div>
     <div class="dm-auth-intro">
       <p class="dm-auth-eyebrow">AI-powered hotel operations</p>
       <h1>Run every part of your hotel<br class="dm-desktop-break"> from one clean system.</h1>
@@ -143,14 +144,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <ul class="dm-auth-features">
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>Guest registration &amp; booking management</span></li>
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>Room &amp; housekeeping status tracking</span></li>
+        <li><span class="dm-auth-tick" aria-hidden="true"></span><span>Online booking &amp; channel management</span></li>
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>GST-ready billing &amp; invoicing</span></li>
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>Expense approvals &amp; vendor management</span></li>
+        <li><span class="dm-auth-tick" aria-hidden="true"></span><span>GST &amp; bank reconciliation</span></li>
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>UPI QR &amp; payment gateway collection</span></li>
         <li><span class="dm-auth-tick" aria-hidden="true"></span><span>Role-based staff access</span></li>
       </ul>
       <figure class="dm-auth-laptop" id="dmLaptopPreview" aria-label="Illustrative Dashmize hotel operations animation">
 <div class="dm-laptop-stage" aria-hidden="true">
-  <img class="dm-laptop-body" src="assets/img/laptop-showcase.webp" alt="" width="1536" height="1024" draggable="false">
+  <img class="dm-laptop-body" src="assets/img/mac-front.webp" alt="" width="1536" height="1024" draggable="false">
   <div class="dm-laptop-screen"><img alt="" draggable="false"><img alt="" draggable="false"></div>
   <div class="dm-laptop-metric">
     <span class="dm-metric-icon"><i class="bi bi-door-open"></i></span>
@@ -163,27 +166,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <section class="dm-auth-right" aria-label="Account access">
     <div class="dm-auth-content">
       <section id="loginFormBox" class="dm-auth-pane">
-        <div class="dm-auth-mobile-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42">Dashmize</div>
+        <div class="dm-auth-mobile-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42"><span class="dm-auth-wordmark"><span class="dm-wordmark-crop"><img class="dm25-light-mark" src="assets/img/dashmize-wordmark-hd.webp" alt="Dashmize"><img class="dm25-gold-dot" src="assets/img/dashmize-wordmark-hd.webp" alt="" aria-hidden="true"></span></span></div>
         <h2>Welcome back</h2>
-        <p class="dm-auth-subtitle">Sign in to Dashmize</p>
-        <form id="dmLoginForm" class="dm-auth-form" autocomplete="on">
+        <p class="dm-auth-subtitle">Continue where you left off</p>
+        <form id="dmLoginForm" class="dm-auth-form dm25-login-form" autocomplete="on">
           <div id="loginError" class="dm-auth-message" role="alert" hidden></div>
-          <label for="loginUser">Email or username</label>
-          <input id="loginUser" name="username" type="text" autocomplete="username" required maxlength="160">
-          <label for="loginPass">Password</label>
-          <div class="dm-auth-password">
-            <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+          <label for="loginUser"><span class="dm-required" aria-hidden="true">*</span> Email or username</label>
+          <div class="dm25-login-field">
+            <i class="bi bi-envelope" aria-hidden="true"></i>
+            <input id="loginUser" name="username" type="text" inputmode="email" autocomplete="username" placeholder="name@example.com" required maxlength="160" aria-describedby="dmLoginEmailError">
+          </div>
+          <p id="dmLoginEmailError" class="dm25-field-error" aria-live="polite" hidden>Enter a valid email address or username.</p>
+          <label for="loginPass"><span class="dm-required" aria-hidden="true">*</span> Password</label>
+          <div class="dm-auth-password dm25-login-field">
+            <i class="bi bi-key" aria-hidden="true"></i>
+            <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
             <button type="button" class="dm-auth-eye" data-password="loginPass" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
           </div>
-          <div class="dm-auth-options"><label class="dm-auth-remember"><input id="dmRememberEmail" type="checkbox"> Remember email or username</label><button class="dm-auth-link" type="button" data-auth-view="forgot">Forgot password?</button></div>
-          <button class="dm-auth-primary" type="submit" id="dmLoginSubmit">Sign in</button>
+          <div class="dm-auth-options"><label class="dm-auth-remember"><input id="dmRememberEmail" type="checkbox"> Remember email</label><button class="dm-auth-link" type="button" data-auth-view="forgot">Forgot password?</button></div>
+          <button class="dm-auth-primary" type="submit" id="dmLoginSubmit" disabled>Log in</button>
         </form>
-        <p class="dm-auth-switch">New to Dashmize? <a class="dm-auth-link" href="signup/" data-auth-view="signup">Sign up</a><span class="dm-auth-home-login"> · <a href="login/" class="dm-auth-link">Login</a></span></p>
-        <div class="dm-auth-divider"><span>or continue with</span></div>
+        <div class="dm-auth-divider"><span>or</span></div>
         <div class="dm-auth-social-row">
-          <button type="button" class="dm-auth-social" data-provider="google" aria-label="Continue with Google"><span class="dm-auth-google" aria-hidden="true">G</span>Google</button>
-          <button type="button" class="dm-auth-social" data-provider="microsoft" aria-label="Continue with Microsoft"><span class="dm-auth-ms" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Microsoft</button>
+          <button type="button" class="dm-auth-social" data-provider="google" aria-label="Continue with Google"><span class="dm-auth-google" aria-hidden="true">G</span><span>Continue with Google</span></button>
+          <button type="button" class="dm-auth-social" data-provider="microsoft" aria-label="Continue with Microsoft"><span class="dm-auth-ms" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Continue with Microsoft</span></button>
         </div>
+        <p class="dm-auth-switch">Don't have an account? <button type="button" class="dm-auth-link" data-auth-view="signup">Create an Account</button></p>
       </section>
       <section id="signupFormBox" class="dm-auth-pane" hidden>
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
@@ -210,7 +218,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </div>
           <button class="dm-auth-primary" type="submit" id="dmSignupSubmit">Create account</button>
         </form>
-        <p class="dm-auth-switch">Already have an account? <a class="dm-auth-link" href="login/" data-auth-view="login">Login</a></p>
+        <p class="dm-auth-switch">Already have an account? <button type="button" class="dm-auth-link" data-auth-view="login">Sign in</button></p>
       </section>
       <section id="dmForgotPane" class="dm-auth-pane" hidden>
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
@@ -241,7 +249,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
       </section>
       <section id="dmInviteAcceptPane" class="dm-auth-pane" hidden>
-<a class="dm-auth-link" href="login/" data-auth-view="login">‹ Back to sign in</a>
+<button type="button" class="dm-auth-link" data-auth-view="login">‹ Back to sign in</button>
 <h2>Accept your invitation</h2><p class="dm-auth-subtitle" id="dmInviteAcceptText">Review your invitation to join Dashmize.</p>
 <div id="dmInviteError" class="dm-auth-message" role="alert" hidden></div>
 <form id="dmInviteAcceptForm" class="dm-auth-form" hidden>
@@ -269,14 +277,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="appShell" style="display:none;">
   <!-- Global workspace ribbon: independent of module navigation -->
   <header class="dm-global-header">
-    <div class="dm-brand"><img alt="Dashmize original logo" src="assets/img/dashmize-ribbon-logo.png"></div>
+    <button type="button" id="dmMobileMenu" class="dm-mobile-menu" aria-label="Open modules" aria-controls="dmSidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
+    <div class="dm-brand"><span class="dm26-ribbon-wordmark" aria-label="Dashmize" role="img">Dashm<span class="dm26-golden-i">ı</span>ze</span></div>
     <span class="dm-ribbon-separator dm-ribbon-brand-separator" aria-hidden="true"></span>
-    <div class="dm-slogan"><img alt="Unify · Automate · Grow Hospitality" src="assets/img/dashmize-slogan.png"></div>
+    <div class="dm-slogan"><span class="dm-slogan-crop"><img alt="Unify · Automate · Grow Hospitality" src="assets/img/dashmize-ribbon-reference.webp"></span></div>
     <div class="dm-header-spacer"></div>
     <div class="dm-org-wrap">
       <button id="dmOrgButton" class="dm-org-button" aria-expanded="false" onclick="dmToggleOrg()"><i class="bi bi-building"></i><span id="dmOrgName">Your Hotel</span><i class="bi bi-chevron-down"></i></button>
       <section id="dmOrgPanel" class="dm-org-panel" hidden aria-label="Organisations">
-        <div class="dm-org-heading"><strong>Organisations</strong><button id="dmAddOrg" onclick="dmAddOrganisation()">+ Add Organisation</button></div>
+        <div class="dm-org-heading"><strong>Organisations</strong><div class="d-flex align-items-center gap-2"><button id="dmAddOrg" onclick="dmAddOrganisation()">+ Add Organisation</button><button class="btn-sm" aria-label="Close organisations" onclick="dmToggleOrg(false)"><i class="bi bi-x-lg"></i></button></div></div><div class="dm-org-search"><i class="bi bi-search"></i><input type="search" id="dmOrgSearch" placeholder="Search organisations" aria-label="Search organisations" oninput="dmFilterOrganisations()"></div>
         <div id="dmOrgList"></div>
         <div class="dm-org-info"><i class="bi bi-info-circle"></i> Switch organisation: <kbd>Alt + H</kbd></div>
       </section>
@@ -302,21 +311,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   </header>
 
-  <div class="sidebar">
-<div class="nav-link active" data-page="dashboard" data-module="dashboard" onclick="showPage('dashboard')"><i class="bi bi-grid-1x2-fill"></i> <span class="dm-nav-label">Dashboard</span></div>
+  <div id="dmSidebar" class="sidebar" role="navigation" aria-label="Hotel ERP modules">
+<div class="nav-link active" data-page="dashboard" data-module="dashboard" onclick="showPage('dashboard')"><i class="bi bi-grid-1x2"></i> <span class="dm-nav-label">Dashboard</span></div>
     <div class="nav-link" data-page="rooms" data-module="rooms" onclick="showPage('rooms')"><i class="bi bi-door-open"></i> <span class="dm-nav-label">Rooms</span></div>
     <div class="nav-link" data-page="guests" data-module="guests" onclick="showPage('guests')"><i class="bi bi-people"></i> <span class="dm-nav-label">Guests</span></div>
     <div class="nav-link" data-page="bookings" data-module="bookings" onclick="showPage('bookings')"><i class="bi bi-calendar-check"></i> <span class="dm-nav-label">Bookings</span></div>
     <div class="nav-link" data-page="fnb" data-module="fnb" onclick="showPage('fnb')"><i class="bi bi-cup-hot"></i> <span class="dm-nav-label">Food &amp; Beverage</span></div>
     <div class="nav-link" data-page="billing" data-module="billing" onclick="showPage('billing')"><i class="bi bi-receipt"></i> <span class="dm-nav-label">Billing</span></div>
-    <div class="nav-link" data-page="expenses" data-module="expenses" onclick="showPage('expenses')"><i class="bi bi-wallet2"></i> <span class="dm-nav-label">Expenses</span></div>
+    <div class="nav-link" data-page="expenses" data-module="expenses" onclick="showPage('expenses')"><i class="bi bi-wallet2"></i> <span class="dm-nav-label">Expenses</span><button id="dmExpExpand" class="dm-nav-chevron" aria-label="Expand Expenses" aria-expanded="false" onclick="event.stopPropagation();dmToggleExpenseNav()"><i class="bi bi-chevron-right"></i></button></div><div id="dmExpenseSubnav" hidden class="dm-subnav"><button onclick="dmOpenExpenseSub('inventory')">Inventory</button><button onclick="dmOpenExpenseSub('procurement')">Procurement</button></div>
     <div class="nav-link" data-page="reconciliation" data-module="gstReconciliation" onclick="openGST()"><i class="bi bi-arrow-left-right"></i> <span class="dm-nav-label">Reconciliation</span></div>
     <div class="nav-link" data-page="reports" data-module="reports" onclick="showPage('reports')"><i class="bi bi-bar-chart-line"></i> <span class="dm-nav-label">Reports</span></div>
     <div class="nav-link" onclick="new bootstrap.Modal(document.getElementById('adminModal')).show()"><i class="bi bi-person-gear"></i> <span class="dm-nav-label">Administration</span></div>
     <div class="sidebar-footer">
-      <div class="dm-power-simple"><div class="dm-power-brand"><img src="assets/img/dashmize-logo.webp" alt="Dashmize" onerror="this.style.display='none'"><div class="pw">Powered by Dashmize</div></div><button id="dmSidebarToggle" class="dm-collapse-btn" type="button" aria-label="Collapse modules" title="Collapse modules" aria-expanded="true" onclick="dmToggleSidebar()">›</button></div>
+      <div class="dm-power-simple"><button id="dmSidebarToggle" class="dm-collapse-btn" type="button" aria-label="Collapse modules" title="Collapse modules" aria-expanded="true" onclick="dmToggleSidebar()">›</button></div>
     </div>
   </div>
+
+  <button type="button" class="dm-mobile-scrim" id="dmMobileScrim" aria-label="Close modules" hidden></button>
 
   <div class="main">
     <div id="page-dashboard" class="page active">
@@ -327,20 +338,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button id="dmOverviewTab" role="tab" onclick="selectDashboardView('overview')">Overview</button>
             <button id="dmInsightsTab" role="tab" onclick="selectDashboardView('insights')">AI Insights</button>
           </div>
-          <select id="dmPeriod" aria-label="Reporting period" onchange="renderDashboard()"><option value="month">Current Month (MTD)</option><option value="previous">Previous Month</option><option value="year">Current Financial Year</option><option value="all">All Time</option></select>
+          <div class="dm-period-filter"><i class="bi bi-calendar3" aria-hidden="true"></i><select id="dmPeriod" aria-label="Reporting period" onchange="renderDashboard()"><option value="month">Current Month (MTD)</option><option value="previous">Previous Month</option><option value="year">Current Financial Year</option><option value="all">All Time</option></select></div>
         </div>
         <div id="dmDashboardContent"></div>
       </div>
     </div>
     <div id="page-rooms" class="page">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="fw-bold mb-0">Room Management</h4>
+        <div class="dm-resource-heading"><h4 id="dmResourceTitle" class="fw-bold mb-0">Room Management</h4><button class="dm-small-arrow" id="dmResourcePrev" onclick="dmResourceSwitch(-1)" aria-label="Previous management view" hidden><i class="bi bi-chevron-left"></i></button><button class="dm-small-arrow" id="dmResourceNext" onclick="dmResourceSwitch(1)" aria-label="Next management view"><i class="bi bi-chevron-right"></i></button></div>
         <div class="d-flex gap-2">
-          <button class="btn-icon-gear" id="roomMasterBtn" onclick="openRoomMasterModal()"><i class="bi bi-gear"></i> Master</button>
-          <button class="btn btn-outline-secondary" onclick="roomLogs()"><i class="bi bi-clock-history"></i> Activity Logs</button>
+          <button class="btn-icon-gear" id="roomMasterBtn" onclick="dmResourceMaster()"><i class="bi bi-gear"></i> Master</button>
+          <button class="btn btn-outline-secondary" onclick="dmResourceLogs()"><i class="bi bi-clock-history"></i> Activity Logs</button>
         </div>
       </div>
-      <div class="room-grid" id="roomGrid"></div>
+      <div id="dmResourceTools"></div><div class="room-grid" id="roomGrid"></div><section id="dmResourceDetail" hidden></section>
     </div>
 
     <div id="page-guests" class="page">
@@ -401,7 +412,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="dm-invoice-toolbar"><div id="dmInvSelection" class="dm-inv-selection"></div></div>
         <div class="dm-tax-table"><table><thead><tr>
           <th><input type="checkbox" id="dmInvAll" aria-label="Select invoices on this page" onchange="dmInvoiceSelectPage(this.checked)"></th>
-          <th>Invoice</th><th>Guest</th><th>Date</th>
+          <th>Invoice</th><th><div class="dm-invoice-col-head">Guest<button type="button" class="dm-invoice-filter-trigger" data-filter="guest" aria-label="Filter guest names" aria-expanded="false" aria-pressed="false" onclick="dmInvoiceOpenFilter(this)"><i class="bi bi-funnel"></i><span class="dm-filter-counter"></span></button></div></th><th><div class="dm-invoice-col-head">Source<button type="button" class="dm-invoice-filter-trigger" data-filter="source" aria-label="Filter source" aria-expanded="false" aria-pressed="false" onclick="dmInvoiceOpenFilter(this)"><i class="bi bi-funnel"></i><span class="dm-filter-counter"></span></button></div></th><th>Date</th>
           <th><div class="dm-invoice-col-head">Payment Mode<button type="button" class="dm-invoice-filter-trigger" data-filter="payment" aria-label="Filter payment modes" aria-expanded="false" aria-pressed="false" onclick="dmInvoiceOpenFilter(this)"><i class="bi bi-funnel"></i><span class="dm-filter-counter"></span></button></div></th>
           <th class="text-end">Total</th>
           <th><div class="dm-invoice-col-head">E-invoice<button type="button" class="dm-invoice-filter-trigger" data-filter="status" aria-label="Filter e-invoice status" aria-expanded="false" aria-pressed="false" onclick="dmInvoiceOpenFilter(this)"><i class="bi bi-funnel"></i><span class="dm-filter-counter"></span></button></div></th>
@@ -422,7 +433,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="exp-tabs" id="expTabs">
         <button class="active" data-tab="all" onclick="showExpTab('all')">All Expenses</button>
         <button data-tab="pending" onclick="showExpTab('pending')">Pending Approval</button>
-        <button data-tab="vendors" onclick="showExpTab('vendors')">Vendors</button>
+        <button data-tab="payables" onclick="showExpTab('payables')">Payables</button><button data-tab="vendors" onclick="showExpTab('vendors')">Vendors</button>
       </div>
 
       <div class="subtab-body" id="expTab-all">
@@ -433,7 +444,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div id="expPendingToolbar"></div><div class="panel exp-register"><table><thead id="expPendingHead"><tr><th>Actions</th></tr></thead><tbody id="pendingApprovalBody"></tbody></table></div><div class="fb-footer" id="dmPendingFooter"></div>
       </div>
 
-      <div hidden id="expTab-uploads"><div id="expUploadToolbar"></div><div class="panel exp-register"><table><thead><tr><th>File</th><th>Size</th><th>Uploaded at</th><th>Processing status</th><th>Actions</th></tr></thead><tbody id="uploadHistory"></tbody></table></div></div><div class="subtab-body" id="expTab-vendors">
+      <div id="expTab-payables" class="subtab-body" hidden></div><div hidden id="expTab-uploads"><div id="expUploadToolbar"></div><div class="panel exp-register"><table><thead><tr><th>File</th><th>Size</th><th>Uploaded at</th><th>Processing status</th><th>Actions</th></tr></thead><tbody id="uploadHistory"></tbody></table></div></div><div class="subtab-body" id="expTab-vendors">
         <div class="expense-toolbar dm-vendor-toolbar">
           <div class="dm-vendor-search"><input id="dmVendorSearch" class="form-control form-control-sm" placeholder="Search vendors..." aria-label="Search vendors" oninput="dmVendorQuery=this.value;dmVendorPage=0;dmVendorSelection.clear();renderVendorsList()"></div>
           <div id="dmVendorActions"></div>
@@ -445,11 +456,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
     </div>
 
+    <div id="page-business" class="page"></div><div id="page-inventory" class="page"></div><div id="page-procurement" class="page"></div>
     <div id="page-reconciliation" class="page">
       <div id="dmRecoRoot"></div>
     </div>
     <div id="page-reports" class="page">
-      <h4 class="fw-bold mb-3" id="reportHeading">Reports</h4><div id="gstTabs" class="mb-3" hidden><button class="btn btn-outline-primary" onclick="selectGST('gstr2b')">GST Reco</button> <button class="btn btn-outline-primary" onclick="selectGST('gst')">Reports</button></div>
+      <h4 class="fw-bold mb-3" id="reportHeading">Reports</h4><div id="dmReportTabs" class="dmv-tabs"><button onclick="dmReportMode('hotel')" class="active">Hotel Reports</button><button onclick="dmReportMode('night')">Night Audit</button><button onclick="dmReportMode('finance')">Accounting &amp; Finance</button></div><section id="dmReportWorkspace" hidden></section><div id="dmLegacyReports"><div id="gstTabs" class="mb-3" hidden><button class="btn btn-outline-primary" onclick="selectGST('gstr2b')">GST Reco</button> <button class="btn btn-outline-primary" onclick="selectGST('gst')">Reports</button></div>
       <div class="filter-bar">
         <div class="fld"><label>Report</label>
           <select id="rpt_category" class="form-select form-select-sm" onchange="toggleReportViewOptions()">
@@ -457,6 +469,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <option value="revenue">Revenue</option>
               <option value="gst">GST</option>
               <option value="source">Booking Source</option>
+              <option value="revenue_detailed">Revenue Report — Detailed</option>
+              <option value="expense_detailed">Expenses Report — Detailed</option>
+              <option value="fnb_detailed">F&amp;B Report — Detailed</option>
               <option value="outstanding">Outstanding Payments</option>
               <option value="police">Police Report</option>
               <option value="tally">Accounts Report</option>
@@ -488,7 +503,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="exportCurrentReportCSV()"><i class="bi bi-filetype-csv"></i> Export</button>
         
       </div>
-      <div class="panel"><div id="reportOutput"></div></div>
+      <div class="panel"><div id="reportOutput"></div></div></div>
     </div>
 
     <div id="page-paymentsAdmin" class="page">
@@ -646,7 +661,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button class="btn btn-outline-primary btn-sm" onclick="findAvailableRooms()"><i class="bi bi-search"></i> Check Availability</button>
       </div>
       <div class="col-12" id="availableRoomsBox"></div>
-      <div class="col-12" id="currentRoomNote"></div>
+      <div class="col-12" id="currentRoomNote"></div><div class="col-12 dm-wa-inline"><i class="bi bi-whatsapp text-success"></i><span>WhatsApp confirmation?</span><label><input name="dmBookingWhatsApp" type="radio" value="yes"> Yes</label><label><input name="dmBookingWhatsApp" type="radio" value="no" checked> No</label><span class="text-muted small" id="dmConsentNote" hidden>With guest consent</span></div>
     </div>
   </div>
   <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
@@ -657,21 +672,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="modal-header"><h5>Administration</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
   <div class="modal-body d-grid gap-2">
     <button class="btn btn-outline-secondary text-start" id="userAccessMenuBtn" onclick="openUserAccess()"><i class="bi bi-people me-2"></i> User Access</button>
-    <button class="btn btn-outline-secondary text-start" id="businessSettingsMenuBtn" onclick="openBusinessSettings()"><i class="bi bi-gear-wide-connected me-2"></i> Business Settings</button>
+    <button class="btn btn-outline-secondary text-start" id="businessSettingsMenuBtn" onclick="dmBusinessHub()"><i class="bi bi-gear-wide-connected me-2"></i> Business Settings</button>
     <button class="btn btn-outline-secondary text-start" id="paymentSettingsMenuBtn" onclick="bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide(); showPage('paymentsAdmin');"><i class="bi bi-credit-card me-2"></i> Payment Settings</button>
     <button class="btn btn-outline-secondary text-start" id="whatsappSettingsMenuBtn" onclick="bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide(); showPage('whatsappAdmin');"><i class="bi bi-whatsapp me-2"></i> WhatsApp Settings</button>
-    <button class="btn btn-outline-secondary text-start" id="expenseApprovalMenuBtn" onclick="openExpenseApprovalSettings()"><i class="bi bi-diagram-3 me-2"></i> Expense Approval Settings</button>
-    <button class="btn btn-outline-secondary text-start" id="dmFoodTaxBtn" onclick="dmFoodTaxSettings()"><i class="bi bi-percent me-2"></i> F&amp;B GST settings</button><button class="btn btn-outline-secondary text-start" id="dmRecoSettingsBtn" onclick="dmRecoSettings()"><i class="bi bi-plug me-2"></i> GST &amp; E-invoice Integration</button><button class="btn btn-outline-secondary text-start" onclick="openOTASettings()"><i class="bi bi-globe me-2"></i> Online Booking Integrations</button><button class="btn btn-outline-secondary text-start" onclick="contactSupport()"><i class="bi bi-headset me-2"></i> Contact Support</button>
+    <button class="btn btn-outline-secondary text-start" id="expenseApprovalMenuBtn" onclick="openExpenseApprovalSettings()" data-dm-settings-moved="true"><i class="bi bi-diagram-3 me-2"></i> Expense Approval Settings</button>
+    <button class="btn btn-outline-secondary text-start" id="dmFoodTaxBtn" onclick="dmFoodTaxSettings()" data-dm-settings-moved="true"><i class="bi bi-percent me-2"></i> F&amp;B GST settings</button><button class="btn btn-outline-secondary text-start" id="dmRecoSettingsBtn" onclick="dmRecoSettings()" data-dm-settings-moved="true"><i class="bi bi-plug me-2"></i> GST &amp; E-invoice Integration</button><button class="btn btn-outline-secondary text-start" onclick="openOTASettings()"><i class="bi bi-globe me-2"></i> Online Booking Integrations</button><button class="btn btn-outline-secondary text-start" onclick="contactSupport()"><i class="bi bi-headset me-2"></i> Contact Support</button>
   </div>
 </div></div></div>
 
 <div class="modal fade" id="businessSettingsModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content" style="border-radius:16px;">
-  <div class="modal-header"><h5>Business Settings</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-header"><h5>Business Settings · Business profile</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
   <div class="modal-body">
     <label class="form-label">Hotel / Business Legal Name</label>
     <input id="bs_legalname" class="form-control mb-3">
     <div class="row g-3 mb-3"><label class="col-md-6">Hotel property state<select id="bs_propertyState" class="form-select"></select></label><label class="col-md-6">GSTIN<input id="bs_gstin" class="form-control" maxlength="15" placeholder="Hotel GSTIN"></label><label class="col-md-6">Phone<input id="bs_phone" class="form-control"></label><label class="col-md-6">Email<input id="bs_email" type="email" class="form-control"></label><label class="col-md-6">Address<input id="bs_address" class="form-control"></label></div><section class="dm-brand-settings"><h6>Company logo</h6><div class="row g-3 align-items-center"><div class="col-md-4"><div id="bs_logo_preview" class="dm-logo-preview"></div></div><div class="col-md-8"><label for="bs_companyLogo" class="form-label">Upload logo</label><input id="bs_companyLogo" class="form-control" type="file" accept="image/png,image/jpeg,image/webp" onchange="dmChooseLogo(this)"><small class="text-muted">PNG, JPG or WebP · up to 5 MB</small><button type="button" id="bs_logo_remove" class="btn btn-sm btn-outline-danger mt-2" onclick="dmRemoveLogo()" hidden>Remove logo</button></div></div></section>
-<section class="dm-brand-settings mb-3"><h6>Invoice bank account details</h6><div class="row g-3"><label class="col-md-6">Account holder<input id="bs_bank_holder" class="form-control" maxlength="100"></label><label class="col-md-6">Bank name<input id="bs_bank_bank" class="form-control" maxlength="100"></label><label class="col-md-6">Account number<input id="bs_bank_account" class="form-control" maxlength="34"></label><label class="col-md-6">IFSC<input id="bs_bank_ifsc" class="form-control" maxlength="11"></label><label class="col-md-6">Branch<input id="bs_bank_branch" class="form-control" maxlength="100"></label></div><small class="text-muted">These details appear on all invoice copies and downloads.</small></section><h6 class="mb-3">Invoice format</h6><div id="invoiceFormatOptions" class="invoice-format-options"></div>
+<section class="dm-brand-settings mb-3"><h6>Invoice bank account details</h6><div class="row g-3"><label class="col-md-6">Account holder<input id="bs_bank_holder" class="form-control" maxlength="100"></label><label class="col-md-6">Bank name<input id="bs_bank_bank" class="form-control" maxlength="100"></label><label class="col-md-6">Account number<input id="bs_bank_account" class="form-control" maxlength="34"></label><label class="col-md-6">IFSC<input id="bs_bank_ifsc" class="form-control" maxlength="11"></label><label class="col-md-6">Branch<input id="bs_bank_branch" class="form-control" maxlength="100"></label></div><small class="text-muted">These details appear on all invoice copies and downloads.</small></section><h6 class="mb-3">Invoice colour</h6><div id="invoiceFormatOptions" class="invoice-format-options"></div>
   </div>
   <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn-brand" onclick="saveBusinessSettings()">Save</button></div>
 </div></div></div>
@@ -852,8 +867,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="modal-body" id="viewExpenseBody"></div>
 </div></div></div>
 
-<div id="toast" class="toast align-items-center text-white bg-dark border-0"><div class="d-flex">
-  <div class="toast-body" id="toastBody"></div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>
+<div id="toast" class="toast align-items-center dm-light-toast"><div class="d-flex">
+  <div class="toast-body" id="toastBody"></div><button class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button></div></div>
 
 <div class="invoice-print" id="invoicePrint"></div><div class="modal fade" id="dmBillModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 id="dmBillModalTitle" class="modal-title">Create Bill</h5><button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">      <div class="subtab-body" id="expTab-create">
         <div class="panel">
@@ -911,10 +926,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </div></div></div></div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/vendor/bootstrap.bundle.min.js"></script>
 
 
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="assets/vendor/exceljs.min.js"></script>
 <script src="assets/js/02-core-auth-state.js"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js"></script>
 <script src="assets/js/04-expenses-core.js"></script>
@@ -1013,5 +1028,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/36-user-access.js"></script>
 <link rel="stylesheet" href="assets/css/34-invoice-and-access-final.css">
+<link rel="stylesheet" href="assets/css/35-approved-workspace.css">
+<script src="assets/js/37-review-foundation.js"></script>
+<script src="assets/js/38-resource-management.js"></script>
+<script src="assets/js/39-stock-procurement.js"></script>
+<script src="assets/js/40-finance-night-audit.js"></script>
+<script src="assets/js/41-workflow-integration.js"></script>
+<link rel="stylesheet" href="assets/css/36-final-review.css">
+<script src="assets/js/42-final-review.js"></script>
+<link rel="stylesheet" href="assets/css/37-v24-refinement.css">
+<script src="assets/js/43-reconciliation-police-review.js"></script>
+<link rel="stylesheet" href="assets/css/38-v25-refinement.css">
+<script src="assets/js/44-invoice-preview.js"></script>
+<link rel="stylesheet" href="assets/css/39-v26-refinement.css">
+<script src="assets/js/45-invoice-delivery.js"></script>
+<link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css">
+<script src="assets/js/46-responsive-navigation.js"></script>
 </body>
 </html>
