@@ -1,2 +1,0 @@
-/* Native CSS pixel dimensions, with no forced page zoom. */
-@media print {html {--dm-viewport-height:100vh !important;}}
