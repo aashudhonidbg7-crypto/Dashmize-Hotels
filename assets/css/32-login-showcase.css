@@ -1,0 +1,121 @@
+/* Dashmize login showcase — layered product artwork with a native animated screen.
+   Design preview only; the existing login and account forms remain unchanged. */
+#loginScreen.dm-auth .dm-auth-showcase-grid {
+  grid-template-columns:minmax(0,41%) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(8px,1vw,18px);
+}
+#dmLaptopPreview {
+  position:relative;
+  display:block;
+  width:100%;
+  max-width:650px;
+  margin:0 auto;
+  min-width:0;
+}
+#dmLaptopPreview .dm-laptop-stage {
+  display:block;
+  position:relative;
+  width:100%;
+  aspect-ratio:3/2;
+  container-type:inline-size;
+  isolation:isolate;
+}
+#dmLaptopPreview .dm-laptop-body {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  object-fit:contain;
+  margin:0;
+}
+#dmLaptopPreview .dm-laptop-screen {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  border-radius:1.1%;
+  transform-origin:0 0;
+  visibility:hidden;
+  background:#fff;
+}
+#dmLaptopPreview .dm-laptop-screen img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  object-fit:fill;
+  transition:opacity .48s ease;
+}
+#dmLaptopPreview .dm-laptop-screen img:nth-child(2) {opacity:0}
+#dmLaptopPreview .dm-laptop-metric {
+  position:absolute;
+  z-index:3;
+  top:36%;
+  right:0;
+  width:max-content;
+  max-width:45%;
+  display:flex;
+  align-items:center;
+  gap:clamp(6px,1.8cqw,11px);
+  padding:clamp(8px,2.2cqw,14px) clamp(10px,2.6cqw,18px);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:clamp(7px,2.5cqw,14px);
+  background:rgba(255,255,255,.98);
+  box-shadow:0 13px 32px rgba(51,76,143,.18),0 2px 7px rgba(53,70,119,.08);
+  color:#14284a;
+  font-family:var(--auth-font);
+  transform:translate3d(0,0,0);
+  transition:opacity .32s ease,transform .32s ease;
+  pointer-events:none;
+}
+#dmLaptopPreview .dm-laptop-metric.is-changing {
+  opacity:0;
+  transform:translate3d(9px,5px,0);
+}
+#dmLaptopPreview .dm-metric-icon {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:clamp(23px,7cqw,38px);
+  height:clamp(23px,7cqw,38px);
+  border-radius:9px;
+  color:#2360bf;
+  background:#eef4ff;
+  font-size:clamp(13px,4cqw,20px);
+}
+#dmLaptopPreview .dm-metric-caption {
+  font-size:clamp(9px,2.15cqw,12px);
+  font-weight:500;
+  line-height:1.3;
+  white-space:normal;
+}
+#dmLaptopPreview .dm-metric-number {
+  font-size:clamp(17px,4.7cqw,27px);
+  font-weight:700;
+  letter-spacing:-.045em;
+  line-height:1.15;
+  font-variant-numeric:tabular-nums;
+  margin-top:5px;
+  white-space:nowrap;
+}
+@media (min-width:851px) and (max-width:1150px) {
+  #loginScreen.dm-auth .dm-auth-showcase-grid {
+    grid-template-columns:minmax(0,42%) minmax(0,1fr);
+    gap:9px;
+  }
+  #dmLaptopPreview .dm-laptop-metric {
+    right:-1%;
+    max-width:57%;
+    padding:7px 8px;
+    gap:6px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #dmLaptopPreview .dm-laptop-screen img,
+  #dmLaptopPreview .dm-laptop-metric {transition:none;}
+}

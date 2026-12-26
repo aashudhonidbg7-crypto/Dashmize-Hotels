@@ -1,0 +1,29 @@
+/* Final requested adjustments: ribbon, sidebar and invoice details only. */
+#appShell .dm-global-header .dm-brand{flex:0 0 auto!important;min-width:0;align-self:stretch;display:flex;align-items:center}
+.dm26-ribbon-wordmark{display:inline-block;color:#fff;font:400 20px/1 DashmizeInter,Inter,Arial,sans-serif;letter-spacing:-.45px;white-space:nowrap}
+.dm26-golden-i{position:relative;display:inline-block}
+.dm26-golden-i::before{content:"";position:absolute;width:3.5px;height:3.5px;background:#ffcf27;border-radius:50%;top:2px;left:50%;transform:translateX(-50%)}
+#appShell .dm-global-header>.dm-ribbon-separator{width:1px;flex:0 0 1px;align-self:center;height:22px!important;margin:0!important;border:0!important;background:#66707f!important;opacity:.8}
+#appShell .dm-global-header .dm-slogan{display:flex;align-items:center;align-self:stretch}
+#appShell:not(.dm-sidebar-min){--dm-sidebar-size:200px}
+#appShell .sidebar{padding-top:8px!important}
+#appShell .sidebar .nav-link{min-height:35px!important;margin-block:2px!important;padding:7px 9px!important;gap:9px!important;border-radius:5px;line-height:20px!important}
+#appShell .sidebar .nav-link>i{width:18px;flex:0 0 18px;font-size:18px!important;text-align:center;line-height:20px}
+#appShell .sidebar .dm-nav-label{min-width:0}
+#appShell.dm-sidebar-min .sidebar .nav-link{justify-content:center}
+@media(max-width:1050px){#appShell:not(.dm-sidebar-min){--dm-sidebar-size:190px}}
+@media(max-width:950px){#appShell .dm-global-header .dm-slogan{display:none!important}}
+@media(max-width:550px){.dm26-ribbon-wordmark{font-size:17px}#appShell .dm-global-header>.dm-ribbon-separator{display:none}}
+/* Match the A4 canvas design in the semantic HTML fallback. */
+#invoiceFormatOptions .invoice-mini{--mini:var(--invoice-choice,#161616)!important}
+.dm-invoice.dm-monochrome.dm26-invoice-theme .doc-meta strong{color:var(--invoice-accent)!important}
+.dm-invoice.dm-monochrome.dm26-invoice-theme thead th{background:var(--invoice-tint)!important;color:var(--invoice-accent)!important}
+.dm-invoice.dm-monochrome.dm26-invoice-theme .total-row td{background:var(--invoice-tint)!important}
+.dm-invoice.dm-monochrome .dm-invoice-bottom .inv-sign{align-items:center;text-align:center;justify-content:flex-start;gap:0;padding:0!important}
+.dm-invoice.dm-monochrome .dm-invoice-bottom .inv-sign b{text-align:center;max-width:100%}
+.dm-invoice.dm-monochrome .dm-invoice-bottom .inv-sign span{width:min(90%,185px);text-align:center;margin-top:45px;border-top:1px solid #161616!important}
+.dm26-delivery-fields{display:grid;gap:10px;margin-bottom:12px;padding:12px;border:1px solid #dfe3e9;border-radius:6px}
+.dm26-delivery-fields h6{margin:0;font-size:13px}
+.dm26-delivery-fields .dm26-delivery-note{margin:0;color:#64748b;font-size:12px}
+.dm26-delivery-status{padding:10px 12px;border:1px solid #dfe3e9;border-radius:6px;font-size:12px;color:#374151}
+.dm26-delivery-status table{margin-top:8px}

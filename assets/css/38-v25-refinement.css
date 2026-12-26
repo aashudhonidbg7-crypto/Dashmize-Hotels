@@ -1,0 +1,98 @@
+/* Dashmize — targeted branding, login, reconciliation and invoice polish.
+   No browser zoom or global scale transforms. */
+:root{--dm-header-height:44px}
+
+/* Compact 44px ribbon, with original mark and tagline at a gentler scale. */
+#appShell .dm-global-header{padding:0 19px!important;gap:12px!important}
+#appShell .dm-global-header .dm-brand{flex:0 0 110px!important;padding:0!important}
+#appShell .dm-global-header .dm-wordmark-crop{width:110px;height:28px}
+#appShell .dm-global-header .dm-wordmark-crop img{width:190px!important}
+#appShell .dm-global-header .dm-slogan{flex:0 1 205px!important;max-width:205px!important;padding:0!important}
+#appShell .dm-global-header .dm-slogan-crop{width:202px;height:27px}
+#appShell .dm-global-header .dm-slogan-crop img{width:765px!important;left:-163px;top:-33.5px}
+#appShell .dm-global-header .dm-ribbon-separator{height:19px!important}
+#appShell .dm-global-header :is(.dm-org-button,.dm-bell,.user-menu-btn){font-size:12px!important;min-height:30px!important;max-height:34px!important;padding-block:4px!important}
+#appShell .dm-global-header .user-menu-avatar{width:26px!important;height:26px!important;flex:0 0 26px!important;font-size:12px!important}
+#appShell .dm-global-header .dm-bell i{font-size:16px!important}
+@media(max-width:550px){
+  #appShell .dm-global-header{padding-inline:8px!important;gap:6px!important}
+  #appShell .dm-global-header .dm-brand{flex-basis:92px!important}
+  #appShell .dm-global-header .dm-wordmark-crop{width:92px;height:25px}
+  #appShell .dm-global-header .dm-wordmark-crop img{width:158px!important}
+}
+
+/* Preserve the uploaded wordmark. On a pale surface the letters are dark
+   and the original golden dot is isolated, so no dark rectangle is visible. */
+#loginScreen .dm-auth-wordmark,#loginScreen .dm-auth-wordmark .dm-wordmark-crop{
+  background:transparent!important;padding:0!important;border:0!important;border-radius:0!important
+}
+#loginScreen .dm-auth-wordmark .dm-wordmark-crop{width:128px;height:30px}
+#loginScreen .dm-auth-wordmark .dm-wordmark-crop img{
+  width:224px!important;max-width:none!important;height:auto!important;opacity:1!important
+}
+#loginScreen .dm-auth-wordmark .dm25-light-mark{
+  filter:invert(1) grayscale(1) contrast(2.4);
+  clip-path:polygon(0 0,61% 0,61% 41%,66% 41%,66% 0,100% 0,100% 100%,0 100%);
+  mix-blend-mode:multiply;
+}
+#loginScreen .dm-auth-wordmark .dm25-gold-dot{
+  filter:none;mix-blend-mode:normal;
+  clip-path:circle(2.93px at 63.45% 36.4%);
+}
+#loginScreen .dm-auth-logo{width:36px!important;mix-blend-mode:multiply}
+#loginScreen .dm-auth-brand,#loginScreen .dm-auth-mobile-brand{gap:9px!important}
+
+/* Compact login, aligned fields and an explicit inactive state until ready.
+   Dashmize keeps its own typography, logo panel and remembered-email option. */
+#loginScreen .dm-auth-content{max-width:410px!important}
+#loginFormBox h2{font-size:27px!important;font-weight:600!important;letter-spacing:-.55px!important;margin-bottom:10px!important}
+#loginFormBox .dm-auth-subtitle{font-size:13.5px!important;margin-bottom:25px!important;color:#64748b!important}
+#loginFormBox .dm25-login-form>label{font-size:13px!important;font-weight:500!important;color:#243047!important;margin-bottom:7px!important}
+#loginFormBox .dm-required{font-size:10px!important;vertical-align:baseline!important;margin-right:2px}
+.dm25-login-field{position:relative;margin-bottom:17px!important}
+.dm25-login-field>i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#697589;font-size:14px;pointer-events:none}
+#loginFormBox .dm25-login-field>input{
+  width:100%;height:41px!important;box-sizing:border-box;border:1px solid #cbd4e3;
+  border-radius:6px!important;color:#243047;background:#fff;
+  padding:8px 12px 8px 35px!important;outline:none;font:400 13px var(--auth-font);
+  margin:0!important
+}
+#loginFormBox .dm25-login-field.dm-auth-password>input{padding-right:42px!important}
+#loginFormBox .dm25-login-field input::placeholder{color:#9ca6b6}
+#loginFormBox .dm25-login-field input:focus{border-color:var(--dm-indigo);box-shadow:0 0 0 2px #3445a412}
+#loginFormBox .dm25-login-field input[aria-invalid=true]{border-color:#c93343}
+#loginFormBox .dm-auth-eye{right:3px;top:2px;height:37px;width:35px}
+#loginFormBox .dm25-field-error{font-size:11.5px;color:#c93343;margin:-12px 0 16px}
+#loginFormBox .dm-auth-options{margin:2px 0 19px!important}
+#loginFormBox .dm-auth-options .dm-auth-link{font-weight:500;color:var(--dm-indigo)}
+#loginFormBox .dm-auth-remember{font-size:11.5px;gap:6px}
+#loginFormBox #dmLoginSubmit{min-height:42px;height:42px!important;border-radius:6px!important;font-size:13px!important}
+#loginFormBox #dmLoginSubmit:disabled{background:#a2a9d2!important;box-shadow:none!important;cursor:not-allowed;opacity:1!important}
+#loginFormBox .dm-auth-divider{margin:22px 0 16px!important;color:#657287;font-size:12px}
+#loginFormBox .dm-auth-social-row{gap:10px}
+#loginFormBox .dm-auth-social{height:43px!important;min-height:43px!important;font-size:11.5px!important;font-weight:500!important;gap:7px;border-radius:6px!important;white-space:normal;line-height:1.2;padding:4px 7px}
+#loginFormBox .dm-auth-switch{margin:20px 0 0!important;color:#657287!important;font-size:12px!important}
+#loginFormBox .dm-auth-switch .dm-auth-link{color:var(--dm-indigo);font-weight:600}
+@media(max-width:380px){#loginFormBox .dm-auth-social-row{grid-template-columns:1fr}}
+
+/* One A4 presentation for preview / download / print. The semantic document
+   remains available to assistive technology; no duplicate visible invoice. */
+#appShell #page-billing .dm-bill-preview{padding:12px!important;align-items:flex-start!important;justify-content:center!important;overflow:auto!important}
+.dm25-a4-preview{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%;max-width:794px;min-width:0}
+.dm25-a4-page{width:100%;height:auto;display:block;background:#fff;border:1px solid #8c8c8c;box-sizing:border-box}
+#appShell #page-billing .dm-bill-preview .dm25-invoice-alternative{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;border:0!important;white-space:nowrap!important}
+.dm-invoice.dm-monochrome .dm-invoice-bank{border:0!important;padding:0!important;margin:0!important}
+.dm-invoice.dm-monochrome .dm-invoice-bank h3{padding:0!important;border:0!important;margin:0 0 9px!important}
+.dm25-bank-details{margin:0;display:grid;gap:4px;font-size:11px}
+.dm25-bank-details>div{display:grid;grid-template-columns:minmax(100px,35%) minmax(0,1fr);gap:6px}
+.dm25-bank-details dt,.dm25-bank-details dd{margin:0;font-weight:400;overflow-wrap:anywhere}
+
+/* Reconciliation overview is the register itself. History is still available
+   as a low-emphasis link in the source drawer, not as a main-page box. */
+#dmRecoRoot .dm24-records{margin-top:1px}
+.dm25-reco-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.dm25-reco-links:empty{display:none}
+.dm25-reco-links button{padding:0!important;font-size:11px!important;color:#667085!important;text-decoration:none}
+.dm25-reco-links button:hover{text-decoration:underline}
+#loginFormBox{max-width:410px!important}
+@media(min-width:1100px){#loginFormBox .dm-auth-social{font-size:12px!important;white-space:nowrap}}

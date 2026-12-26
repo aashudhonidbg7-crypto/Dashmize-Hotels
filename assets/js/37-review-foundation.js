@@ -1,0 +1,92 @@
+/* Dashmize review: reusable UI, compact registers, safe confirmations.
+ * Local review data is scoped to the current organisation. No network calls. */
+const dmvToday = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+function dmvId(){return globalThis.crypto?.randomUUID?.()||'id-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
+function dmvEscape(v){return safeText(String(v??''));}
+function dmvData(){
+  if(!DB.reviewV22) DB.reviewV22={};
+  const d=DB.reviewV22;
+  for(const k of ['banquets','restaurants','tables','reservations','resourceBills','tasks','activity','stockItems','stockMoves','purchaseOrders','journal','accounts','periods','audits','communication','fixedAssets'])d[k] ||= [];
+  d.settings ||= {};return d;
+}
+function dmvSave(){try{saveDB(DB);return true;}catch(e){showToast('Unable to save browser data. Please check available storage.',true);return false;}}
+function dmvLog(area,action,ref=''){dmvData().activity.push({id:dmvId(),area,action,ref:String(ref),date:new Date().toISOString(),by:currentUser?.name||currentUser?.username||'Staff'});}
+function dmvStatus(v){const text=String(v||'—'), key=text.toLowerCase().replaceAll(' ','_');return '<span class="dmv-status '+dmvEscape(key)+'">'+dmvEscape(text.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase()))+'</span>';}
+function dmvInfo(label,value){return '<div><small>'+dmvEscape(label)+'</small><b>'+dmvEscape(value??'—')+'</b></div>';}
+function dmvSection(title,body,right=''){return '<section class="dmv-section"><div class="d-flex align-items-center justify-content-between mb-3"><h6 class="mb-0">'+dmvEscape(title)+'</h6>'+right+'</div>'+body+'</section>';}
+function dmvSimpleTable(heads,rows){return '<div class="table-responsive"><table class="table mb-0"><thead><tr>'+heads.map(h=>'<th>'+dmvEscape(h)+'</th>').join('')+'</tr></thead><tbody>'+(rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+heads.length+'" class="text-center text-muted py-3">No records found.</td></tr>')+'</tbody></table></div>';}
+function dmvMoney(n){return inr(Number(n)||0);}
+function dmvForm(title,fields,onSave,options={}){
+  document.getElementById('dmvFormDialog')?.remove();
+  const dialog=document.createElement('dialog');dialog.id='dmvFormDialog';dialog.className='dmv-custom-dialog';
+  dialog.style.cssText='border:0;padding:0;border-radius:12px;width:min('+(options.width||'550px')+',calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 80px #152c5050;overflow:hidden';
+  const fieldHtml=fields.map(f=>{const required=f.required?' required':'',attrs=(f.min!==undefined?' min="'+f.min+'"':'')+(f.step?' step="'+f.step+'"':'')+(f.max!==undefined?' max="'+f.max+'"':'');
+    let control=f.options?'<select class="form-select" name="'+f.name+'"'+required+'>'+f.options.map(o=>{let a=Array.isArray(o)?o:[o,o];return '<option value="'+dmvEscape(a[0])+'" '+(String(a[0])===String(f.value??'')?'selected':'')+'>'+dmvEscape(a[1])+'</option>'}).join('')+'</select>':f.type==='textarea'?'<textarea name="'+f.name+'" class="form-control" rows="'+(f.rows||3)+'"'+required+' placeholder="'+dmvEscape(f.placeholder||'')+'">'+dmvEscape(f.value||'')+'</textarea>':'<input class="form-control" name="'+f.name+'" type="'+(f.type||'text')+'" value="'+dmvEscape(f.value??'')+'"'+required+attrs+' placeholder="'+dmvEscape(f.placeholder||'')+'">';
+    return '<label class="'+(f.wide?'wide':'')+'">'+dmvEscape(f.label)+(f.required?' <span class="text-danger">*</span>':'')+control+'</label>';
+  }).join('');
+  dialog.innerHTML='<form style="display:flex;flex-direction:column;max-height:calc(100dvh - 24px)"><header class="d-flex justify-content-between align-items-center border-bottom p-3"><h5 class="m-0">'+dmvEscape(title)+'</h5><button class="btn-close" type="button" aria-label="Close"></button></header><div style="overflow:auto;padding:16px" class="dmv-form-grid">'+fieldHtml+'<div class="wide text-danger small" role="alert" id="dmvFormError"></div></div><footer class="border-top p-3 d-flex justify-content-end gap-2"><button class="btn btn-light" type="button" data-cancel>Cancel</button><button class="btn btn-primary" type="submit">'+dmvEscape(options.submit||'Save')+'</button></footer></form>';
+  document.body.append(dialog);
+  dialog.querySelector('.btn-close').onclick=dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();const submit=e.target.querySelector('[type=submit]');submit.disabled=true;try{const values=Object.fromEntries(new FormData(e.target));const result=await onSave(values);if(typeof result==='string')dialog.querySelector('#dmvFormError').textContent=result;else if(result!==false)dialog.close();}catch(err){dialog.querySelector('#dmvFormError').textContent=err.message||'Unable to save.'}finally{submit.disabled=false}};
+  dialog.showModal();return dialog;
+}
+const dmvRegState=new Map();
+/** Render a paginated register. Data and column filters are derived from the whole data set. */
+function dmvRegister(root,config){
+  if(typeof root==='string')root=byId(root);if(!root)return;
+  let st=dmvRegState.get(config.key);if(!st||st.org!==DB_KEY){st={org:DB_KEY,q:'',page:0,size:10,filters:{},selected:new Set()};dmvRegState.set(config.key,st)}
+  const rows=config.rows||[],columns=config.columns;
+  const cleanVal=(r,c)=>String(c.value?c.value(r):r[c.key]??'');
+  const valid=new Set(rows.map(r=>String(r.id)));for(const id of st.selected)if(!valid.has(id))st.selected.delete(id);
+  let filtered=rows.filter(r=>columns.some(c=>cleanVal(r,c).toLowerCase().includes(st.q.toLowerCase()))&&columns.every(c=>!st.filters[c.key]||cleanVal(r,c)===st.filters[c.key]));
+  st.page=Math.max(0,Math.min(st.page,Math.ceil(filtered.length/st.size)-1));const page=filtered.slice(st.page*st.size,(st.page+1)*st.size);
+  const render=()=>dmvRegister(root,config);
+  const id='dmv-'+config.key.replace(/[^a-z0-9_-]/gi,'');
+  root.innerHTML='<div class="dmv-register"><div class="dmv-toolbar"><input id="'+id+'-q" class="form-control form-control-sm" placeholder="Search records…" value="'+dmvEscape(st.q)+'">'+(config.extra||'')+'<div class="ms-auto d-flex gap-2 align-items-center">'+(st.selected.size?'<small>'+st.selected.size+' selected</small><button class="btn btn-sm btn-outline-secondary" data-bulk>Actions <i class="bi bi-chevron-down"></i></button><button class="btn btn-sm btn-link" data-clear>Clear</button>':'')+(config.onAdd?'<button class="btn btn-sm btn-primary" data-add>+ '+dmvEscape(config.addLabel||'Add record')+'</button>':'')+(config.onBulkAdd?'<button class="btn btn-sm btn-outline-primary" data-bulkadd aria-label="Bulk add records" title="Bulk add records"><i class="bi bi-chevron-down"></i></button>':'')+'<button class="btn btn-sm btn-outline-secondary" data-export><i class="bi bi-download"></i> Export</button></div></div><div class="dm-register-scroll"><table><thead><tr>'+(config.selectable?'<th><input type="checkbox" data-select-all '+(page.length&&page.every(r=>st.selected.has(String(r.id)))?'checked':'')+'></th>':'')+columns.map((c,i)=>'<th class="'+(c.num?'text-end':'')+'">'+dmvEscape(c.label)+(c.filter?'<button class="btn btn-sm p-0 ms-1 '+(st.filters[c.key]?'text-primary':'text-muted')+'" data-filter="'+i+'" aria-label="Filter '+dmvEscape(c.label)+'"><i class="bi bi-funnel"></i></button>':'')+'</th>').join('')+(config.actions?'<th>Actions</th>':'')+'</tr></thead><tbody>'+(page.map(r=>'<tr>'+(config.selectable?'<td><input type="checkbox" data-select="'+dmvEscape(r.id)+'" '+(st.selected.has(String(r.id))?'checked':'')+'></td>':'')+columns.map(c=>'<td class="'+(c.num?'text-end':'')+'">'+(c.html?c.html(r):dmvEscape(cleanVal(r,c)))+'</td>').join('')+(config.actions?'<td><button class="btn btn-sm" data-action="'+dmvEscape(r.id)+'" aria-label="Actions"><i class="bi bi-three-dots-vertical"></i></button></td>':'')+'</tr>').join('')||'<tr><td colspan="'+(columns.length+Number(!!config.selectable)+Number(!!config.actions))+'" class="text-center text-muted p-4">No records found.</td></tr>')+'</tbody></table></div><div class="dmv-footer"><label>Rows per page: <select data-size>'+[10,25,50,100].map(n=>'<option '+(st.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div><button class="btn btn-sm" data-page="first" '+(st.page===0?'disabled':'')+'>«</button><button class="btn btn-sm" data-page="prev" '+(st.page===0?'disabled':'')+'>‹</button><span class="mx-2">'+(filtered.length?st.page*st.size+1:0)+'–'+Math.min(filtered.length,(st.page+1)*st.size)+' of '+filtered.length+'</span><button class="btn btn-sm" data-page="next" '+((st.page+1)*st.size>=filtered.length?'disabled':'')+'>›</button><button class="btn btn-sm" data-page="last" '+((st.page+1)*st.size>=filtered.length?'disabled':'')+'>»</button></div></div></div>';
+  const q=root.querySelector('#'+id+'-q');q.oninput=()=>{st.q=q.value;st.page=0;render();const z=root.querySelector('#'+id+'-q');z.focus();z.setSelectionRange(z.value.length,z.value.length)};
+  root.querySelector('[data-size]').onchange=e=>{st.size=+e.target.value;st.page=0;render()};
+  root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{st.page=({first:0,prev:st.page-1,next:st.page+1,last:Math.max(0,Math.ceil(filtered.length/st.size)-1)})[b.dataset.page];render()});
+  root.querySelectorAll('[data-select]').forEach(b=>b.onchange=()=>{b.checked?st.selected.add(b.dataset.select):st.selected.delete(b.dataset.select);render()});
+  const selectAll=root.querySelector('[data-select-all]');if(selectAll)selectAll.onchange=()=>{page.forEach(r=>selectAll.checked?st.selected.add(String(r.id)):st.selected.delete(String(r.id)));render()};
+  root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{const c=columns[+b.dataset.filter],vals=[...new Set(rows.map(r=>cleanVal(r,c)))].filter(Boolean).sort();bookingPopup(b,[['All '+c.label,()=>{delete st.filters[c.key];st.page=0;render()}],...vals.map(v=>[v,()=>{st.filters[c.key]=v;st.page=0;render()}])])});
+  root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{const r=rows.find(r=>String(r.id)===b.dataset.action);if(r)bookingPopup(b,config.actions(r))});
+  const add=root.querySelector('[data-add]');if(add)add.onclick=config.onAdd;const ba=root.querySelector('[data-bulkadd]');if(ba)ba.onclick=()=>bookingPopup(ba,[['Add bulk items',config.onBulkAdd]]);
+  const clear=root.querySelector('[data-clear]');if(clear)clear.onclick=()=>{st.selected.clear();render()};
+  root.querySelector('[data-export]').onclick=()=>exportCSV(config.key,columns.map(c=>c.label),(st.selected.size?filtered.filter(r=>st.selected.has(String(r.id))):filtered).map(r=>columns.map(c=>cleanVal(r,c))));
+  const bulk=root.querySelector('[data-bulk]');if(bulk)bulk.onclick=()=>{let selected=rows.filter(r=>st.selected.has(String(r.id)));const opts=[['Export selected',()=>exportCSV(config.key,columns.map(c=>c.label),selected.map(r=>columns.map(c=>cleanVal(r,c))))]];if(config.onBulkDelete)opts.unshift(['Delete selected',()=>config.onBulkDelete(selected)]);bookingPopup(bulk,opts)};
+}
+function dmvBulkText(title,columns,fn){dmvForm(title,[{name:'lines',label:columns.join(' | ')+' (one record per line)',type:'textarea',rows:7,required:true,wide:true,placeholder:columns.join(' | ')}],v=>{let rows=v.lines.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split('|').map(y=>y.trim()));if(!rows.length||rows.some(r=>r.length!==columns.length))return 'Each row must contain '+columns.length+' fields separated by |.';return fn(rows)},{submit:'Add records'})}
+function dmvOwner(){return currentUser?.role==='Owner';}
+const dmvOriginalSuccess=bookingSuccess;
+bookingSuccess=function(title,detail,options={}){
+  dmvOriginalSuccess(title.replace(/!+$/,''),detail,options);
+  const dialog=byId('dmSuccessDialog'),inner=dialog.querySelector('.dm-success-inner');
+  inner.querySelectorAll('.dm-confetti,.dm-success-communication,.dm-success-channel').forEach(el=>el.remove());
+  const conf=document.createElement('div');conf.className='dm-confetti';conf.setAttribute('aria-hidden','true');
+  for(let i=0;i<21;i++){const e=document.createElement('i'),a=i*2*Math.PI/21;const dx=Math.cos(a)*(75+i%4*22),dy=Math.sin(a)*65;e.style.cssText='--x:'+dx+'px;--y:'+dy+'px;--r:'+(i*31)+'deg;--c:'+['#ffc51c','#1264e9','#80a7fa'][i%3]+';animation-delay:'+(i%4)*.02+'s';conf.append(e)}
+  inner.prepend(conf);
+  if(options.channel){const ch=document.createElement('div');ch.className='dm-success-channel small mb-1';const logo=bookingChannelLogos[options.channel];ch.innerHTML=(logo?'<img class="dm-ota-logo me-2" src="'+logo+'" alt="'+dmvEscape(options.channel)+'">':'')+'Reservation received';byId('dmSuccessTitle').before(ch)}
+  if(options.bookingId){const c=dmvData().communication.find(x=>x.bookingId===options.bookingId);if(c){const row=document.createElement('div');row.className='dm-success-communication';row.innerHTML='<div><b><i class="bi bi-whatsapp text-success me-2"></i>WhatsApp confirmation</b><small>'+dmvEscape(c.status==='Queued'?'Message queued for backend delivery.':c.status==='Not requested'?'No message requested.':c.status)+'</small></div>'+dmvStatus(c.status);byId('dmSuccessDetail').after(row)}}
+};
+function dmQueueBookingCommunication(id,guest){
+  const send=document.querySelector('input[name=dmBookingWhatsApp]:checked')?.value==='yes';
+  if(!send)return;
+  dmvData().communication.push({id:dmvId(),bookingId:id,guestId:guest?.id,type:'WhatsApp booking confirmation',status:'Queued',date:new Date().toISOString(),consentRecorded:true});
+  dmvSave();
+}
+const dmvOriginalResetBooking=resetBookingForm;
+resetBookingForm=function(){dmvOriginalResetBooking();const a=document.querySelector('input[name=dmBookingWhatsApp][value=no]');if(a)a.checked=true;byId('dmConsentNote').hidden=true};
+document.querySelectorAll('input[name=dmBookingWhatsApp]').forEach(el=>el.addEventListener('change',()=>byId('dmConsentNote').hidden=el.value!=='yes'||!el.checked));
+/* Organisation menu: keep options anchored next to the original row. */
+const dmvOrgRender=dmRenderOrgs;
+dmRenderOrgs=function(){
+  dmvOrgRender();const rows=byId('dmOrgList')?.querySelectorAll('.dm-org-row')||[];
+  rows.forEach(row=>{const bar=row.nextElementSibling;if(!bar?.classList.contains('dm-org-actionbar'))return;row.append(bar);const trigger=row.querySelector('.dm-org-actions');if(trigger)trigger.onclick=e=>{e.stopPropagation();const open=bar.hidden;byId('dmOrgList').querySelectorAll('.dm-org-actionbar').forEach(b=>{b.hidden=true;b.style.display='none'});bar.hidden=!open;bar.style.display=open?'flex':'none'}});
+};
+dmRenameOrg=function(org){if(!dmOwner())return;dmvForm('Edit organisation name',[{name:'name',label:'Organisation name',value:org.name,required:true,wide:true}],v=>{const name=v.name.trim();if(!name)return 'Enter a name.';const entries=dmRegistry();if(entries.some(o=>o.key!==org.key&&o.name.toLowerCase()===name.toLowerCase()))return 'This name already exists.';const data=org.key===DB_KEY?DB:JSON.parse(localStorage.getItem(org.key)||'null');if(!data)return 'Organisation not found.';const oldKey=(data.settings.legalName||'DEFAULT_ORG').toUpperCase().replace(/\s+/g,'_'),newKey=name.toUpperCase().replace(/\s+/g,'_');if(oldKey!==newKey&&data.organizations?.[oldKey]){if(data.organizations[newKey])return 'Name conflicts with existing data.';data.organizations[newKey]=data.organizations[oldKey];delete data.organizations[oldKey]}data.settings.legalName=name;localStorage.setItem(org.key,JSON.stringify(data));entries.find(o=>o.key===org.key).name=name;localStorage.setItem(dmRegistryKey,JSON.stringify(entries));if(org.key===DB_KEY)applyHotelName();dmRenderOrgs();showToast('Organisation updated.');}, {submit:'Save name'})};
+dmDeleteOrg=async function(org){if(!dmOwner())return;if(org.key===DB_KEY)return showToast('Switch to another organisation first.',true);if(!await dashmizeDeleteConfirm('Delete organisation?',org.name+' and its locally stored records will be permanently deleted. Export any records first.'))return;localStorage.removeItem(org.key);localStorage.setItem(dmRegistryKey,JSON.stringify(dmRegistry().filter(o=>o.key!==org.key)));dmRenderOrgs();showToast('Organisation deleted.')};
+/* Consistent accessible dialogs, rather than browser-native message boxes. */
+function dmReviewAsk(message,value,isPrompt){return new Promise(resolve=>{const old=byId('dmReviewAskDialog');if(old?.open){resolve(isPrompt?null:false);return}old?.remove();const dialog=document.createElement('dialog');dialog.id='dmReviewAskDialog';dialog.className='dmv-custom-dialog';dialog.style.cssText='width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 28px);padding:0;border:0;border-radius:12px;box-shadow:0 20px 70px #17304f40';dialog.innerHTML='<form style="display:flex;flex-direction:column;max-height:calc(100dvh - 28px)"><header class="d-flex align-items-center justify-content-between p-3 border-bottom"><h5 class="m-0">'+(isPrompt?'Enter details':'Please confirm')+'</h5><button type="button" aria-label="Close" class="btn-close"></button></header><div class="p-3" style="overflow:auto"><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+dmvEscape(message)+'</div>'+(isPrompt?'<input id="dmReviewAskValue" class="form-control mt-3" type="'+(/\bOTP\b/i.test(message)?'password':'text')+'" value="'+dmvEscape(value??'')+'">':'')+'</div><footer class="d-flex gap-2 justify-content-end p-3 border-top"><button class="btn btn-light" type="button" data-cancel>Cancel</button><button type="submit" class="btn btn-primary">'+(isPrompt?'Continue':'Confirm')+'</button></footer></form>';document.body.append(dialog);let result=isPrompt?null:false;const close=()=>dialog.close();dialog.querySelector('.btn-close').onclick=dialog.querySelector('[data-cancel]').onclick=close;dialog.querySelector('form').onsubmit=e=>{e.preventDefault();result=isPrompt?dialog.querySelector('input').value:true;close()};dialog.addEventListener('close',()=>{dialog.remove();resolve(result)},{once:true});dialog.showModal();if(isPrompt)dialog.querySelector('input').focus();});}
+function dmReviewConfirm(message){return dmReviewAsk(message,'',false)}
+function dmReviewPrompt(message,value=''){return dmReviewAsk(message,value,true)}

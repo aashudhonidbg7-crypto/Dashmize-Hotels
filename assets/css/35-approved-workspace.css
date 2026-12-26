@@ -1,0 +1,116 @@
+/* Approved design system: native pixels, white surface, compact record workspaces. */
+:root{--dm-main-gutter:22px;--dm-text-size:13px;--dm-control-height:33px;--dm-review-line:#e1e6ed;--dm-review-blue:#1264e9;--dm-review-ink:#172b48}
+#appShell .dm-global-header{padding-left:0;gap:10px}.dm-global-header .dm-brand{flex:0 0 calc(var(--dm-sidebar-size) - 11px)}.dm-global-header .dm-ribbon-brand-separator{margin:0;height:25px;align-self:center;flex:0 0 1px}
+#appShell .sidebar .dm-power-simple{min-height:37px}.dm-power-brand img{display:none!important}.dm-power-brand .pw{font-size:11px!important;margin:0}
+#appShell .sidebar-footer{padding:8px 0 0}
+#appShell .main{position:fixed;top:var(--dm-header-height,52px);bottom:0;left:var(--dm-sidebar-size,208px);margin:0!important;width:auto!important;right:0;min-height:0;padding:17px var(--dm-main-gutter) 0!important;overflow:hidden;display:flex;flex-direction:column;background:white}
+#appShell .page{min-height:0;background:white}
+#appShell .page.active{display:flex!important;flex-direction:column;flex:1 1 auto;overflow:hidden;min-height:0}
+#appShell #page-dashboard.active{overflow:hidden}
+#page-dashboard .dm-dashboard{min-height:0;display:flex;flex-direction:column;flex:1}
+#dmDashboardContent{overflow:auto;min-height:0;flex:1;padding-bottom:18px}
+#appShell :is(#page-reconciliation,#page-paymentsAdmin,#page-whatsappAdmin).active{overflow:auto}
+#appShell .page h4{font-size:21px!important;line-height:1.4}
+#appShell .page :is(.panel,.fb-table,.exp-register,.dm-invoice-register,.dm-register-scroll){min-height:0}
+#appShell .page .panel:has(>table),#appShell .page .fb-table,#appShell .page .exp-register{overflow:auto;flex:1 1 auto;max-height:none!important}
+#appShell table:not(.dm-invoice table):not(.inv-table):not(.invoice-print table) :is(th,td){padding:8px 10px;line-height:1.4;font-size:13px}
+#appShell table:not(.dm-invoice table):not(.inv-table) th{font-size:12px;position:sticky;top:0;z-index:2;background:#fff!important;border-bottom:1px solid var(--dm-review-line)}
+#appShell :is(.guest-footer,.fb-footer,.dm-inv-footer,.booking-footer,.dm-booking-footer,.dmv-footer){margin-top:auto;min-height:42px;flex:0 0 auto;padding:7px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--dm-review-line);background:#fff}
+#appShell :is(.guest-footer,.fb-footer,.dm-inv-footer,.dmv-footer) select{min-width:65px}
+#appShell :is(#page-guests,#page-bookings)>.panel{flex:1;min-height:0;overflow:auto}
+#appShell #page-billing .panel:not(.dm-invoice){background:white}
+#appShell #page-billing.active{overflow:auto}
+#appShell #page-fnb #fbContent{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#appShell #page-fnb .fb-table{flex:1;overflow:auto;min-height:0}
+#appShell #page-fnb .fb-grid{overflow:auto;flex:1}
+#appShell #page-fnb .fb-stats{display:none!important}
+#appShell .fb-tabs button,#appShell .exp-tabs button,.dmv-tabs button{border:0!important;border-radius:0!important;background:#fff!important;padding:10px 13px!important;color:#64748b;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent!important}
+#appShell .fb-tabs button.active,#appShell .exp-tabs button.active,.dmv-tabs button.active{color:#1264e9!important;border-bottom:2px solid #1264e9!important}
+#appShell :is(.fb-tabs,.exp-tabs),.dmv-tabs{display:flex;gap:8px;border-bottom:1px solid var(--dm-review-line);overflow-x:auto;flex-shrink:0;margin-bottom:12px}
+.dmv-count{font-size:11px;font-weight:600;border-radius:4px;padding:2px 5px;background:#edf1f6;color:#4f6480;margin-left:5px}
+#appShell #page-expenses .subtab-body:not([hidden]){min-height:0}
+#appShell #page-expenses .subtab-body.active{display:flex!important;flex-direction:column;flex:1;min-height:0}
+#appShell #page-expenses .subtab-body[hidden]{display:none!important}
+.dmv-money-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--dm-review-line);border-radius:7px;background:white;flex-shrink:0}
+.dmv-money-strip>div{padding:11px 15px;border-right:1px solid var(--dm-review-line)}.dmv-money-strip>div:last-child{border:0}
+.dmv-money-strip small{display:block;font-size:12px;color:#64748b}.dmv-money-strip strong{font-size:21px;font-weight:650;display:block;color:#172b48}
+#appShell .dm-kpi,#appShell .dm-card,#appShell .dm-kpi-soft,#appShell .dm-invoice-filter-menu{background:#fff!important}
+#appShell .dm-card p{line-height:1.45}
+#appShell .dm-resource-heading{display:flex;align-items:center;gap:5px}
+.dm-small-arrow{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;font-size:13px;width:24px;height:26px;padding:0;border-radius:4px}.dm-small-arrow:hover{background:#edf3ff;color:#1264e9}
+#appShell #page-rooms #roomGrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;overflow:auto;align-content:start;min-height:0;padding-bottom:16px}
+#appShell .room-card{background:white;border:1px solid #dfe4ea;border-top:4px solid #16984e;border-radius:10px;min-height:105px;cursor:pointer;padding:11px;transition:box-shadow .14s,transform .14s}
+#appShell .room-card:hover{box-shadow:0 3px 14px #172b4817;transform:translateY(-1px)}
+#appShell .room-card:is(.occupied,.booked){border-top-color:#2667d9}#appShell .room-card:is(.maintenance,.blocked,.out_of_service){border-top-color:#af3b45}#appShell .room-card.cleaning{border-top-color:#c18b23}
+#appShell .room-card .status-badge{text-transform:none;font-size:11px;white-space:nowrap}
+#appShell #dmResourceDetail{overflow:auto;flex:1;min-height:0;padding-bottom:15px}
+.dmv-section{border:1px solid var(--dm-review-line);background:white;border-radius:8px;padding:15px;margin-bottom:12px}
+.dmv-section h6{font-size:15px!important;font-weight:650;color:var(--dm-review-ink)}
+.dmv-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:15px}
+.dmv-fields small{display:block;color:#64748b;margin-bottom:4px}.dmv-fields b{font-size:15px;color:#172b48;overflow-wrap:anywhere}
+.dmv-toolbar{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap;flex-shrink:0}.dmv-toolbar .form-control{width:210px}.dmv-toolbar .form-select{width:auto}
+.dmv-register{display:flex;flex-direction:column;flex:1;min-height:0}.dm-register-scroll{flex:1;overflow:auto;border:1px solid var(--dm-review-line);border-radius:6px;min-height:0}.dm-register-scroll table{margin:0;width:100%}.dm-register-scroll tr:last-child td{border-bottom:0}
+.dmv-footer{font-size:12px;color:#64748b}.dmv-footer button{min-width:25px;white-space:nowrap}
+.dmv-status{font-size:11px;font-weight:600;padding:4px 7px;border-radius:5px;white-space:nowrap;display:inline-block;background:#f0f3f7;color:#64748b}
+.dmv-status.available,.dmv-status.vacant,.dmv-status.posted,.dmv-status.paid,.dmv-status.completed,.dmv-status.received,.dmv-status.served{background:#e5f6ea;color:#197247}
+.dmv-status.booked,.dmv-status.occupied,.dmv-status.confirmed{background:#e9f1ff;color:#185fc6}.dmv-status.cleaning,.dmv-status.pending,.dmv-status.queued,.dmv-status.draft{background:#fff3de;color:#946310}.dmv-status.blocked,.dmv-status.cancelled,.dmv-status.failed,.dmv-status.reversed{background:#fdebed;color:#a33339}
+.dmv-link{border:0;background:none;color:#1264e9;text-align:left;padding:0;font:inherit;font-weight:600;cursor:pointer}.dmv-link:hover{text-decoration:underline}.dmv-muted{color:#64748b;font-size:12px}
+.dmv-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.dmv-form-grid label{display:block;font-size:13px;color:#253a50}.dmv-form-grid input,.dmv-form-grid select,.dmv-form-grid textarea{margin-top:5px;width:100%}.dmv-form-grid .wide{grid-column:1/-1}
+.dmv-inline-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dm-nav-chevron{margin-left:auto;border:0;background:none;padding:2px;color:#64748b;display:flex;align-items:center;justify-content:center}.dm-nav-chevron i{font-size:11px!important}
+.dm-subnav{border-left:1px solid #dce3ec;margin:0 0 4px 19px;padding:0 0 1px 7px}
+.dm-subnav button{display:block;padding:8px 10px;color:#64748b;border:none;background:white;text-align:left;font-size:13px;border-radius:5px;width:100%}.dm-subnav button.active{color:#1264e9;background:#eaf2ff}
+#appShell.dm-sidebar-min :is(.dm-subnav,.dm-nav-chevron){display:none!important}
+#dmReportWorkspace{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}#dmReportWorkspace[hidden],#dmLegacyReports[hidden]{display:none!important}
+#dmLegacyReports{overflow:auto;min-height:0;flex:1}#dmReportWorkspace .dmv-scroll{overflow:auto;min-height:0;flex:1}
+.dm-finance-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px;border-bottom:1px solid var(--dm-review-line);padding-bottom:8px}
+.dm-finance-tabs button{font-size:12px!important}
+[data-dm-settings-moved=true]{display:none!important}
+.dm-biz-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dm-biz-card{border:1px solid var(--dm-review-line);border-radius:9px;padding:14px;text-align:left;background:white;color:#172b48}.dm-biz-card strong{display:block;margin-bottom:3px}.dm-biz-card span{color:#64748b;font-size:12px}.dm-biz-card:hover{border-color:#176aea}
+.dm-wa-inline{display:flex;align-items:center;gap:10px;font-size:12px;padding:8px 0;border-top:1px solid #e8edf3}.dm-wa-inline label{display:flex;align-items:center;gap:4px;margin:0}.dm-wa-inline input{width:13px;height:13px}
+.modal-dialog{max-height:calc(100dvh - 24px);margin-top:12px!important;margin-bottom:12px!important}.modal-dialog .modal-content{max-height:calc(100dvh - 24px);min-height:0;overflow:hidden}.modal-dialog .modal-header,.modal-dialog .modal-footer{flex-shrink:0}.modal-dialog .modal-body{overflow:auto;min-height:0;overscroll-behavior:contain}
+#v2Modal.dm-kot-upload .modal-dialog{max-width:550px!important}#v2Modal.dm-kot-upload .fb-upload-zone{background:white!important;padding:18px!important;min-height:0!important;border:1px dashed #aebdd0}.fb-upload-zone i{font-size:25px!important}
+.dm-org-actionbar{position:absolute!important;z-index:1200;flex-direction:column!important;background:white;border:1px solid #dbe3ed;border-radius:6px;box-shadow:0 8px 26px #14263e22;right:10px;top:38px;min-width:155px;padding:5px!important;align-items:stretch!important}.dm-org-actionbar button{white-space:nowrap;text-align:left;padding:8px 10px;border:0!important;background:white}
+.dm-org-row{position:relative!important}.dm-org-actionbar[hidden]{display:none!important}
+#dmSuccessDialog{width:min(630px,calc(100vw - 32px));border-radius:22px}
+#dmSuccessDialog[open]{animation:dmPremiumIn .48s cubic-bezier(.22,1.22,.55,1)}
+#dmSuccessDialog .dm-success-inner{padding:23px 32px 36px}
+#dmSuccessDialog .dm-success-inner:before{content:"";position:absolute;width:98px;height:4px;background:#ffc519;left:calc(50% - 49px);top:1px;border-radius:3px}
+#dmSuccessDialog .dm-success-symbol{width:118px;height:118px;margin:1px auto 15px;background:#e7f0ff;box-shadow:0 0 0 9px #f3f7ff;color:white}
+#dmSuccessDialog .dm-success-symbol i{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#337eff,#0751da);color:#fff;box-shadow:0 6px 20px #1264e935;font-size:40px;animation:dmMedallion .6s ease-out}
+#dmSuccessDialog .dm-success-symbol:before,#dmSuccessDialog .dm-success-symbol:after{background:#ffc519;box-shadow:-10px 27px 0 #74a4f8}
+#dmSuccessTitle{font-size:25px;font-weight:750;margin-top:12px}#dmSuccessDetail{background:#f6f8fb;max-height:180px}
+.dm-success-communication{display:flex;justify-content:space-between;gap:14px;align-items:center;text-align:left;border:1px solid #dce5ec;padding:10px 13px;border-radius:8px;margin-top:13px;font-size:13px}.dm-success-communication small{display:block;color:#64748b;font-size:12px}
+.dm-confetti{position:absolute;top:80px;left:50%;pointer-events:none;z-index:0}.dm-confetti i{position:absolute;width:5px;height:10px;border-radius:2px;background:var(--c);animation:dmConfetti 1.15s ease-out forwards;transform-origin:center;opacity:0}
+@keyframes dmPremiumIn{from{opacity:0;transform:scale(.85) translateY(9px)}to{opacity:1;transform:none}}@keyframes dmMedallion{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}@keyframes dmConfetti{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){#dmSuccessDialog[open],#dmSuccessDialog .dm-success-symbol i,.dm-confetti i{animation:none}.dm-confetti{display:none}}
+.dm-ota-toast{position:fixed;right:15px;top:62px;z-index:1070;width:min(430px,calc(100vw - 30px));padding:14px;background:white;border:1px solid #dce3ed;border-left:4px solid #1264e9;border-radius:9px;box-shadow:0 9px 28px #172b4833;animation:dmToastSlide .3s ease-out}
+@keyframes dmToastSlide{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+.dm-ota-logo{max-width:84px;max-height:38px;object-fit:contain}
+#loginScreen.dm-auth .dm-auth-brand{margin-bottom:clamp(12px,2.5vh,28px)}
+#loginScreen.dm-auth .dm-auth-showcase-grid{margin-top:clamp(16px,3.5vh,34px);grid-template-columns:minmax(0,43%) minmax(0,57%);gap:8px}
+#loginScreen.dm-auth .dm-auth-features{gap:clamp(9px,1.4vh,15px)}
+#loginScreen.dm-auth .dm-auth-features li{font-size:clamp(13px,1.1vw,18px);line-height:1.45;gap:8px}
+#dmLaptopPreview .dm-laptop-stage{aspect-ratio:1.68}
+#dmLaptopPreview .dm-laptop-body{width:88%;height:100%;object-fit:fill}
+#dmLaptopPreview .dm-laptop-screen{inset:auto;left:8.4%;top:13.77%;width:71.25%;height:67.7%;border-radius:3px;transform:none}
+#dmLaptopPreview .dm-laptop-metric{left:auto;right:-2%;top:36%;bottom:auto}
+@media(max-width:900px){.dmv-form-grid,.dm-biz-cards{grid-template-columns:1fr}.dmv-money-strip strong{font-size:17px}.dmv-money-strip>div{padding:8px}.dm-resource-heading h4{font-size:18px!important}#appShell .main{padding-inline:12px!important}#appShell #page-rooms #roomGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.dmv-custom-dialog::backdrop{background:#20304b58;backdrop-filter:blur(1px)}
+.dm-tab-count{padding:2px 6px;margin-left:4px;background:#eaf0fb;color:#3862a2;border-radius:4px;font-size:11px;font-weight:600}
+.dm-served-value{align-self:center;white-space:nowrap;font-size:12px;padding-left:12px;color:#64748b}.dm-served-value b{color:#152e4a}
+.dmv-info-grid,.dmv-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.dmv-info-grid>div,.dmv-metrics>div{min-width:0;padding:12px;border:1px solid #dfe5ec;border-radius:7px;background:#fff}.dmv-info-grid small,.dmv-metrics small,.dmv-section>div>small{display:block;color:#64748b;font-size:12px;margin-bottom:5px}.dmv-info-grid b,.dmv-metrics b{display:block;color:#162c48;font-size:16px;overflow-wrap:anywhere}.dmv-metrics{margin:14px 0;flex-shrink:0}.dmv-metrics b{font-size:20px}.dmv-fill{min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto}.dmv-fill>.dmv-register{min-height:220px}.dmv-tabs button{background:none;border:0;white-space:nowrap;padding:10px 12px;font-size:13px;color:#54677d;border-bottom:2px solid transparent}.dmv-tabs button.active{color:#125dc5;border-bottom-color:#125dc5;font-weight:600}
+#page-inventory.active,#page-procurement.active,#page-business.active,#page-reports.active{display:flex;flex-direction:column;min-height:0;overflow:hidden}.dm-fin-shell{display:flex;flex:1;min-height:0;gap:15px}.dm-fin-nav{flex:0 0 182px;display:flex;flex-direction:column;overflow:auto;border-right:1px solid #e0e5ed;padding-right:10px;gap:2px}.dm-fin-nav button{white-space:nowrap;text-align:left;background:#fff;border:0;border-radius:5px;padding:8px 10px;color:#54677d;font-size:13px}.dm-fin-nav button.active{background:#eaf1ff;color:#155ac1;font-weight:600}.dm-fin-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}.dm-fin-main input{max-width:140px}.dmv-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-content:start;overflow:auto}.dmv-settings-card{display:flex;align-items:center;gap:13px;padding:18px 15px;border:1px solid #dfe5ec;background:white;border-radius:8px;text-align:left;color:#19334f;min-height:88px}.dmv-settings-card>i:first-child{font-size:19px;color:#1c64d1}.dmv-settings-card>i:last-child{margin-left:auto;color:#8190a4}.dmv-settings-card:hover{border-color:#75a5e9;background:#fafcff}.dmv-settings-card small{display:block;color:#63758b;font-size:12px;line-height:1.45;margin-top:5px}.dm-bill-title{display:flex;align-items:center;gap:10px}.dm-resource-card{display:block;text-align:left;color:#17304e;background:white!important;min-height:100px;padding:12px}.dm-resource-card.occupied,.dm-resource-card.booked{border-top-color:#2563eb}.dm-resource-card.inactive{border-top-color:#9aa6b2}.dm-resource-card.cleaning{border-top-color:#e0a32c}.dm-resource-card.maintenance{border-top-color:#df6262}.dm-resource-card:focus-visible{outline:2px solid #2369d5}.dm-resource-card:hover{box-shadow:0 3px 12px #19334f13}.dm-resource-card .dmv-status{font-size:10px}.dmv-footer{display:flex;justify-content:space-between;align-items:center;padding:9px 3px;border-top:1px solid #e0e5ed;background:white;flex-shrink:0}.dmv-footer select{border:1px solid #dce2eb;border-radius:5px;background:#fff;padding:4px 12px;margin-left:5px;color:#21374f}
+#dmReportWorkspace:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}#dmReportWorkspace>.dmv-section{flex-shrink:0}#dmResourceDetail .dmv-section .table-responsive{max-height:380px;overflow:auto}.dmv-custom-dialog{color:#172b48}.dmv-custom-dialog header,.dmv-custom-dialog footer{flex-shrink:0}.dmv-form-grid .wide{grid-column:1/-1}
+@media(max-width:900px){.dm-fin-nav{flex-basis:145px}.dm-fin-nav button{font-size:12px}.dm-fin-main input{max-width:115px}.dmv-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dmv-settings-grid{grid-template-columns:1fr}}
+#appShell #page-billing.active{overflow:hidden}
+#appShell #dmBillingHome{display:flex;flex-direction:column;min-height:0;flex:1}
+#appShell #dmBillingHome[hidden]{display:none!important}
+#appShell .dm-tax-register{display:flex;flex-direction:column;flex:1;min-height:0}
+#appShell .dm-tax-table{min-height:0;flex:1;overflow:auto;max-height:none!important}
+#appShell #dmBillingDetail:not([hidden]){flex:1;min-height:0;overflow:auto}
+#appShell .dm-pending-card{flex-shrink:0}
+#appShell #dmPendingBody{max-height:32vh;overflow:auto}
+#appShell #page-rooms #dmResourceDetail:not([hidden]){overflow:auto;flex:1;min-height:0}
+#appShell #page-rooms #roomGrid[hidden]{display:none!important}
+#appShell .dm-subnav[hidden]{display:none!important}

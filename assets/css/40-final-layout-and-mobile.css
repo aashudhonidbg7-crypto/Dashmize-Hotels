@@ -1,0 +1,177 @@
+/* Final release: align ribbon to the module rail and organize Business
+   Settings. Desktop navigation, fonts, logo and financial workflows remain. */
+@media (min-width:951px) {
+  #appShell:not(.dm-sidebar-min) .dm-global-header .dm-brand {
+    /* Header padding 19px + flex gap 12px + divider centre 0.5px. */
+    flex:0 0 calc(var(--dm-sidebar-size) - 31.5px)!important;
+  }
+  #appShell:not(.dm-sidebar-min) .dm-global-header .dm-ribbon-brand-separator {
+    display:block!important;
+  }
+}
+#page-business .dmv-settings-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  gap:12px;
+  align-content:start;
+  min-width:0;
+  min-height:0;
+  overflow:auto;
+  padding-bottom:10px;
+}
+#page-business .dmv-settings-card {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr) 14px;
+  align-items:start;
+  gap:12px;
+  padding:16px 14px;
+  min-height:122px;
+  height:100%;
+  min-width:0;
+}
+#page-business .dmv-settings-card>span {
+  display:grid;
+  grid-template-rows:minmax(2.6em,auto) 1fr;
+  align-content:start;
+  min-width:0;
+}
+#page-business .dmv-settings-card b {
+  display:block;
+  line-height:1.3;
+  font-size:13.5px;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+#page-business .dmv-settings-card small {
+  display:block;
+  font-size:12px;
+  line-height:1.45;
+  margin-top:5px;
+  overflow-wrap:anywhere;
+}
+#page-business .dmv-settings-card>i:first-child {
+  margin-top:1px;
+  font-size:19px;
+  line-height:1.25;
+}
+#page-business .dmv-settings-card>i:last-child {
+  margin:0;
+  justify-self:end;
+  align-self:center;
+}
+@media(max-width:1200px) {
+  #page-business .dmv-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px) {
+  #page-business .dmv-settings-grid{grid-template-columns:1fr;grid-auto-rows:auto;gap:10px}
+  #page-business .dmv-settings-card{min-height:0;padding:14px}
+  #page-business .dmv-settings-card>span{grid-template-rows:auto auto}
+}
+
+/* Mobile navigation uses a full-width workspace with a labelled menu drawer.
+   It is separate from the desktop collapsed-sidebar preference. */
+.dm-mobile-menu,.dm-mobile-scrim{display:none}
+@media(max-width:700px) {
+  :root{--dm-header-height:52px}
+  #appShell .dm-global-header {
+    gap:6px!important;
+    padding:0 9px!important;
+  }
+  #appShell .dm-global-header .dm-brand {
+    flex:0 0 auto!important;
+  }
+  #appShell .dm-global-header .dm26-ribbon-wordmark{font-size:18px}
+  #appShell .dm-global-header .dm-slogan,
+  #appShell .dm-global-header>.dm-ribbon-separator{display:none!important}
+  .dm-mobile-menu {
+    display:inline-flex;
+    flex:0 0 36px;
+    width:36px;
+    height:40px;
+    align-items:center;
+    justify-content:center;
+    border:0;
+    border-radius:5px;
+    background:transparent;
+    color:#fff;
+    font-size:23px;
+    line-height:1;
+  }
+  .dm-mobile-menu:focus-visible{outline:2px solid #ffcf27;outline-offset:1px}
+  #appShell .dm-global-header .dm-org-wrap{min-width:0;flex:0 1 auto}
+  #appShell .dm-global-header .dm-org-button{max-width:min(31vw,120px);min-width:0;font-size:11px!important;gap:4px}
+  #appShell .dm-global-header .dm-org-button #dmOrgName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #appShell .dm-global-header .dm-org-panel {
+    position:fixed;
+    left:10px;
+    right:10px;
+    top:calc(var(--dm-header-height) + 5px);
+    width:auto!important;
+    max-height:calc(100dvh - 72px);
+    overflow:auto;
+  }
+  #appShell .dm-global-header .dm-notice-panel {
+    right:10px;left:10px;width:auto;max-height:calc(100dvh - 72px);overflow:auto
+  }
+  #appShell .dm-global-header .user-menu-btn{padding-inline:3px!important}
+  #appShell .dm-global-header .user-menu-btn .user-menu-name{display:none}
+  #appShell .dm-global-header .user-menu-btn>i{display:none}
+  #appShell .main,#appShell.dm-sidebar-min .main{
+    left:0!important;
+    right:0!important;
+    padding:12px 10px 0!important;
+    width:auto!important;
+    margin:0!important;
+    min-width:0;
+  }
+  #appShell .sidebar,#appShell.dm-sidebar-min .sidebar {
+    width:min(255px,85vw);
+    padding:12px 12px 18px!important;
+    transform:translateX(-105%);
+    visibility:hidden;
+    z-index:1037!important;
+    transition:transform .18s ease,visibility .18s;
+    box-shadow:6px 0 24px #15263c20;
+  }
+  #appShell.dm-mobile-nav-open .sidebar{
+    visibility:visible;
+    transform:translateX(0);
+  }
+  #appShell.dm-mobile-nav-open .dm-mobile-scrim:not([hidden]){
+    position:fixed;
+    display:block;
+    inset:var(--dm-header-height) 0 0;
+    background:#14203160;
+    border:0;
+    z-index:1036;
+  }
+  #appShell .sidebar .nav-link{min-height:43px!important;justify-content:flex-start!important}
+  #appShell .sidebar .sidebar-footer{display:none}
+  #appShell .sidebar .dm-nav-label{display:inline!important}
+  #appShell .sidebar .dm-nav-chevron{display:inline-flex}
+  #appShell .sidebar .dm-subnav:not([hidden]){display:block}
+  #appShell .page.active{min-width:0;max-width:100%}
+  #appShell .page .dmv-tabs,#appShell .page .fb-tabs,#appShell .page .exp-tabs{
+    max-width:100%;overflow-x:auto;flex-shrink:0;white-space:nowrap;flex-wrap:nowrap
+  }
+  #appShell .page :is(.dmv-footer,.guest-footer,.fb-footer,.dm-inv-footer,.expense-footer,.booking-footer,.dm-police-footer){
+    flex-wrap:wrap;gap:8px
+  }
+  #appShell .page :is(.dmv-toolbar,.filter-bar,.booking-toolbar,.expense-toolbar,.dm-invoice-toolbar,.dm-resource-heading){
+    flex-wrap:wrap;gap:8px;min-width:0
+  }
+  #appShell .page :is(.dm-register-scroll,.dm-police-table,.table-responsive,.fb-table-wrap,#reportOutput){
+    max-width:100%;min-width:0;overflow-x:auto
+  }
+  #appShell .dm-fin-shell{flex-direction:column;gap:8px}
+  #appShell .dm-fin-nav{flex:0 0 auto;max-width:100%;display:flex;flex-direction:row;border:0;overflow-x:auto;padding:0 0 4px}
+  #appShell .dm-fin-main{min-width:0}
+  #appShell #page-dashboard .dm-period-filter{margin-left:0}
+}
+@media(max-width:360px){
+  #appShell .dm-global-header .dm26-ribbon-wordmark{font-size:16px}
+  #appShell .dm-global-header .dm-org-button{max-width:91px}
+  .dm-mobile-menu{width:30px;flex-basis:30px}
+}
+@media(prefers-reduced-motion:reduce){#appShell .sidebar{transition:none!important}}

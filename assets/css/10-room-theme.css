@@ -1,0 +1,10 @@
+/* Shared visual tokens and Room module styling */
+#appShell .main,#appShell .page{background:#fff;}
+#page-rooms h4{font-family:DashmizeInter,Inter,system-ui,'Segoe UI',sans-serif;font-size:24px;font-weight:600!important;letter-spacing:-.45px;color:#172b45;}
+#page-rooms .room-card{box-shadow:none;border:1px solid #e5e7eb;border-top-width:4px;}
+#page-rooms .room-card.vacant{border-top-color:#16a34a}#page-rooms .room-card.occupied{border-top-color:#2563eb}#page-rooms .room-card.cleaning{border-top-color:#f59e0b}#page-rooms .room-card.maintenance{border-top-color:#dc2626}
+#appShell table th,.room-log-workspace th{background:#f8f9fb;color:#64748b;font-weight:500;font-size:12px;}
+.room-log-workspace{font-family:DashmizeInter,Inter,system-ui,'Segoe UI',sans-serif;min-height:340px;display:flex;flex-direction:column;gap:14px;}
+.room-log-tabs{display:flex;border-bottom:1px solid #e5e7eb;gap:20px}.room-log-tabs button{background:white;border:0;padding:10px;color:#64748b}.room-log-tabs .selected{color:#3046a0;border-bottom:2px solid #3046a0}
+.room-log-toolbar,.room-log-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.room-log-toolbar input{border:1px solid #e5e7eb;border-radius:6px;padding:9px 12px;width:min(360px,100%)}
+#roomLogTable{overflow:auto;min-height:220px;flex:1}#roomLogTable table{width:100%;border-collapse:collapse}#roomLogTable th,#roomLogTable td{padding:14px;text-align:left;border-bottom:1px solid #e5e7eb;vertical-align:middle;font-size:13px} .room-log-footer{border-top:1px solid #e5e7eb;padding-top:12px}.room-log-footer label{margin-right:auto}.room-log-footer button,.room-log-footer select{border:1px solid #e5e7eb;background:white;border-radius:5px;padding:5px 12px}
