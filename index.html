@@ -128,6 +128,47 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
 <link rel="stylesheet" href="assets/css/14-authentication.css" id="dashmize-auth-styles">
+<style id="dashmize-critical-branding">
+#loginScreen .dm-auth-wordmark {
+    display: inline-flex;
+    align-items: center;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+#loginScreen .dm-auth-wordmark .dm-wordmark-crop {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    width: 128px;
+    height: 30px;
+    flex: none;
+    background: transparent !important;
+}
+
+#loginScreen .dm-auth-wordmark .dm-wordmark-crop img {
+    position: absolute !important;
+    width: 224px !important;
+    height: auto !important;
+    max-width: none !important;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#loginScreen .dm25-light-mark {
+    filter: invert(1) grayscale(1) contrast(2.4);
+    clip-path: polygon(0 0,61% 0,61% 41%,
+        66% 41%,66% 0,100% 0,100% 100%,0 100%);
+    mix-blend-mode: multiply;
+}
+
+#loginScreen .dm25-gold-dot {
+    filter: none;
+    mix-blend-mode: normal;
+    clip-path: circle(2.93px at 63.45% 36.4%);
+}
+</style>
 </head>
 <body>
 
