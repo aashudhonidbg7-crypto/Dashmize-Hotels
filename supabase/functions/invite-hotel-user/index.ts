@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
   try {
     const url=Deno.env.get("SUPABASE_URL"), publicKey=Deno.env.get("SUPABASE_ANON_KEY"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const redirect=Deno.env.get("DASHMIZE_LOGIN_URL");
+    const resendKey=Deno.env.get("RESEND_API_KEY");
     if(!url||!publicKey||!serviceKey||!redirect||!allowed.has(new URL(redirect).origin))return json({error:"Invitation service is not configured"},503,origin);
     const raw=await req.text();
     if(raw.length>16000)return json({error:"Request too large"},413,origin);
@@ -33,14 +34,43 @@ Deno.serve(async (req) => {
       return json({error:safe[permissionError.message]??"Unable to prepare invitation.",validation:!!safe[permissionError.message]},safe[permissionError.message]?409:403,origin);
     }
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {error:sendError}=await admin.auth.admin.inviteUserByEmail(invite.email,{redirectTo:redirect,data:{full_name:String(data.name).slice(0,160)}});
-    // Supabase accepted the send request, not proof of inbox delivery.
-    const alreadyRegistered=!!sendError && (sendError.code==="email_exists" || sendError.code==="user_already_exists");
-    const status=alreadyRegistered?"available":sendError?"failed":"sent";
+    // Generate a one-time Auth token without sending through the generic signup/OTP template.
+    // Both new and existing addresses receive the same dedicated invitation email.
+    let sent=false;
+    if(resendKey){
+      try{
+        let kind:"invite"|"magiclink"="invite";
+        let link=await admin.auth.admin.generateLink({type:"invite",email:invite.email,options:{redirectTo:redirect,data:{full_name:String(data.name).slice(0,160)}}});
+        if(link.error&&(link.error.code==="email_exists"||link.error.code==="user_already_exists")){
+          kind="magiclink";
+          link=await admin.auth.admin.generateLink({type:"magiclink",email:invite.email,options:{redirectTo:redirect}});
+        }
+        const token=link.data?.properties?.hashed_token;
+        if(!link.error&&token){
+          const destination=new URL(redirect);
+          destination.searchParams.set("auth_type",kind==="invite"?"invite":"email");
+          destination.searchParams.set("auth_token",token);
+          destination.searchParams.set("invitation",invite.id);
+          const escape=(value: string)=>value.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]??c));
+          const {data:profile}=await caller.rpc("dm_bootstrap");
+          const hotel=String(profile?.hotels?.find((h:{id:string})=>h.id===data.hotelId)?.name??"your hotel workspace");
+          const greeting=escape(String(data.name).slice(0,160));
+          const href=escape(destination.toString());
+          const response=await fetch("https://api.resend.com/emails",{
+            method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},
+            body:JSON.stringify({from:"Dashmize Hotels <noreply@dashmize.in>",to:[invite.email],subject:"You are invited to Dashmize Hotels",html:
+              '<div style="max-width:540px;margin:32px auto;font:16px Arial,sans-serif;color:#172942"><h2 style="color:#17365d">You’re invited</h2><p>Hi '+greeting+',</p><p>You have been invited to join '+escape(hotel)+' on Dashmize Hotels.</p><p><a href="'+href+'" style="display:inline-block;background:#303b91;color:white;text-decoration:none;border-radius:7px;padding:13px 22px;font-weight:bold">Accept invitation</a></p><p>Verify your invitation and complete your profile to access the workspace.</p><p>If you were not expecting this invitation, ignore this email.</p><p>Team Dashmize</p></div>',text:"You have been invited to Dashmize Hotels. Accept invitation: "+destination.toString()})
+          });
+          sent=response.ok;
+          // Never log tokens, recipient addresses or provider response bodies.
+          if(!sent)console.warn("Invitation delivery rejected, HTTP",response.status);
+        }else console.warn("Invitation token generation failed",link.error?.code??"missing_token");
+      }catch{console.warn("Invitation dispatch failed");}
+    }
+    const status=sent?"sent":"failed";
     const {error:statusError}=await admin.rpc("dm_invite_delivery",{p_invite:invite.id,p_status:status});
     if(statusError)return json({invitationId:invite.id,deliveryStatus:"unconfirmed",message:"Invitation recorded; delivery status could not be saved."},202,origin);
-    if(alreadyRegistered)return json({invitationId:invite.id,deliveryStatus:"available",message:"Invitation ready. Ask the recipient to sign in with this email and accept the hotel invitation."},200,origin);
-    if(sendError)return json({invitationId:invite.id,deliveryStatus:"failed",message:"Invitation saved, but email could not be sent. Retry delivery or ask the recipient to verify their email and sign in."},202,origin);
-    return json({invitationId:invite.id,deliveryStatus:"sent",message:"Email dispatch accepted by Supabase Auth."},200,origin);
+    if(!sent)return json({invitationId:invite.id,deliveryStatus:"failed",message:"Invitation saved, but email could not be sent. Kindly contact our support team or retry delivery."},202,origin);
+    return json({invitationId:invite.id,deliveryStatus:"sent",message:"Invitation email sent."},200,origin);
   }catch{return json({error:"Unable to complete invitation request"},400,origin);}
 });

@@ -78,7 +78,7 @@ function fbRender(){
     });
   }else if(fbView==='menu'){
     heads=['Item',`Category ${can('fnb','edit')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage categories" onclick="fbCategoryPopup(this,false)">⋮</button>':''}`,`Unit ${can('fnb','edit')||can('fnb','create')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage units" onclick="dmUnitPopup(this)">⋮</button>':''}`,'Rate','GST %','Action'];
-    records=d.menu.map(m=>({id:m.id,search:[m.name,m.category,m.unit,m.rate,m.tax].join(' '),cells:[safeText(m.name),safeText(m.category),safeText(m.unit),inr(m.rate),dmFoodRate()===null?'Not configured':safeText(dmFoodRate())+'%',fbDots(m.id)]}));
+    records=d.menu.map(m=>({id:m.id,search:[m.name,m.category,m.unit,m.rate,m.tax].join(' '),cells:[safeText(m.name),safeText(m.category),safeText(m.unit),inr(m.rate),safeText(m.tax)+'%',fbDots(m.id)]}));
   }else{
     heads=['File','Booking / resource','Guest','Uploaded by','Uploaded at','Status','Action'];
     records=d.uploads.filter(u=>fbView==='uploads'||['review','failed'].includes(u.status)).slice().reverse().map(u=>{
@@ -127,7 +127,7 @@ function fbMenu(id){
   if(!can('fnb',id?'edit':'create'))return;
   const m=fbData().menu.find(x=>x.id===id)||{};
   const fields=[['Item name','name','text'],['Category','category','select'],['Unit','unit','select'],['Rate excl. GST (₹)','rate','number'],['GST rate (%)','tax','number']];
-  previewModal(id?'Edit Item':'Add Item',`<form onsubmit="event.preventDefault();fbSaveMenu('${id||''}')"><div class="row g-3">${fields.map(([l,k,t])=>`<label class="col-md-6">${l} <span class="required-star">*</span>${k==='category'?`<div class="d-flex gap-2"><select required class="form-select" id="fbm_category">${fbCategoryOptions(m.category)}</select><button type="button" class="btn btn-outline-secondary" aria-label="Category actions" onclick="fbCategoryPopup(this,true)">⋮</button></div>`:k==='unit'?`<div class="d-flex gap-2"><select required class="form-select" id="fbm_unit">${dmUnitOptions(m.unit||'pcs')}</select><button type="button" class="btn btn-outline-secondary" aria-label="Unit actions" onclick="dmUnitPopup(this)">⋮</button></div>`:`<input required class="form-control" id="fbm_${k}" type="${t}" ${t==='number'?'min="0" step="0.01"':''} ${k==='tax'?'max="100" readonly':''} value="${safeText(k==='tax'?dmFoodRate()??'':m[k]??'')}">`}</label>`).join('')}</div>${dmFoodTaxNotice()}<button class="btn btn-primary mt-3">Save Item</button></form>`);
+  previewModal(id?'Edit Item':'Add Item',`<form onsubmit="event.preventDefault();fbSaveMenu('${id||''}')"><div class="row g-3">${fields.map(([l,k,t])=>`<label class="col-md-6">${l} <span class="required-star">*</span>${k==='category'?`<div class="d-flex gap-2"><select required class="form-select" id="fbm_category">${fbCategoryOptions(m.category)}</select><button type="button" class="btn btn-outline-secondary" aria-label="Category actions" onclick="fbCategoryPopup(this,true)">⋮</button></div>`:k==='unit'?`<div class="d-flex gap-2"><select required class="form-select" id="fbm_unit">${dmUnitOptions(m.unit||'pcs')}</select><button type="button" class="btn btn-outline-secondary" aria-label="Unit actions" onclick="dmUnitPopup(this)">⋮</button></div>`:`<input required class="form-control" id="fbm_${k}" type="${t}" ${t==='number'?'min="0" step="0.01"':''} ${k==='tax'?'max="100"':''} value="${safeText(k==='tax'?m.tax??'':m[k]??'')}">`}</label>`).join('')}</div>${dmFoodTaxNotice()}<button class="btn btn-primary mt-3">Save Item</button></form>`);
 }
 function fbValidMenu(m){return m.name&&fbCategories().includes(m.category)&&m.unit&&Number.isFinite(m.rate)&&m.rate>=0&&Number.isFinite(m.tax)&&m.tax>=0&&m.tax<=100;}
 function fbSaveMenu(id){
@@ -146,7 +146,7 @@ function fbBulkEditor(){
   for(let i=0;i<3;i++)fbBulkAddRow();
 }
 function fbBulkAddRow(){
-  byId('fbBulkRows').insertAdjacentHTML('beforeend',`<tr><td><input required class="form-control" placeholder="Item name"></td><td><select required class="form-select">${fbCategoryOptions()}</select></td><td><div class="d-flex gap-1"><select required class="form-select dm-unit-select">${dmUnitOptions('pcs')}</select><button type="button" class="btn btn-sm btn-outline-secondary" onclick="dmUnitPopup(this)" aria-label="Unit actions">⋮</button></div></td><td><input required type="number" min="0" step=".01" class="form-control"></td><td><input required readonly type="number" min="0" max="100" step=".01" class="form-control dm-food-rate" value="${dmFoodRate()??''}"></td><td><button type="button" class="btn btn-sm" onclick="this.closest('tr').remove()">×</button></td></tr>`);
+  byId('fbBulkRows').insertAdjacentHTML('beforeend',`<tr><td><input required class="form-control" placeholder="Item name"></td><td><select required class="form-select">${fbCategoryOptions()}</select></td><td><div class="d-flex gap-1"><select required class="form-select dm-unit-select">${dmUnitOptions('pcs')}</select><button type="button" class="btn btn-sm btn-outline-secondary" onclick="dmUnitPopup(this)" aria-label="Unit actions">⋮</button></div></td><td><input required type="number" min="0" step=".01" class="form-control"></td><td><input required type="number" min="0" max="100" step=".01" class="form-control dm-food-rate" value=""></td><td><button type="button" class="btn btn-sm" onclick="this.closest('tr').remove()">×</button></td></tr>`);
 }
 function fbBulkSave(){
   if(!can('fnb','create'))return;
@@ -171,33 +171,32 @@ function fbOpen(id,upload){
   fbUploadId=upload?.id||null;
   fbDraft=upload?.lines?.length?upload.lines.map(l=>({...l})):[{name:'',qty:1,rate:0,tax:0,remarks:''}];
   const form=`<form onsubmit="event.preventDefault();fbSaveOrder()">
-    <div class="row g-3 mb-3"><label class="col-md-6">Room stay / banquet / table <span class="required-star">*</span><select required class="form-select" id="fbBooking">${fbBookingOptions(id||upload?.bookingId)}</select></label>
+    <div class="row g-3 mb-3"><label class="col-md-6">Room stay / restaurant table <span class="required-star">*</span><select required class="form-select" id="fbBooking">${fbBookingOptions(id||upload?.bookingId)}</select></label>
     <label class="col-md-3">Order by<input class="form-control" id="fbOrderedBy" value="${safeText(upload?.orderedBy||currentUser.name||currentUser.username)}"></label>
     <label class="col-md-3">Priority<select class="form-select" id="fbPriority"><option ${upload?.priority!=='Urgent'?'selected':''}>Normal</option><option ${upload?.priority==='Urgent'?'selected':''}>Urgent</option></select></label>
-    <label class="col-md-6">Table No. (optional)<input class="form-control" id="fbTableNo" value="${safeText(upload?.tableNo||'')}"></label>
+    <label class="col-md-6">Table / customer reference<input class="form-control" id="fbTableNo" value="${safeText(upload?.tableNo||'')}"></label>
     <label class="col-md-6">Reference / handwritten KOT No.<input class="form-control" id="fbRef" value="${safeText(upload?.reference||'')}"></label></div>
     <div class="table-responsive"><table class="table fb-lines"><thead><tr><th>Item <span class="required-star">*</span></th><th>Qty <span class="required-star">*</span></th><th>Rate ₹</th><th>GST %</th><th>GST ₹</th><th>Total ₹</th><th>Remarks</th><th></th></tr></thead><tbody id="fbLines"></tbody></table></div>
     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fbDraft.push({name:'',qty:1,rate:0,tax:0,remarks:''});fbDrawLines()">+ Add Item</button>
     <label class="d-block mt-3">Special instructions<textarea class="form-control" id="fbInstructions" rows="2">${safeText(upload?.instructions||'')}</textarea></label>
     <label class="d-flex gap-2 align-items-center mt-3"><input type="checkbox" id="fbAlreadyServed"> Already served (post to selected folio)</label>
-    ${!upload?'<label class="fb-attach mt-3"><span><i class="bi bi-paperclip me-2"></i>Attach handwritten KOT (optional)</span><input type="file" id="fbAttachedKOT" class="form-control form-control-sm mt-2" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple></label>':''}
+    
     ${dmFoodTaxNotice()}<div id="fbOrderTotal" class="fb-total mt-3"></div><div class="d-flex gap-2 mt-3"><button id="fbOrderSave" class="btn btn-primary">Save Order &amp; KOT</button>${upload?'<button type="button" class="btn btn-outline-secondary" onclick="fbRejectUpload()">Discard upload</button>':''}</div></form>`;
   previewModal(upload?'Review Uploaded KOT':'New F&B Order',upload?`<div class="fb-review"><div><strong>${safeText(upload.name)}</strong><div class="small text-muted mb-2">${safeText(upload.extractionNote||'Review handwritten details and match menu items.')}</div><div id="fbReviewPreview" class="mt-2">Loading document…</div></div>${form}</div>`:form);
   if(upload)fbShowFile(upload,byId('fbReviewPreview'));
   fbDrawLines();
 }
 function fbDrawLines(){
-  const menu=fbData().menu, rate=dmFoodRate();
-  if(rate!==null)fbDraft.forEach(l=>{l.tax=rate;});
+  const menu=fbData().menu;
   byId('fbLines').innerHTML=fbDraft.map((l,i)=>{
     const match=menu.find(m=>m.name===l.name);
-    return `<tr><td class="fb-item-cell"><select class="form-select form-select-sm" aria-label="Menu item ${i+1}" onchange="fbPick(${i},this.value)"><option value="">Select item</option>${menu.map(m=>`<option value="${m.id}" ${match?.id===m.id?'selected':''}>${safeText(m.name)}</option>`).join('')}<option value="manual" ${(l.name&&!match||l.manual)?'selected':''}>Other / manual entry</option></select>${l.name&&!match||l.manual?`<input required class="form-control form-control-sm mt-1" placeholder="Item name" value="${safeText(l.name)}" oninput="fbDraft[${i}].name=this.value;fbDraft[${i}].unresolved=false">`:''}</td>${['qty','rate','tax'].map(k=>`<td><input required aria-label="${k} ${i+1}" type="number" min="${k==='qty'?1:0}" ${k==='tax'?'max="100" readonly':''} step="${k==='qty'?1:.01}" class="form-control form-control-sm" value="${safeText(l[k])}" oninput="fbDraft[${i}].${k}=this.value===''?NaN:+this.value;fbCalc()"></td>`).join('')}<td id="fbTax${i}"></td><td id="fbLine${i}"></td><td class="fb-note-cell"><input class="form-control form-control-sm" placeholder="Remarks" value="${safeText(l.remarks||'')}" oninput="fbDraft[${i}].remarks=this.value"></td><td><button type="button" aria-label="Remove item" class="btn btn-sm" onclick="fbDraft.splice(${i},1);fbDrawLines()">×</button></td></tr>`;
+    return `<tr><td class="fb-item-cell"><select class="form-select form-select-sm" aria-label="Menu item ${i+1}" onchange="fbPick(${i},this.value)"><option value="">Select item</option>${menu.map(m=>`<option value="${m.id}" ${match?.id===m.id?'selected':''}>${safeText(m.name)}</option>`).join('')}</select>${l.name&&!match||l.manual?`<input required class="form-control form-control-sm mt-1" placeholder="Item name" value="${safeText(l.name)}" oninput="fbDraft[${i}].name=this.value;fbDraft[${i}].unresolved=false">`:''}</td>${['qty','rate','tax'].map(k=>`<td><input required aria-label="${k} ${i+1}" type="number" min="${k==='qty'?1:0}" ${k==='tax'?'max="100" readonly':k==='rate'?'readonly':''} step="${k==='qty'?1:.01}" class="form-control form-control-sm" value="${safeText(l[k])}" oninput="fbDraft[${i}].${k}=this.value===''?NaN:+this.value;fbCalc()"></td>`).join('')}<td id="fbTax${i}"></td><td id="fbLine${i}"></td><td class="fb-note-cell"><input class="form-control form-control-sm" placeholder="Remarks" value="${safeText(l.remarks||'')}" oninput="fbDraft[${i}].remarks=this.value"></td><td><button type="button" aria-label="Remove item" class="btn btn-sm" onclick="fbDraft.splice(${i},1);fbDrawLines()">×</button></td></tr>`;
   }).join('');
   fbCalc();
 }
 function fbPick(i,id){
   const line=fbDraft[i],m=fbData().menu.find(m=>m.id===id);
-  if(m){Object.assign(line,{name:m.name,rate:m.rate,tax:dmFoodRate()??m.tax,unit:m.unit,manual:false,unresolved:false,menuId:m.id});}
+  if(m){Object.assign(line,{name:m.name,rate:m.rate,tax:m.tax,unit:m.unit,manual:false,unresolved:false,menuId:m.id});}
   else{line.name='';line.manual=id==='manual';line.unresolved=false;line.menuId=null;line.rate=0;line.tax=0;}
   fbDrawLines();
 }
@@ -300,7 +299,7 @@ async function fbFileStore(){throw Error('Cloud document storage unavailable.');
 function fbUploadOpen(bookingId){
   if(!can('fnb','create'))return;
   previewModal('Upload Handwritten KOT',`<form onsubmit="event.preventDefault();fbUploadSubmit(this)">
-    <div class="row g-3 mb-3"><label class="col-md-7">Room stay / banquet / table <span class="required-star">*</span><select required class="form-select" id="fbUpBooking">${fbBookingOptions(bookingId,true)}</select></label>
+    <div class="row g-3 mb-3"><label class="col-md-7">Room stay / restaurant table <span class="required-star">*</span><select required class="form-select" id="fbUpBooking">${fbBookingOptions(bookingId,true)}</select></label>
     <label class="col-md-5">Handwritten KOT reference (optional)<input class="form-control" id="fbUpReference"></label></div>
     <label class="fb-upload-zone"><i class="bi bi-cloud-arrow-up"></i><strong>Upload handwritten KOTs</strong><small class="d-block text-muted">PDF, JPG, PNG, WEBP · Up to 10 MB each</small><input required type="file" multiple id="fbUpFiles" accept=".pdf,.jpg,.jpeg,.png,.webp" class="form-control mt-3"></label>
     <div class="mt-3 text-end"><button class="btn btn-primary" id="fbUpSubmit">Upload for review</button></div></form>`);

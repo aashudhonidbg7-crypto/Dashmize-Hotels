@@ -14,6 +14,7 @@
   const emailValid = x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
   let client, identity, hotels=[], ready=false, active=false, recovery=false, starting=false;
   let revision=0, pending=null, running=null, failure=null, lastSaved=null;
+  let acceptingInvite=null;
   let signedInUser=null, onboarding=null, inviteSetup=false, verifiedAwaitingContinue=false, linkPending=false, linkToken=null, pendingEmail='';
   const pendingKey='dm_pending_verification', stageKey='dm_auth_verified_stage';
   let otpKind='signup', otpVerifying=false, resendUntil=0, resendTimer=null, preparedHotel=null;
@@ -65,7 +66,7 @@
     let d=get('dmCloudSaveDialog');
     if(!d){d=el('dialog');d.id='dmCloudSaveDialog';d.className='dm-add-dialog';document.body.append(d);d.addEventListener('cancel',ev=>ev.preventDefault());}
     d.replaceChildren(el('h5','Cloud save interrupted'),el('p','Kindly contact our support team if the problem continues.'),el('p','Your changes have not been confirmed. Retry, or reload the last saved records.'));
-    d.append(button('Retry save',async()=>{failure=null;d.close();await pump();},'btn btn-primary me-2'),button('Reload cloud records',()=>{if(confirm('Discard unsaved changes and reload?')){pending=null;failure=null;location.reload();}},'btn btn-outline-danger'));
+    d.append(button('Retry save',async()=>{failure=null;d.close();await pump();},'btn btn-primary me-2'),button('Reload cloud records',async()=>{if(await dashmizeDeleteConfirm('Reload cloud records?','Discard unsaved changes and reload?')){pending=null;failure=null;location.reload();}},'btn btn-outline-danger'));
     if(!d.open)d.showModal();
   }
   async function pump(){
@@ -134,6 +135,10 @@
     return onboarding;
   }
   function showMember(hotel){
+    if(window.dmOpenStaffWorkspace){
+      history.replaceState(null,'',new URL('./',document.baseURI).pathname);
+      window.dmOpenStaffWorkspace(hotel,identity.profile,rpc,hotels,choose,doLogout);return;
+    }
     const p=panel(hotel.name,'Select a module to manage your hotel.');document.documentElement.setAttribute('data-dm-staff','');history.replaceState(null,'',new URL('./',document.baseURI).pathname);
     if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>showOnboarding(),doLogout);p.append(button('Edit profile',()=>dmProfileOpen(),'btn btn-outline-secondary mt-2'));return;}
     const perms=hotel.permissions||{};
@@ -145,7 +150,7 @@
   function showOnboarding(){
     const p=panel('Your hotel workspace','Choose an existing hotel, accept an invitation, or create your own hotel.');
     for(const h of hotels)p.append(button(h.name+' · '+h.role,()=>enter(h),'btn btn-outline-primary d-block w-100 mb-2'));
-    for(const inv of identity.invitations||[])p.append(button('Accept invitation · '+inv.hotel,async()=>{await rpc('dm_accept_invite',{p_invite:inv.id});await refresh();const h=hotels.find(x=>x.id===inv.hotelId);if(h)await enter(h);else showOnboarding();},'btn btn-outline-primary d-block w-100 mb-2'));
+    for(const inv of identity.invitations||[])p.append(button('Accept invitation · '+inv.hotel,()=>openInviteSetup(inv,!hotels.length),'btn btn-outline-primary d-block w-100 mb-2'));
     const name=el('input');name.className='form-control my-2';name.placeholder='Hotel legal name';name.maxLength=160;name.value=signedInUser?.user_metadata?.hotel_name||'';
     p.append(name,button('Create new hotel',async()=>{if(!name.value.trim())throw Error('Enter the hotel legal name.');const id=await rpc('dm_create_hotel',{p_name:name.value.trim(),p_full_name:identity.profile.name});await refresh();await enter(hotels.find(h=>h.id===id));},'btn btn-primary d-block w-100 mb-2'),button('Sign out',doLogout,'btn btn-outline-secondary'));
   }
@@ -188,6 +193,9 @@
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);
   window.dmCoreFlush=flush;
+  const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
+  window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);
+  window.dmBillFile=(operation,id,file)=>privateFile('bill',operation,id,file);
   async function resolveIdentity(){
     const s=await auth(client.auth.getSession());if(!s.session)return null;
     const {user}=await auth(client.auth.getUser());if(!user?.email_confirmed_at)throw Error('Email verification required.');
@@ -365,8 +373,8 @@
   dmRegistry=()=>hotels.map(h=>({key:h.id,name:h.id===DB_KEY?DB.settings.legalName:h.name}));
   dmSwitchOrg=async key=>{try{if(key===DB_KEY)return dmToggleOrg(false);if(!hotels.some(h=>h.id===key))throw Error('No hotel access.');await choose(key);}catch(e){status(e.message,true);}};
   dmSaveOrganisation=async event=>{event.preventDefault();try{await flush();const name=get('dmNewOrgName').value.trim();if(!name)return;const id=await rpc('dm_create_hotel',{p_name:name});await choose(id);}catch(e){status(e.message,true);}};
-  dmRenameOrg=async org=>{try{await flush();const name=prompt('Hotel legal name',org.name);if(!name?.trim())return;await rpc('dm_rename_hotel',{p_hotel:org.key,p_name:name.trim()});location.reload();}catch(e){status(e.message,true);}};
-  dmDeleteOrg=async org=>{try{if(org.key===DB_KEY)throw Error('Switch to another hotel before archiving.');if(!confirm('Archive '+org.name+'? Records are retained.'))return;await flush();await rpc('dm_archive_hotel',{p_hotel:org.key});await refresh();dmRenderOrgs();}catch(e){status(e.message,true);}};
+  dmRenameOrg=async org=>{try{await flush();const name=await dmReviewPrompt('Hotel legal name',org.name);if(!name?.trim())return;await rpc('dm_rename_hotel',{p_hotel:org.key,p_name:name.trim()});location.reload();}catch(e){status(e.message,true);}};
+  dmDeleteOrg=async org=>{try{if(org.key===DB_KEY)throw Error('Switch to another hotel before archiving.');if(!await dashmizeDeleteConfirm('Archive hotel?','Archive '+org.name+'? Records are retained.'))return;await flush();await rpc('dm_archive_hotel',{p_hotel:org.key});await refresh();dmRenderOrgs();}catch(e){status(e.message,true);}};
   // UUID is stable when the hotel legal name changes.
   currentOrgId=()=>DB_KEY||'UNAUTHENTICATED';
   const refreshUsers=async()=>{DB.users=await rpc('dm_members',{p_hotel:DB_KEY});currentUser=DB.users.find(u=>u.userId===identity.profile.id);renderUserAccessList();applyUserMenu();};
@@ -391,7 +399,7 @@
     finally{dmUserSaveBusy=false;get('dmSaveUser').disabled=false;}
   };
   dmToggleUser=async username=>{const u=DB.users.find(x=>x.username===username);if(!u||!dmMayManage())return;try{
-    if(u.invitationId){if(!confirm('Revoke this invitation?'))return;await rpc('dm_revoke_invite',{p_hotel:DB_KEY,p_invite:u.invitationId});}
+    if(u.invitationId){if(!await dashmizeDeleteConfirm('Revoke invitation?','The recipient will no longer be able to accept this invitation.'))return;await rpc('dm_revoke_invite',{p_hotel:DB_KEY,p_invite:u.invitationId});}
     else{if(u.userId===identity.profile.id||!await dmAccessConfirm(u,u.accessStatus==='deactivated'))return;await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:u.role,p_designation:u.jobRole,p_permissions:u.permissions,p_active:u.accessStatus==='deactivated'});}
     await refreshUsers();showToast('Access updated.');
   }catch(e){window.dmSupportError(e,'user access');}};
@@ -444,13 +452,15 @@
   function clearOnboardingRecovery(){if(onboarding){onboarding.remove();onboarding=null;}}
   const qp=new URLSearchParams(location.search);
   const type=qp.get('auth_type');
+  const inviteTarget=qp.get('invitation');
+  const isInviteLink=type==='invite'||(type==='email'&&!!inviteTarget);
   linkToken=qp.get('auth_token');
   linkPending=!!linkToken&&['email','signup','invite','recovery'].includes(type);
   // Guard initial session events until the user explicitly confirms the link.
   // A mail security scanner opening the landing URL must not consume the token.
   client.auth.onAuthStateChange((event,session)=>{
     setTimeout(()=>{
-      if(linkPending||verifiedAwaitingContinue||otpVerifying||recovery||sessionStorage.getItem(stageKey))return;
+      if(linkPending||inviteSetup||verifiedAwaitingContinue||otpVerifying||recovery||sessionStorage.getItem(stageKey))return;
       if(event==='PASSWORD_RECOVERY'&&session)enterRecovery();
       else if(event==='SIGNED_OUT'){if(active||onboarding){hidePortal();location.assign(redirect());}}
       else if(session&&new URLSearchParams(location.search).get('recovery')==='1')enterRecovery();
@@ -458,7 +468,7 @@
     },0);
   });
   function showLink(){
-    const isRecovery=type==='recovery',isInvite=type==='invite';
+    const isRecovery=type==='recovery',isInvite=isInviteLink;
     get('dmVerifyLinkTitle').textContent=isRecovery?'Reset your password':isInvite?'Accept your invitation':'Verify your email';
     get('dmVerifyLinkDescription').textContent=isRecovery?'Continue to securely choose a new password.':isInvite?'Confirm your invitation to join the hotel workspace.':'Confirm your email to activate your Dashmize Hotels account.';
     get('dmVerifyLinkSubmit').textContent=isRecovery?'Continue to reset password':isInvite?'Continue with invitation':'Verify email';
@@ -472,11 +482,11 @@
       if(!result.session)throw Error('Verification did not return a session.');
       // Set the next-step guard before releasing the link guard.
       if(type==='recovery')recovery=true;
-      else if(type==='invite')inviteSetup=true;
+      else if(isInviteLink)inviteSetup=true;
       else verifiedAwaitingContinue=true;
       linkPending=false;linkToken=null;clearPending();history.replaceState(null,'',location.pathname);
       if(type==='recovery'){enterRecovery();return;}
-      if(type==='invite'){dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Set your password, then accept your verified hotel invitation.';get('dmInviteAcceptForm').hidden=false;return;}
+      if(isInviteLink){await refresh();const inv=(identity.invitations||[]).find(i=>i.id===inviteTarget)||(!inviteTarget&&identity.invitations?.length===1?identity.invitations[0]:null);if(!inv)throw Error('Invitation expired or revoked.');openInviteSetup(inv,type==='invite'||!hotels.length);return;}
       await finishSignup();
     }catch(e){
       recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;history.replaceState(null,'',location.pathname);
@@ -484,12 +494,32 @@
       get('dmVerifyLinkSubmit').hidden=true;
     }
   }));
-  get('dmInviteAcceptForm').addEventListener('submit',async event=>{
-    event.preventDefault();
-    if(!inviteSetup)return;
-    const p=dmAuthValue('dmInvitePassword');
-    if(!dmPasswordPolicy(p)||p!==dmAuthValue('dmInviteConfirm'))return dmAuthMessage('dmInviteError',dmPasswordHint+' Passwords must match.');
-    try{await auth(client.auth.updateUser({password:p}));inviteSetup=false;await boot();}catch(e){dmAuthMessage('dmInviteError',e.message);}
+  function openInviteSetup(inv,needsPassword){
+    clearOnboarding();inviteSetup=true;acceptingInvite=inv;setStage('invitation');
+    sessionStorage.setItem('dm_invitation_setup',JSON.stringify({id:inv.id,needsPassword}));
+    dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Join '+inv.hotel+' as '+inv.role+'.';
+    get('dmInviteName').value=identity?.profile?.name||'';
+    get('dmInvitePassword').value='';get('dmInviteConfirm').value='';
+    get('dmInvitePassword').required=needsPassword;get('dmInviteConfirm').required=needsPassword;
+    get('dmInvitePasswordHint').textContent=needsPassword?'At least 8 characters, uppercase, lowercase, number and special character.':'Leave blank to keep your existing password. Changing it affects your Dashmize account.';
+    get('dmInviteAcceptForm').hidden=false;
+  }
+  get('dmInviteAcceptForm').addEventListener('submit',event=>{
+    event.preventDefault();if(!inviteSetup||!acceptingInvite)return;
+    void dmAuthBusy('dmInviteAcceptSubmit','dmInviteError',async()=>{
+      const name=dmAuthValue('dmInviteName').trim(),p=dmAuthValue('dmInvitePassword'),confirmPass=dmAuthValue('dmInviteConfirm');
+      if(!name||name.length>160)return dmAuthMessage('dmInviteError','Enter your full name.');
+      if((get('dmInvitePassword').required||p||confirmPass)&&(!dmPasswordPolicy(p)||p!==confirmPass))return dmAuthMessage('dmInviteError',dmPasswordHint+' Passwords must match.');
+      try{
+        // Re-check invitation before changing profile; acceptance is bound to verified email in SQL.
+        await refresh();if(!identity.invitations.some(i=>i.id===acceptingInvite.id))throw Error('Invitation is no longer available.');
+        if(p)await auth(client.auth.updateUser({password:p}));
+        await rpc('dm_update_profile_field',{p_field:'name',p_value:name});
+        await rpc('dm_accept_invite',{p_invite:acceptingInvite.id});
+        const hotelId=acceptingInvite.hotelId;inviteSetup=false;acceptingInvite=null;setStage('');sessionStorage.removeItem('dm_invitation_setup');await refresh();
+        const h=hotels.find(x=>x.id===hotelId);if(h)await enter(h);else showOnboarding();
+      }catch(e){window.dmSupportError(e,'Accept invitation');}
+    });
   });
   window.addEventListener('DOMContentLoaded',async()=>{
     if(linkPending){showLink();return;}
@@ -498,6 +528,7 @@
     let pendingInfo=null;try{const raw=sessionStorage.getItem(pendingKey);if(raw){try{pendingInfo=JSON.parse(raw);}catch{pendingInfo={email:raw,kind:'signup',until:0};}}}catch(_){}
     const session=await auth(client.auth.getSession()).catch(()=>({session:null}));
     const stage=sessionStorage.getItem(stageKey);
+    if(session.session&&stage==='invitation'){try{await refresh();const saved=JSON.parse(sessionStorage.getItem('dm_invitation_setup')||'{}');const inv=identity.invitations.find(i=>i.id===saved.id);if(inv){openInviteSetup(inv,!!saved.needsPassword);return;}}catch(e){window.dmSupportError(e,'Invitation');}setStage('');sessionStorage.removeItem('dm_invitation_setup');}
     if(session.session&&stage==='recovery'){enterRecovery();return;}
     if(session.session&&stage==='signup'){otpVerifying=true;try{await finishSignup();}finally{otpVerifying=false;}return;}
     if(!session.session){setStage('');if(pendingInfo&&emailValid(pendingInfo.email)){resendUntil=Number(pendingInfo.until)||0;showCheckEmail(pendingInfo.email,pendingInfo.kind==='recovery'?'recovery':'signup');return;}}

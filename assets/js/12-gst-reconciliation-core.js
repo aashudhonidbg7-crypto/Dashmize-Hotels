@@ -24,7 +24,7 @@ let g2bPR = null, g2bGB = null, g2bPRMeta = null, g2bGBMeta = null;
 let g2bResult = null, g2bTab = 'all', g2bPage = 1, g2bPageSize = 25, g2bRunning = false, g2bGenericHidden = false;
 
 /* ---------- small helpers ---------- */
-function g2bToast(m, e) { if (typeof showToast === 'function') showToast(m, !!e); else alert(m); }
+function g2bToast(m, e) { if (typeof showToast === 'function') showToast(m, !!e); else console.warn('Reconciliation notification unavailable'); }
 function g2bCan(a) { return typeof can === 'function' ? can('gstReconciliation', a) : true; }
 function g2bEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function g2bR2(n) { return Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100; }

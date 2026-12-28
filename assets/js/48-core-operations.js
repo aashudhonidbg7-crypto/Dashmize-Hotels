@@ -118,7 +118,8 @@
  cancelBooking=async id=>{if(await dashmizeDeleteConfirm('Cancel reservation?','This preserves reservation history. Payments require a refund review.'))await command('booking.cancel',{id});};
  deleteBooking=()=>showToast('Posted reservation history cannot be deleted. Cancel an eligible reservation instead.',true);
  bookingBulkAction=()=>showToast('Bulk booking updates are disabled until the transactional bulk API is implemented.',true);
- dmBulkOpen=()=>notice();dmBulkSave=e=>{e?.preventDefault();notice();};
+ window.dmOriginalBulkOpen=dmBulkOpen;get('dmBulkForm').removeEventListener('submit',dmBulkSave);
+ dmBulkOpen=()=>notice();
  // Server computes all invoice amounts. The existing PDF renderer consumes the saved record.
  openBillingFor=bookingId=>{
   const b=DB.bookings.find(x=>x.id===bookingId);if(!b||b.status!=='checked_out')return showToast('Select a completed stay.',true);
@@ -181,8 +182,8 @@
  const basePerms=applyPermissionsToUI;applyPermissionsToUI=()=>{basePerms();for(const nav of document.querySelectorAll('.nav-link[data-page]'))if(!allowed.has(nav.dataset.page)){nav.style.opacity='.48';nav.title='Backend integration pending';}};
  window.dmCoreTaxConfig=taxConfig;
  // A scoped staff command interface; no owner-only snapshot is loaded or returned.
- window.dmCoreStaffPanel=(host,hotel,rpc,choose,logout)=>{
-  const perms=hotel.permissions||{};const permits=(module,action)=>(perms[module]||[]).includes('view')&&(perms[module]||[]).includes(action);
+ window.dmCoreStaffPanel=(host,hotel,rpc,choose,logout,onlyModule)=>{
+  const perms=hotel.permissions||{};const permits=(module,action)=>(!onlyModule||onlyModule===module)&&(perms[module]||[]).includes('view')&&(perms[module]||[]).includes(action);
   const region=document.createElement('div');region.style.maxHeight='45vh';region.style.overflow='auto';
   async function view(reg){
    const result=await rpc('dm_read_register',{p_hotel:hotel.id,p_register:reg,p_limit:50});region.replaceChildren();
@@ -203,6 +204,6 @@
   for(const [label,act] of [['Check in','booking.checkin'],['Check out','booking.checkout'],['Cancel reservation','booking.cancel']])action('bookings','edit',label,[fieldId],v=>({id:int(v.id,'booking ID')}),act,'bookings');
   action('billing','create','Issue room invoice',[{name:'bookingId',label:'Booking ID',type:'number',min:1},{name:'discount',label:'Discount ₹',type:'number',step:'0.01',value:0}],v=>({bookingId:int(v.bookingId,'booking ID'),discountPaise:paise(v.discount)}),'invoice.issue','invoices');
   action('paymentManagement','create','Record receipt',[{name:'invoiceId',label:'Invoice ID',type:'number',min:1},{name:'amount',label:'Amount ₹',type:'number',step:'0.01'},{name:'mode',label:'Mode',options:modes},{name:'reference',label:'Reference (non-cash required)',required:false}],v=>({invoiceId:int(v.invoiceId,'invoice ID'),amountPaise:paise(v.amount),mode:v.mode,reference:v.reference}),'payment.record','payments');
-  host.append(region,btn('Choose hotel',choose,'btn btn-outline-secondary m-1'),btn('Sign out',logout,'btn btn-outline-danger m-1'));
+  host.append(region);if(!onlyModule)host.append(btn('Choose hotel',choose,'btn btn-outline-secondary m-1'),btn('Sign out',logout,'btn btn-outline-danger m-1'));else {const reg={rooms:'rooms',guests:'guests',bookings:'bookings',billing:'invoices',paymentManagement:'payments'}[onlyModule];if(reg&&permits(onlyModule,'view'))void view(reg).catch(e=>window.dmSupportError(e,'Load '+reg));}
  };
 })();

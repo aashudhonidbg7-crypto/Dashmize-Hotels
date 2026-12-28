@@ -389,9 +389,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <h2>Accept your invitation</h2><p class="dm-auth-subtitle" id="dmInviteAcceptText">Review your invitation to join Dashmize.</p>
 <div id="dmInviteError" class="dm-auth-message" role="alert" hidden></div>
 <form id="dmInviteAcceptForm" class="dm-auth-form" hidden>
+<label for="dmInviteName">Full name <span class="dm-required">*</span></label><input id="dmInviteName" type="text" required maxlength="160" autocomplete="name">
 <label for="dmInvitePassword">Create password <span class="dm-required">*</span></label>
 <input id="dmInvitePassword" type="password" required minlength="8" autocomplete="new-password">
-<p class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
+<p id="dmInvitePasswordHint" class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
 <label for="dmInviteConfirm">Confirm password <span class="dm-required">*</span></label><input id="dmInviteConfirm" type="password" required minlength="8" autocomplete="new-password">
 <button id="dmInviteAcceptSubmit" class="dm-auth-primary" type="submit">Accept invitation</button></form></section>
 </div>
@@ -1065,7 +1066,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/09-bookings-core.js?v=20261228-auth3"></script>
 <script src="assets/js/10-billing-core.js?v=20261228-auth3"></script>
 <script src="assets/js/11-reports.js?v=20261228-auth3"></script>
-<script src="assets/js/12-gst-reconciliation-core.js?v=20261228-otp4"></script>
+<script src="assets/js/12-gst-reconciliation-core.js?v=20261228-restore2"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
 <script src="assets/js/13-shared-ui-utils.js?v=20261228-auth3"></script>
@@ -1095,7 +1096,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <!-- Shared UI: centered destructive confirmation -->
 
 <dialog id="dmDeleteDialog" aria-labelledby="dmDeleteTitle"><form method="dialog"><div class="delete-icon"><i class="bi bi-trash"></i></div><h5 id="dmDeleteTitle">Delete record?</h5><p id="dmDeleteBody"></p><footer><button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button><button class="btn btn-danger" value="delete">Delete</button></footer></form></dialog>
-<script src="assets/js/22-confirm-dialog.js?v=20261228-auth3"></script>
+<script src="assets/js/22-confirm-dialog.js?v=20261228-restore2"></script>
 
 <!-- BOOKINGS — reusable success modal markup and isolated visual styles -->
 
@@ -1103,7 +1104,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <!-- FOOD & BEVERAGE | module styles and controller -->
 
-<script src="assets/js/23-food-beverage.js?v=20261228-auth3"></script>
+<script src="assets/js/23-food-beverage.js?v=20261228-restore2"></script>
 <!-- Dashmize V3 — module styles and controllers -->
 
 
@@ -1170,9 +1171,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js?v=20261228-ops1"></script>
-<script src="assets/js/48-core-operations.js?v=20261228-ops2"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261228-restore2"></script>
+<script src="assets/js/48-core-operations.js?v=20261228-restore2"></script>
 <script src="assets/js/49-account-polish.js?v=20261228-account1"></script>
-<script src="assets/js/50-operating-modules.js?v=20261228-ops1"></script>
+<script src="assets/js/50-operating-modules.js?v=20261228-restore2"></script>
+<script src="assets/js/51-restored-workspaces.js?v=20261228-restore2"></script>
+<script src="assets/js/52-expense-register.js?v=20261228-restore2"></script>
+<script src="assets/js/53-staff-workspace.js?v=20261228-restore2"></script>
 </body>
 </html>
