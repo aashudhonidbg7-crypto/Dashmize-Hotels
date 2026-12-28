@@ -154,6 +154,13 @@
       const s=await auth(client.auth.getSession());if(!s.session)return;
       const {user}=await auth(client.auth.getUser());if(!user?.email_confirmed_at)throw Error('Verify your email before signing in.');
       signedInUser=user;await refresh();
+      // A public signup supplies a name for a NEW hotel, never an authorization role.
+      // The RPC checks verified identity, prior memberships and pending invitations.
+      const firstHotelName=String(user.user_metadata?.hotel_name||'').trim();
+      if(!hotels.length&&!identity.invitations.length&&firstHotelName.length>=1&&firstHotelName.length<=160){
+        await rpc('dm_provision_first_hotel',{p_name:firstHotelName});
+        await refresh();
+      }
       const preferred=sessionStorage.getItem('dm_cloud_hotel');
       const selected=hotels.find(h=>h.id===preferred)||(hotels.length===1&&!identity.invitations.length?hotels[0]:null);
       if(selected)await enter(selected);else showOnboarding();

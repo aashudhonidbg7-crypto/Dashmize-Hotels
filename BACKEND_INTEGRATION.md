@@ -6,6 +6,9 @@ tests passed with rolled-back synthetic records. Existing demo records in
 browser storage are not imported. This is a limited core beta, not a completed
 or security-certified production ERP.
 
+## New owner signup
+Verified public self-signups automatically provision their own **new** hotel workspace at first sign-in. The `dm_provision_first_hotel` RPC prevents duplicate auto-provisioning, respects existing or inactive membership and pending invitations, and never takes a role or existing hotel ID from user metadata. Owners see all module links, but unavailable modules remain disabled. Invited staff receive only the owner-assigned permissions. The migration is already applied in Supabase; its source is recorded in `tools/first-owner-onboarding.sql`.
+
 ## Required before merging into main
 - Supabase Authentication: enable email/password registration and Confirm email.
 - Minimum password length 8; require uppercase, lowercase, numbers and symbols.
