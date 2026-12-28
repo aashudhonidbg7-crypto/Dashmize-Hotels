@@ -19,7 +19,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dashmize Hotels","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"https://hotel.dashmize.in/","description":"Hotel operations, reservations, guest management, billing, expenses and reconciliation software."}</script>
 <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons.css">
-<script src="config.js"></script>
+<script src="config.js?v=20261228-beta2"></script>
 <script src="assets/vendor/chart.umd.min.js"></script>
 <link rel="stylesheet" href="assets/css/01-base.css">
 <link rel="stylesheet" href="assets/css/02-reconciliation-core.css">
@@ -961,7 +961,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/vendor/exceljs.min.js"></script>
-<script src="assets/js/02-core-auth-state.js"></script>
+<script src="assets/js/02-core-auth-state.js?v=20261228-beta2"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js"></script>
 <script src="assets/js/04-expenses-core.js"></script>
 <script src="assets/js/05-permissions.js"></script>
@@ -974,18 +974,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/12-gst-reconciliation-core.js"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
-<script src="assets/js/13-shared-ui-utils.js"></script>
+<script src="assets/js/13-shared-ui-utils.js?v=20261228-beta2"></script>
 <script src="assets/js/14-operations-workspaces.js"></script>
 
-<script src="assets/js/15-organisation-switcher.js"></script>
+<script src="assets/js/15-organisation-switcher.js?v=20261228-beta2"></script>
 <dialog id="dmAddDialog" class="dm-add-dialog" aria-labelledby="dmAddTitle">
 <form onsubmit="dmSaveOrganisation(event)">
   <div class="dm-dialog-heading"><h5 id="dmAddTitle">Add Organisation</h5><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dm-dialog-body"><label for="dmNewOrgName">Organisation name <span style="color:#dc2626">*</span></label><input id="dmNewOrgName" class="form-control mt-2" required maxlength="120" placeholder="Enter hotel or organisation name"></div>
   <div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn btn-primary">Add Organisation</button></div>
 </form></dialog>
-<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Send password reset email</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
-<script src="assets/js/17-housekeeping-automation.js"></script>
+<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Send password reset email</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js?v=20261228-beta2"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
+<script src="assets/js/17-housekeeping-automation.js?v=20261228-beta2"></script>
 
 <link rel="stylesheet" href="assets/css/15-global-theme.css" id="dm-global-theme-v11">
 <script src="assets/js/18-table-layout.js"></script>
@@ -1009,7 +1009,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <!-- FOOD & BEVERAGE | module styles and controller -->
 <link rel="stylesheet" href="assets/css/23-food-beverage.css">
-<script src="assets/js/23-food-beverage.js"></script>
+<script src="assets/js/23-food-beverage.js?v=20261228-beta2"></script>
 <!-- Dashmize V3 — module styles and controllers -->
 <link rel="stylesheet" href="assets/css/24-dashboard-overview.css">
 
@@ -1053,14 +1053,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="dmAccessConfirmDialog" aria-labelledby="dmAccessConfirmTitle" aria-describedby="dmAccessConfirmBody">
 <form method="dialog"><div class="dm-access-confirm-icon"><i class="bi bi-person-x" aria-hidden="true"></i></div><h5 id="dmAccessConfirmTitle">Deactivate user?</h5><div id="dmAccessConfirmName" class="dm-access-confirm-name"></div><p id="dmAccessConfirmBody"></p><footer><button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button><button class="btn btn-danger" id="dmAccessConfirmAction" value="confirm">Deactivate user</button></footer></form></dialog>
 <link rel="stylesheet" href="assets/css/33-release-theme.css">
-<script src="assets/js/34-guest-documents.js"></script>
+<script src="assets/js/34-guest-documents.js?v=20261228-beta2"></script>
 
 <script src="assets/js/35-bulk-invoice-and-vendors.js"></script>
 
-<script src="assets/js/36-user-access.js"></script>
+<script src="assets/js/36-user-access.js?v=20261228-beta2"></script>
 <link rel="stylesheet" href="assets/css/34-invoice-and-access-final.css">
 <link rel="stylesheet" href="assets/css/35-approved-workspace.css">
-<script src="assets/js/37-review-foundation.js"></script>
+<script src="assets/js/37-review-foundation.js?v=20261228-beta2"></script>
 <script src="assets/js/38-resource-management.js"></script>
 <script src="assets/js/39-stock-procurement.js"></script>
 <script src="assets/js/40-finance-night-audit.js"></script>
@@ -1076,7 +1076,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css">
 <script src="assets/js/46-responsive-navigation.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js"></script>
-<script src="assets/js/48-core-operations.js"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261228-beta2"></script>
+<script src="assets/js/48-core-operations.js?v=20261228-beta2"></script>
 </body>
 </html>
