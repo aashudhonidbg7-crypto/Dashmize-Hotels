@@ -46,6 +46,8 @@ begin
  perform public.dm_core_command(h,gen_random_uuid(),'expense.pay',jsonb_build_object('id',e->'id','amountPaise',5000,'mode','Cash'));
  perform public.dm_core_command(h,gen_random_uuid(),'expense.pay',jsonb_build_object('id',e->'id','amountPaise',6000,'mode','UPI','reference','TEST-EXP-REF'));
  if public.dm_ops_read(h,'expenses')->'rows'->0->>'status'<>'paid' then raise exception 'PAYMENT STATUS WRONG';end if;
+ ref:=public.dm_core_command(h,gen_random_uuid(),'stock.bulk','{"rows":[{"name":"Test Towels","sku":"TOWEL","category":"Housekeeping","unit":"pcs","costPaise":15000,"reorderMilli":2000}]}');if (ref->>'count')::int<>1 then raise exception 'STOCK BULK FAILED';end if;
+ if not exists(select 1 from jsonb_array_elements(public.dm_ops_read(h,'stock')->'rows') mm where mm->>'sku'='TOWEL' and (mm->>'cost_paise')::int=15000) then raise exception 'STOCK MASTER FAILED';end if;
  st:=public.dm_core_command(h,gen_random_uuid(),'stock.create','{"name":"Synthetic stock","unit":"kg","reorderMilli":1000}');
  perform public.dm_core_command(h,gen_random_uuid(),'stock.move',jsonb_build_object('id',st->'id','kind','receipt','qtyMilli',3000,'note','Opening stock'));
  po:=public.dm_core_command(h,gen_random_uuid(),'purchase.create',jsonb_build_object('vendorId',v->'id','itemId',st->'id','qtyMilli',2000,'unitCostPaise',10000));
@@ -78,4 +80,4 @@ end $$;
 reset role;
 set constraints all immediate;
 rollback;
-select 'PASS: operations, atomic bulk room/guest/menu/vendor, invoice quote, missing-file rejection and staff permissions' as result;
+select 'PASS: operations, atomic bulk room/guest/menu/vendor/stock, invoice quote, missing-file rejection and staff permissions' as result;

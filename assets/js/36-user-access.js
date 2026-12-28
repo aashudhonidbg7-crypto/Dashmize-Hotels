@@ -17,7 +17,7 @@ function renderUserAccessList() {
   host.replaceChildren();
   for (const user of DB.users) {
     const status = dmAccessStatus(user);
-    const statusLabel = {active:'Active', pending:user.invitationDelivery === 'sent' ? 'Invited' : user.invitationDelivery === 'available' ? 'Awaiting acceptance' : 'Email not sent', deactivated:'Deactivated'}[status] || 'Unknown';
+    const statusLabel = {active:'Active', pending:user.invitationDelivery === 'sent' ? 'Invited' : 'Email not sent', deactivated:'Deactivated'}[status] || 'Unknown';
     const row = document.createElement('tr');
     row.innerHTML = '<td>'+safeText(user.username)+'</td><td>'+safeText(user.name)+'</td><td><span class="badge '+(user.role==='Owner'?'bg-primary':'bg-secondary')+'">'+safeText(user.role)+'</span></td><td>'+safeText(user.jobRole||'—')+'</td><td><span class="dm-access-state dm-access-'+safeText(status)+'">'+statusLabel+'</span></td><td class="dm-user-actions"></td>';
     const actions = row.lastElementChild;
@@ -29,8 +29,8 @@ function renderUserAccessList() {
     }
     if (dmMayManage()) {
       button('Edit','secondary',()=>openEditUserForm(user.username),user.username===currentUser.username);
-      if (status==='pending' && !['sent','available'].includes(user.invitationDelivery) )
-        button('Send invitation','primary',()=>dmRetryInvitation(user.username));
+      if (status==='pending')
+        button(user.invitationDelivery==='sent'?'Resend invitation':'Send invitation','primary',()=>dmRetryInvitation(user.username));
       button(status==='pending'?'Revoke':status==='deactivated'?'Reactivate':'Deactivate',status==='deactivated'?'success':'danger',
         ()=>dmToggleUser(user.username),user.username===currentUser.username||dmLastActiveOwner(user));
     }
