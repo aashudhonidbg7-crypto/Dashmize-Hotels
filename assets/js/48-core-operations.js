@@ -9,11 +9,11 @@
  const txt=(tag,message,cls='')=>{const e=document.createElement(tag);e.textContent=message;if(cls)e.className=cls;return e;};
  const btn=(label,fn,cls='btn btn-outline-primary btn-sm')=>{const e=txt('button',label,cls);e.type='button';e.addEventListener('click',fn);return e;};
  const close=id=>bootstrap.Modal.getInstance(get(id))?.hide();
- const notice=()=>showToast('This module is not connected to authoritative V2 server workflows yet. Use the current demo for preview.',true);
- function rerender(){window.dmCoreView(()=>{applyHotelName();renderDashboard();renderRooms();renderGuests();renderBookings();renderBillingQueue();renderInvoiceList();});}
+ const notice=()=>showToast('This module is not available yet.',true);
+ function rerender(){window.dmCoreView(()=>{applyHotelName();const page=document.querySelector('.page.active')?.id;switch(page){case 'page-rooms':renderRooms();break;case 'page-guests':renderGuests();break;case 'page-bookings':renderBookings();break;case 'page-billing':renderBillingQueue();renderInvoiceList();break;default:renderDashboard();}});}
  async function command(action,input,after){
-  let result;try{result=await window.dmCoreCommand(action,input);}catch(e){showToast(e.message,true);return null;}
-  try{rerender();if(after)await after(result);showToast('Saved to server.');}catch(e){showToast('Saved to server; reload to refresh the display.',true);}return result;
+  let result;try{result=await window.dmCoreCommand(action,input);}catch(e){if(!e.reported){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,action);}return null;}
+  try{rerender();if(after)await after(result);showToast('Saved successfully.');}catch(e){window.dmSupportError(e,action,undefined,'Saved successfully. Refresh to see your updated records.');}return result;
  }
  let formId=0;
  function form(title,fields,run){
@@ -27,7 +27,7 @@
    input.value=field.value??'';label.append(input);f.append(label);fieldsByName[field.name]=input;
   }
   const submit=txt('button','Save','btn btn-primary me-2');submit.type='submit';f.append(errors,submit,btn('Cancel',()=>d.close(),'btn btn-outline-secondary'));d.append(f);document.body.append(d);
-  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;errors.textContent='';try{await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));d.close();}catch(err){errors.textContent=err.message;}finally{submit.disabled=false;}});
+  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;errors.textContent='';try{const result=await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));if(result!==false)d.close();}catch(err){if(err.userSafe)errors.textContent=err.message;else if(!err.reported)window.dmSupportError(err,'operation');}finally{submit.disabled=false;}});
   d.showModal();
  }
  // Existing room, guest and booking forms keep all visible styling.
@@ -40,22 +40,62 @@
  saveGuest=()=>{try{
   if(get('guestDocument')?.files?.length)throw Error('Identity file uploads are disabled in V2 UAT. Do not upload real IDs.');
   const id=val('g_edit_id');const input={name:val('g_name'),mobile:val('g_mobile'),email:val('g_email'),address:val('g_address'),city:val('g_city'),state:val('g_state'),district:val('g_district'),idType:val('g_idtype'),idLast4:val('g_idnum').replace(/[^A-Za-z0-9]/g,'').slice(-4),gstin:val('g_gstin')};if(id)input.id=int(id,'guest ID');
-  void command(id?'guest.edit':'guest.create',input,()=>close('guestModal'));
+  void command(id?'guest.edit':'guest.create',input,result=>{if(returnToBooking)get('b_guest').dataset.newGuest=String(result.id);close('guestModal');});
  }catch(e){showToast(e.message,true);}};
  deleteGuest=async id=>{if(await dashmizeDeleteConfirm('Archive guest?','Guest booking history will be retained.'))await command('guest.archive',{id});};
  const modes=[['Cash','Cash'],['UPI','UPI'],['Net Banking','Net Banking'],['Card','Card']];
- async function submitBooking(reference=''){
-  try{
-   if([...document.querySelectorAll('.guest-extra-doc')].some(x=>x.files?.length))throw Error('Guest document upload is disabled in UAT.');
-   const input={roomId:int(selectedRoomId,'room'),guestId:int(val('b_guest'),'guest'),checkIn:val('b_checkin'),checkOut:val('b_checkout'),numGuests:int(val('b_numguests'),'guest count'),source:val('b_source')||'Walk-in',sourceRef:val('b_source')==='Walk-in'?'':val('b_sourceBookingId'),extraPaise:paise(val('b_extraPersonCharge')),earlyPaise:paise(val('b_earlyMorningCharge')),additionalGuests:[...document.querySelectorAll('.guest-extra-name')].map(e=>e.value.trim()).filter(Boolean)};
-   const advance=paise(val('b_advanceAmount'));
-   if(editingBookingId){input.id=editingBookingId;const original=DB.bookings.find(b=>b.id===editingBookingId);if(advance!==paise(original?.advanceAmount||0))throw Error('Record advances as separate receipts; do not change an existing receipt.');}
-   else if(advance){input.advancePaise=advance;input.advanceMode=val('b_advancePaymentMode')||'Cash';input.advanceReference=reference;}
-   const result=await command(editingBookingId?'booking.edit':'booking.create',input,()=>close('bookingModal'));
-   if(!result)throw Error('Reservation was not confirmed. Review the server message.');
-  }catch(e){showToast(e.message,true);throw e;}
+ // Match the server's hotel-local date policy before a request is submitted.
+ const hotelToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').reduce((o,p)=>(o[p.type]=p.value,o),{});
+ const todayISO=()=>{const d=hotelToday();return d.year+'-'+d.month+'-'+d.day;};
+ const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+ function bookingMessage(message=''){const box=get('dmBookingError');box.textContent=message;box.hidden=!message;}
+ function stayError(){
+  const a=val('b_checkin'),z=val('b_checkout');
+  if(!a||!z)return 'Select check-in and check-out dates.';
+  if(a<todayISO())return 'Check-in must be today or later. Select a valid date.';
+  if(z<=a)return 'Check-out must be after check-in.';
+  if(z>addDays(a,365))return 'A stay cannot exceed 365 nights.';
+  return '';
  }
- saveBooking=async()=>{try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch{}};
+ function setDateLimits(){
+  const a=get('b_checkin'),z=get('b_checkout');a.min=todayISO();z.min=addDays(a.value&&a.value>=a.min?a.value:a.min,1);
+  z.max=addDays(a.value&&a.value>=a.min?a.value:a.min,365);
+ }
+ function resetAvailability(){
+  bookingMessage();setDateLimits();selectedRoomId=null;get('availableRoomsBox').replaceChildren();get('currentRoomNote').replaceChildren();
+  const b=get('confirmBookingBtn');b.disabled=true;b.textContent='Select a room first';
+ }
+ for(const id of ['b_checkin','b_checkout'])get(id).addEventListener('change',resetAvailability);
+ renderGuestDetailFields=()=>{const host=get('guestDetailsBox'),n=Math.min(30,Math.max(1,Number(val('b_numguests'))||1)),prior=[...host.querySelectorAll('.guest-extra-name')].map(e=>e.value);host.replaceChildren();if(n<2)return;host.append(txt('label','Additional guest names','form-label small'));for(let i=2;i<=n;i++){const input=document.createElement('input');input.className='form-control form-control-sm guest-extra-name mb-2';input.placeholder='Guest '+i+' name';input.maxLength=160;input.value=prior[i-2]||'';host.append(input);}};
+ const resetBooking=resetBookingForm;resetBookingForm=()=>{resetBooking();bookingMessage();for(const o of Array.from(get('b_guest').options)){if(DB.guests.find(g=>g.id===Number(o.value))?.archived)o.remove();}renderPrimaryGuest();get('b_checkin').value=todayISO();get('b_checkout').value=addDays(todayISO(),1);setDateLimits();};
+ const editBooking=openEditBookingModal;openEditBookingModal=id=>{editBooking(id);bookingMessage();setDateLimits();};
+ const checkAvailability=findAvailableRooms;findAvailableRooms=()=>{bookingMessage();setDateLimits();const error=stayError();if(error){resetAvailability();bookingMessage(error);return;}checkAvailability();};
+ let bookingBusy=false;
+ async function submitBooking(reference=''){
+  if(bookingBusy)return false;
+  bookingMessage();
+  try{
+   const dates=stayError();if(dates){bookingMessage(dates);return false;}
+   const room=DB.rooms.find(r=>r.id===selectedRoomId&&!r.archived),guest=DB.guests.find(g=>g.id===Number(val('b_guest'))&&!g.archived);
+   if(!room||!guest){bookingMessage('Select an available room and a registered guest.');return false;}
+   if(!isRoomAvailable(room.id,val('b_checkin'),val('b_checkout'),editingBookingId)){bookingMessage('This room is already reserved for these dates.');return false;}
+   if([...document.querySelectorAll('.guest-extra-doc')].some(x=>x.files?.length)){bookingMessage('Guest document uploads are not available yet. Remove the files before saving.');return false;}
+   const input={roomId:room.id,guestId:guest.id,checkIn:val('b_checkin'),checkOut:val('b_checkout'),numGuests:int(val('b_numguests'),'guest count'),source:val('b_source')||'Walk-in',sourceRef:val('b_source')==='Walk-in'?'':val('b_sourceBookingId'),extraPaise:paise(val('b_extraPersonCharge')),earlyPaise:paise(val('b_earlyMorningCharge')),additionalGuests:[...document.querySelectorAll('.guest-extra-name')].map(e=>e.value.trim()).filter(Boolean)};
+   if(input.numGuests<1||input.numGuests>30||input.additionalGuests.length>input.numGuests-1){bookingMessage('Select between 1 and 30 guests and check the guest details.');return false;}
+   const advance=paise(val('b_advanceAmount'));
+   if(editingBookingId){input.id=editingBookingId;const original=DB.bookings.find(b=>b.id===editingBookingId);if(advance!==paise(original?.advanceAmount||0)){bookingMessage('Record advances as separate receipts.');return false;}}
+   else if(advance){input.advancePaise=advance;input.advanceMode=val('b_advancePaymentMode')||'Cash';input.advanceReference=reference;if(input.advanceMode!=='Cash'&&!reference.trim()){bookingMessage('Enter the payment reference.');return false;}}
+   bookingBusy=true;const button=get('confirmBookingBtn'),label=button.textContent;button.disabled=true;button.textContent='Saving…';
+   try{
+     const result=await window.dmCoreCommand(editingBookingId?'booking.edit':'booking.create',input);
+     close('bookingModal');showToast('Reservation saved successfully.');
+     try{rerender();}catch(e){window.dmSupportError(e,'booking.refresh',undefined,'Reservation saved. Refresh to see the booking.');}
+     return !!result;
+   }catch(e){if(e.userSafe)bookingMessage(e.message);else if(!e.reported)window.dmSupportError(e,'booking.save');return false;}
+   finally{bookingBusy=false;button.textContent=label;button.disabled=false;}
+  }catch(e){bookingMessage(e.message);return false;}
+ }
+ saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
  checkIn=id=>command('booking.checkin',{id});
  checkOut=id=>command('booking.checkout',{id});
  cancelBooking=async id=>{if(await dashmizeDeleteConfirm('Cancel reservation?','This preserves reservation history. Payments require a refund review.'))await command('booking.cancel',{id});};
@@ -74,7 +114,7 @@
  function recordPayment(id){
   const i=DB.invoices.find(x=>x.id===id);if(!i||i.outstanding<=0)return showToast('No outstanding amount.',true);
   form('Record manual receipt',[{name:'amount',label:'Amount received (₹)',type:'number',step:'0.01',value:i.outstanding},{name:'mode',label:'Payment mode',options:modes,value:'Cash'},{name:'reference',label:'Provider/bank reference (required for non-cash)',required:false}],async v=>{
-   const r=await command('payment.record',{invoiceId:i.id,amountPaise:paise(v.amount),mode:v.mode,reference:v.reference},()=>dmViewInvoice(i.id));if(!r)throw Error('Receipt was not confirmed.');
+   const r=await command('payment.record',{invoiceId:i.id,amountPaise:paise(v.amount),mode:v.mode,reference:v.reference},()=>dmViewInvoice(i.id));if(!r)return false;
   });
  }
  dmInvoicePayment=recordPayment;rcCommitPayment=id=>recordPayment(id);
@@ -95,7 +135,7 @@
   try{
    const p=await window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY});
    form('UAT room tax policy',[{name:'enabled',label:'Configured tax treatment',options:[['false','No tax (test only)'],['true','Configured local tax']],value:p?String(p.enabled):'false'},{name:'threshold',label:'Nightly rate threshold (₹)',type:'number',step:'0.01',value:p?p.threshold_paise/100:''},{name:'low',label:'Lower rate (%)',type:'number',step:'0.01',value:p?p.low_bps/100:''},{name:'high',label:'Higher rate (%)',type:'number',step:'0.01',value:p?p.high_bps/100:''},{name:'from',label:'Effective from',type:'date',value:p?.effective_from||''},{name:'to',label:'Effective to',type:'date',value:p?.effective_to||''}],async v=>{
-    const r=await command('tax.configure',{enabled:v.enabled==='true',thresholdPaise:paise(v.threshold),lowBps:paise(v.low),highBps:paise(v.high),effectiveFrom:v.from,effectiveTo:v.to});if(!r)throw Error('Tax policy was not saved.');
+    const r=await command('tax.configure',{enabled:v.enabled==='true',thresholdPaise:paise(v.threshold),lowBps:paise(v.low),highBps:paise(v.high),effectiveFrom:v.from,effectiveTo:v.to});if(!r)return false;
    });
   }catch(e){showToast(e.message,true);}
  }

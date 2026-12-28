@@ -20,7 +20,7 @@
 <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons.css">
 <script src="config.js?v=20261228-auth3"></script>
-<script src="assets/vendor/chart.umd.min.js"></script>
+<link rel="preload" as="script" href="assets/vendor/chart.umd.min.js">
 <link rel="stylesheet" href="assets/css/01-base.css?v=20261228-auth3">
 <link rel="stylesheet" href="assets/css/02-reconciliation-core.css?v=20261228-auth3">
 <link rel="stylesheet" href="assets/css/03-shared-controls.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/04-room-register.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/05-dashboard.css?v=20261228-auth3">
@@ -198,7 +198,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/38-v25-refinement.css?v=20261228-auth3">
 <link rel="stylesheet" href="assets/css/39-v26-refinement.css?v=20261228-auth3">
 <link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css?v=20261228-auth3">
-<link rel="stylesheet" href="assets/css/41-auth-flow.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/41-auth-flow.css?v=20261228-otp4">
 <link rel="preload" as="image" href="assets/img/mac-front.webp">
 <link rel="preload" as="image" href="assets/img/showcase-rooms.webp">
 <script id="dm-auth-first-paint">
@@ -317,15 +317,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </section>
       <section id="dmCheckEmailPane" class="dm-auth-pane dm-auth-status-pane" hidden>
         <div class="dm-auth-status-icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></div>
-        <h2 id="dmCheckEmailTitle">Check your email</h2>
-        <p class="dm-auth-subtitle" id="dmCheckEmailDescription">Your registration request has been submitted. Verify your email address to activate your account.</p>
+        <h2 id="dmCheckEmailTitle">Verify your email</h2>
+        <p class="dm-auth-subtitle" id="dmCheckEmailDescription">Enter the 6-digit code sent to</p>
         <div class="dm-auth-email-address" id="dmCheckEmailAddress"></div>
         <div class="dm-auth-form" id="dmVerificationEmailEntry" hidden><label for="dmVerificationEmail">Email address</label><input type="email" id="dmVerificationEmail" autocomplete="email" placeholder="name@example.com" maxlength="160"></div>
-        <p class="dm-auth-status-help">Open the verification link in your inbox or spam folder. Already registered? Sign in or reset your password.</p>
-        <div id="dmCheckEmailMessage" class="dm-auth-message" role="status" hidden></div>
-        <button type="button" class="dm-auth-primary" id="dmCheckEmailContinue">Continue to sign in</button>
-        <button type="button" class="dm-auth-secondary" id="dmResendVerification">Resend verification email</button>
-        <p class="dm-auth-switch"><button type="button" class="dm-auth-link" data-auth-view="signup">Use a different email</button></p>
+        <form id="dmOtpForm" class="dm-auth-form">
+          <label for="dmEmailOtp">Verification code</label>
+          <input id="dmEmailOtp" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6" placeholder="000000" class="dm-otp-input">
+          <div id="dmCheckEmailMessage" class="dm-auth-message" role="alert" hidden></div>
+          <button type="submit" class="dm-auth-primary" id="dmVerifyOtp">Verify code</button>
+        </form>
+        <button type="button" class="dm-auth-secondary" id="dmResendVerification">Resend code</button>
+        <p class="dm-auth-switch"><button type="button" class="dm-auth-link" id="dmChangeOtpEmail">Change email address</button> · <button type="button" class="dm-auth-link" id="dmCheckEmailContinue">Back to sign in</button></p>
       </section>
       <section id="dmVerifyLinkPane" class="dm-auth-pane dm-auth-status-pane" hidden>
         <div class="dm-auth-status-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
@@ -337,10 +340,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </section>
       <section id="dmVerifiedPane" class="dm-auth-pane dm-auth-status-pane" hidden>
         <div class="dm-auth-status-icon dm-auth-success-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
-        <h2>Account verified successfully</h2>
-        <p class="dm-auth-subtitle">Your account is now active. Continue to your hotel workspace.</p>
+        <h2 id="dmVerifiedTitle">Account created successfully</h2>
         <div id="dmVerifiedError" class="dm-auth-message" role="alert" hidden></div>
-        <button class="dm-auth-primary" id="dmVerifiedContinue" type="button">Continue to workspace</button>
+        <button class="dm-auth-primary" id="dmVerifiedContinue" type="button">Continue to dashboard</button>
         <p class="dm-auth-switch"><button type="button" class="dm-auth-link" data-auth-view="login">Back to sign in</button></p>
       </section>
       <section id="dmForgotPane" class="dm-auth-pane" hidden>
@@ -351,12 +353,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <form id="dmRecoveryForm" class="dm-auth-form">
             <div id="fp_error1" class="dm-auth-message" role="alert" hidden></div>
             <label for="fp_username">Email</label>
-            <input id="fp_username" autocomplete="username" required>
+            <input id="fp_username" type="email" autocomplete="email" required>
             
 
-            <button class="dm-auth-primary" id="dmRecoverySubmit" type="submit">Send reset link</button>
+            <button class="dm-auth-primary" id="dmRecoverySubmit" type="submit">Send code</button>
           </form>
-          <p class="dm-auth-hint dm-auth-recovery-help">We will email a secure password reset link to your registered email address.</p>
+
         </div>
         <div id="forgotStep2" hidden>
           <p class="dm-auth-subtitle">Choose a new password.</p>
@@ -370,6 +372,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <button type="submit" class="dm-auth-primary" id="dmResetSubmit">Reset password</button>
           </form>
         </div>
+      </section>
+      <section id="dmResetDonePane" class="dm-auth-pane dm-auth-status-pane" hidden>
+        <div class="dm-auth-status-icon dm-auth-success-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+        <h2>Password updated successfully</h2>
+        <button class="dm-auth-primary" type="button" data-auth-view="login">Continue to sign in</button>
       </section>
       <section id="dmInviteAcceptPane" class="dm-auth-pane" hidden>
 <button type="button" class="dm-auth-link" data-auth-view="login">‹ Back to sign in</button>
@@ -760,10 +767,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
       <div class="col-md-4"><label class="form-label">Check-in <span class="required-star">*</span></label><input type="date" id="b_checkin" class="form-control"></div>
       <div class="col-md-4"><label class="form-label">Check-out <span class="required-star">*</span></label><input type="date" id="b_checkout" class="form-control"></div>
-      <div class="col-md-4"><label class="form-label">No. of Guests</label><input type="number" id="b_numguests" value="1" min="1" class="form-control" oninput="renderGuestDetailFields()"></div>
+      <div class="col-md-4"><label class="form-label">No. of Guests</label><input type="number" id="b_numguests" value="1" min="1" max="30" class="form-control" oninput="renderGuestDetailFields()"></div>
       <div class="col-12" id="guestDetailsBox"></div>
       <div class="col-md-4"><label class="form-label">GST Applicable</label>
-        <select id="b_gstApplicable" class="form-select"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <select id="b_gstApplicable" class="form-select" disabled title="Tax is determined by the hotel tax policy"><option value="yes">Yes</option><option value="no">No</option></select></div>
       <div class="col-md-4"><label class="form-label">Extra Person Charge (₹)</label><input type="number" id="b_extraPersonCharge" value="0" class="form-control"></div>
       <div class="col-md-4"><label class="form-label">Early Morning Charge (₹)</label><input type="number" id="b_earlyMorningCharge" value="0" class="form-control"></div>
       <div class="col-md-6"><label class="form-label">Advance Amount (₹)</label><input type="number" id="b_advanceAmount" value="0" class="form-control"></div>
@@ -772,8 +779,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="col-12 mt-2">
         <button class="btn btn-outline-primary btn-sm" onclick="findAvailableRooms()"><i class="bi bi-search"></i> Check Availability</button>
       </div>
-      <div class="col-12" id="availableRoomsBox"></div>
-      <div class="col-12" id="currentRoomNote"></div><div class="col-12 dm-wa-inline"><i class="bi bi-whatsapp text-success"></i><span>WhatsApp confirmation?</span><label><input name="dmBookingWhatsApp" type="radio" value="yes"> Yes</label><label><input name="dmBookingWhatsApp" type="radio" value="no" checked> No</label><span class="text-muted small" id="dmConsentNote" hidden>With guest consent</span></div>
+      <div class="col-12"><div id="dmBookingError" class="text-danger small" role="alert" hidden></div></div><div class="col-12" id="availableRoomsBox"></div>
+      <div class="col-12" id="currentRoomNote"></div><div class="col-12 dm-wa-inline" hidden style="display:none!important"><i class="bi bi-whatsapp text-success"></i><span>WhatsApp confirmation?</span><label><input name="dmBookingWhatsApp" type="radio" value="yes"> Yes</label><label><input name="dmBookingWhatsApp" type="radio" value="no" checked> No</label><span class="text-muted small" id="dmConsentNote" hidden>With guest consent</span></div>
     </div>
   </div>
   <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
@@ -1041,18 +1048,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/vendor/bootstrap.bundle.min.js"></script>
 
 
-<script src="assets/vendor/exceljs.min.js"></script>
-<script src="assets/js/02-core-auth-state.js?v=20261228-auth3"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/js/02-core-auth-state.js?v=20261228-otp4"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js?v=20261228-auth3"></script>
 <script src="assets/js/04-expenses-core.js?v=20261228-auth3"></script>
-<script src="assets/js/05-permissions.js?v=20261228-auth3"></script>
+<script src="assets/js/05-permissions.js?v=20261228-otp4"></script>
 <script src="assets/js/06-dashboard.js?v=20261228-auth3"></script>
 <script src="assets/js/07-rooms-core.js?v=20261228-auth3"></script>
 <script src="assets/js/08-guests-core.js?v=20261228-auth3"></script>
 <script src="assets/js/09-bookings-core.js?v=20261228-auth3"></script>
 <script src="assets/js/10-billing-core.js?v=20261228-auth3"></script>
 <script src="assets/js/11-reports.js?v=20261228-auth3"></script>
-<script src="assets/js/12-gst-reconciliation-core.js?v=20261228-auth3"></script>
+<script src="assets/js/12-gst-reconciliation-core.js?v=20261228-otp4"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
 <script src="assets/js/13-shared-ui-utils.js?v=20261228-auth3"></script>
@@ -1103,7 +1110,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="dmRecoSetup" class="dm-reco-dialog dm-reco-drawer"></dialog><dialog id="dmRecoMap" class="dm-reco-dialog dm-reco-map"></dialog><dialog id="dmRecoDetail" class="dm-reco-dialog dm-reco-map"></dialog><dialog id="dmRecoSettingsDialog" class="dm-reco-dialog dm-reco-map"></dialog>
 
 <script src="assets/js/28-reconciliation-matching.js?v=20261228-auth3"></script>
-<script src="assets/js/29-reconciliation-workspace.js?v=20261228-auth3"></script>
+<script src="assets/js/29-reconciliation-workspace.js?v=20261228-otp4"></script>
 
 <script src="assets/js/30-navigation-and-invoice-register.js?v=20261228-auth3"></script>
 
@@ -1157,7 +1164,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js?v=20261228-auth3"></script>
-<script src="assets/js/48-core-operations.js?v=20261228-auth3"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261228-otp4"></script>
+<script src="assets/js/48-core-operations.js?v=20261228-otp4"></script>
 </body>
 </html>

@@ -6,10 +6,7 @@ tests passed with rolled-back synthetic records. Existing demo records in
 browser storage are not imported. This is a limited core beta, not a completed
 or security-certified production ERP.
 
-## New owner signup
-Verified public self-signups automatically provision their own **new** hotel workspace at first sign-in. The `dm_provision_first_hotel` RPC prevents duplicate auto-provisioning, respects existing or inactive membership and pending invitations, and never takes a role or existing hotel ID from user metadata. Owners see all module links, but unavailable modules remain disabled. Invited staff receive only the owner-assigned permissions. The migration is already applied in Supabase; its source is recorded in `tools/first-owner-onboarding.sql`.
-
-## Required before merging into main
+## Hosted settings and release validation
 - Supabase Authentication: enable email/password registration and Confirm email.
 - Minimum password length 8; require uppercase, lowercase, numbers and symbols.
 - Site URL: https://hotel.dashmize.in (no trailing slash).
@@ -29,20 +26,26 @@ Verified public self-signups automatically provision their own **new** hotel wor
 
 ## Auth email templates
 Use the appropriate bodies in Authentication > Emails. Do not enable click tracking.
+Signup and reset now use a six-digit OTP; set Email OTP length to 6, expiry to
+600 seconds, and a 60-second resend interval. Keep Confirm email enabled.
+Existing links and invitation links remain supported. The Supabase hosted
+email templates must be updated manually; this repository cannot alter those
+settings simply by deployment.
 
 Confirm signup:
 ```html
 <h2>Verify your Dashmize Hotels account</h2>
-<p>Confirm your email address to continue.</p>
-<p><a href="{{ .SiteURL }}/login/?auth_type=email&amp;auth_token={{ .TokenHash }}">Verify email</a></p>
-<p>If you did not request this account, you can ignore this email.</p>
+<p>Your verification code is:</p>
+<p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+<p>If you did not request this code, ignore this email.</p>
 ```
 
 Reset password:
 ```html
 <h2>Reset your Dashmize Hotels password</h2>
-<p><a href="{{ .SiteURL }}/login/?auth_type=recovery&amp;auth_token={{ .TokenHash }}">Choose a new password</a></p>
-<p>If you did not request a password reset, ignore this email.</p>
+<p>Your password reset code is:</p>
+<p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+<p>If you did not request this code, ignore this email.</p>
 ```
 
 Invite user:
@@ -54,6 +57,11 @@ Invite user:
 ```
 
 ## Scope
+The booking date guard follows Asia/Kolkata: today or later, check-out after
+check-in, up to 365 nights. Past stays require a separate historical import.
+The exact booking form payload passed a rollback-only live SQL test; no real
+customer records were created.
+
 Core identity and tenancy, rooms, guests, booking lifecycle, room-only billing,
 manual receipts and the basic subledger are available. All unsupported legacy
 save workflows remain disabled in the cloud integration. F&B, expenses,

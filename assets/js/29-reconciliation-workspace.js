@@ -154,7 +154,7 @@ async function rcUpload(side,file){
      }
      const list=Array.isArray(data)?data:data.records||data.data;if(!Array.isArray(list)||list.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Use a JSON array of flat record objects.');const heads=[...new Set(list.flatMap(r=>Object.keys(r)))];sheets.JSON=[heads,...list.map(r=>heads.map(h=>r[h]))];
    }else if(ext==='xlsx'){
-     if(typeof ExcelJS==='undefined')throw Error('Excel reader unavailable. Use CSV instead.');
+     await window.dmLoadExcel();
      const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());wb.eachSheet(ws=>{const rows=[];ws.eachRow({includeEmpty:true},(r,n)=>{if(n<=20001)rows[n-1]=r.values.slice(1).map(v=>v instanceof Date?v:(typeof v==='object'&&v!==null?(v.result??v.text??(v.richText||[]).map(t=>t.text).join('')):v));});if(ws.rowCount>20001)throw Error('Maximum 20,000 records per import.');sheets[ws.name]=rows;});
    }else if(['csv','tsv'].includes(ext))sheets.CSV=rcCSV((await file.text()).replace(/^\uFEFF/,''));
    else throw Error('Use CSV, TSV, XLSX or JSON.');

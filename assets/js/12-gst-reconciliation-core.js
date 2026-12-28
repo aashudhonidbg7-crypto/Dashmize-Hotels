@@ -147,7 +147,7 @@ async function g2bReadFile(file) {
     return g2bRowsToRecords([keys].concat(arr.map(o => keys.map(k => (o && o[k] !== undefined ? o[k] : '')))));
   }
   if (ext === 'xlsx') {
-    if (typeof ExcelJS === 'undefined') throw new Error('Excel reader (ExcelJS) is not loaded. Check Step 1.');
+    await window.dmLoadExcel();
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
     const ws = wb.worksheets[0]; if (!ws) throw new Error('The workbook has no sheets.');
     const rows = [];
@@ -443,7 +443,7 @@ async function g2bExportExcel(result) {
   const r = result || g2bResult;
   if (!g2bCan('export')) { g2bToast('You do not have permission to export.', true); return; }
   if (!r || !r.rows) { g2bToast('Run a reconciliation (or open one from history) first.', true); return; }
-  if (typeof ExcelJS === 'undefined') { g2bToast('ExcelJS is not loaded. Check Step 1 (the script tag in <head>).', true); return; }
+  try { await window.dmLoadExcel(); } catch(e) { g2bToast(e.message,true); return; }
   const wb = new ExcelJS.Workbook(); wb.creator = 'Dashmize'; wb.created = new Date();
   const FILL = { matched:'FFDCFCE7', mismatch:'FFFEE2E2', missing2b:'FFFFEDD5', missingpr:'FFEDE9FE' };
   const FONT = { matched:'FF16A34A', mismatch:'FFDC2626', missing2b:'FFC2410C', missingpr:'FF7C3AED' };

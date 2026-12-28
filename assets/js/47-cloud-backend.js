@@ -15,7 +15,8 @@
   let client, identity, hotels=[], ready=false, active=false, recovery=false, starting=false;
   let revision=0, pending=null, running=null, failure=null, lastSaved=null;
   let signedInUser=null, onboarding=null, inviteSetup=false, verifiedAwaitingContinue=false, linkPending=false, linkToken=null, pendingEmail='';
-  const pendingKey='dm_pending_verification';
+  const pendingKey='dm_pending_verification', stageKey='dm_auth_verified_stage';
+  let otpKind='signup', otpVerifying=false, resendUntil=0, resendTimer=null, preparedHotel=null;
   const get = id=>document.getElementById(id);
   const redirect = () => new URL('login/',document.baseURI).href;
   const fail = e => { const error=new Error(e?.message || 'Unable to complete the request.');error.code=e?.code;error.status=e?.status;throw error; };
@@ -26,19 +27,43 @@
   const auth = async promise => { const {data,error}=await promise; if(error)fail(error); return data; };
   const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;};
   const button=(txt,fn,cls='btn btn-primary')=>{const b=el('button',txt,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){status(e.message,true);}finally{b.disabled=false;}};return b;};
-  let banner;
-  function status(message,error=false){
-    if(!banner){banner=el('div','', 'dm-cloud-status');banner.setAttribute('role','status');Object.assign(banner.style,{position:'fixed',bottom:'12px',right:'12px',zIndex:'10000',padding:'9px 14px',background:'#fff',border:'1px solid #b7c2d3',borderRadius:'6px',boxShadow:'0 2px 12px #0002',maxWidth:'calc(100vw - 24px)',fontSize:'13px'});document.body.append(banner);}
-    banner.textContent=message;banner.style.color=error?'#a32121':'#243856';banner.hidden=!message;
+  // Only known validation failures are shown directly. Technical details stay in developer logs.
+  const safeErrors={
+    'Invalid current/future stay date range':'Check-in must be today or later and check-out must be after check-in (maximum 365 nights).',
+    'Room unavailable':'This room is unavailable. Choose another room.',
+    'Guest unavailable':'Select an active guest.',
+    'Invalid additional guest names':'Check the additional guest names and guest count.',
+    'Only confirmed reservations can be edited':'Only confirmed reservations can be edited.',
+    'Only confirmed reservations can be cancelled':'Only confirmed reservations can be cancelled.',
+    'Booking or room is not ready for check-in':'Check-in is not available for this reservation today.',
+    'Only checked-in stays can check out':'Only checked-in reservations can check out.',
+    'Reservation has receipts; correction or refund approval is required before editing or cancelling':'This reservation has receipts. A correction or refund must be reviewed first.'
+  };
+  function userError(error){
+    const message=error?.message||'';
+    if(safeErrors[message])return safeErrors[message];
+    if(error?.code==='23P01')return 'The room is already reserved for these dates. Choose another room or dates.';
+    if(error?.code==='42501')return 'You do not have permission for this action.';
+    if(error?.code==='23505')return 'A matching record already exists. Check your existing records.';
+    return '';
   }
+  window.dmSupportError=(error,context='operation',reference=crypto.randomUUID(),detail='')=>{
+    console.error('Dashmize operation failed',{context,reference,code:error?.code||'unknown',status:error?.status||null});
+    let d=get('dmSupportDialog');
+    if(!d){d=el('dialog','','dm-support-dialog');d.id='dmSupportDialog';document.body.append(d);}
+    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',context.startsWith('booking')?'Reservation unsuccessful':'Something went wrong'),el('p',detail||'Kindly contact our support team.'),el('p','Reference: '+reference,'dm-support-reference'));
+    d.append(button('Copy reference',async()=>{await navigator.clipboard.writeText(reference);},'btn btn-outline-primary me-2'),button('Close',()=>d.close(),'btn btn-primary'));
+    if(!d.open)d.showModal();
+  };
+  function status(message,error=false){if(error)window.dmSupportError(new Error(message));}
   function hidePortal(){ready=false;active=false;DB_KEY='';DB=loadDB();currentUser=null;roomSnapshot=[];get('appShell').style.display='none';get('loginScreen').style.display='grid';}
   window.dmCoreView=work=>{const previous=rendering;rendering=true;try{return work();}finally{rendering=previous;if(!previous)legacyBaseline=clone(Object.fromEntries(legacyKeys.map(k=>[k,DB[k]??loadDB()[k]])));}};
   function payload(db){return clone(Object.fromEntries(keys.map(k=>[k,db[k]??loadDB()[k]])));}
   function blockSave(e){
-    failure=e;status('Not saved to cloud. Editing is paused.',true);
+    failure=e;console.error('Dashmize settings save failed',{code:e?.code||'unknown'});
     let d=get('dmCloudSaveDialog');
     if(!d){d=el('dialog');d.id='dmCloudSaveDialog';d.className='dm-add-dialog';document.body.append(d);d.addEventListener('cancel',ev=>ev.preventDefault());}
-    d.replaceChildren(el('h5','Cloud save interrupted'),el('p',String(e.message||e)),el('p','Your latest changes are only in this tab. Retry, or reload the last saved cloud records (unsaved changes will be lost).'));
+    d.replaceChildren(el('h5','Cloud save interrupted'),el('p','Kindly contact our support team if the problem continues.'),el('p','Your changes have not been confirmed. Retry, or reload the last saved records.'));
     d.append(button('Retry save',async()=>{failure=null;d.close();await pump();},'btn btn-primary me-2'),button('Reload cloud records',()=>{if(confirm('Discard unsaved changes and reload?')){pending=null;failure=null;location.reload();}},'btn btn-outline-danger'));
     if(!d.open)d.showModal();
   }
@@ -83,16 +108,20 @@
   const refresh=async()=>{identity=await rpc('dm_bootstrap');hotels=identity.hotels;return identity;};
   const choose=async id=>{await flush();sessionStorage.setItem('dm_cloud_hotel',id);location.reload();};
   function clearOnboarding(){if(onboarding){onboarding.remove();onboarding=null;}for(const id of Object.values(dmAuthPanes))get(id).hidden=true;}
-  async function enter(hotel){
-    clearOnboarding();
-    if(hotel.role!=='Owner'){showMember(hotel);return;}
+  async function prepareOwner(hotel){
     const data=await rpc('dm_get_workspace',{p_hotel:hotel.id});
     DB_KEY=hotel.id;revision=data.revision;DB={...loadDB(),...data.data,users:data.users};
     signedInUser=DB.users.find(u=>u.userId===identity.profile.id&&dmUserIsActive(u));
     if(!signedInUser||signedInUser.role!=='Owner')throw Error('Owner access is no longer active.');
     sessionStorage.setItem('dm_cloud_hotel',hotel.id);
     DB=migrateDB(DB);roomSnapshot=clone(DB.rooms);lastSaved=payload(DB);canonicalCore=clone(Object.fromEntries(coreKeys.map(k=>[k,DB[k]])));
-    ready=true;active=true;dmEnterPortal(signedInUser);window.dmCoreView(initApp);status('Connected to core backend');
+    preparedHotel=hotel.id;
+  }
+  async function enter(hotel){
+    clearOnboarding();
+    if(hotel.role!=='Owner'){showMember(hotel);return;}
+    if(preparedHotel!==hotel.id)await prepareOwner(hotel);
+    preparedHotel=null;ready=true;active=true;dmEnterPortal(signedInUser);window.dmCoreView(initApp);
   }
   function panel(title,description){
     clearOnboarding(); const host=get('loginFormBox').parentElement;
@@ -119,7 +148,7 @@
   window.dmCoreCommand=async(action,input,hotelId=DB_KEY)=>{
     if(!client||!hotelId||commandBusy||uncertainCommand)throw Error('Another operation is pending or requires a refresh.');
     const ownerPortal=ready&&active&&hotelId===DB_KEY;
-    commandBusy=true;status('Submitting server operation…');
+    commandBusy=true;
     const requestId=crypto.randomUUID();
     const args={p_hotel:hotelId,p_request:requestId,p_action:action,p_input:input};
     try {
@@ -130,7 +159,7 @@
         let response;try{response=await client.rpc('dm_core_command',args);}catch{response=null;}
         if(response&&!response.error){result=response.data;break;}
         const e=response?.error;
-        if(e?.code&&/^[0-9A-Z]{5}$/.test(e.code)&&!e.code.startsWith('08'))throw Error(e.message||'Operation rejected.');
+        if(e?.code&&/^[0-9A-Z]{5}$/.test(e.code)&&!e.code.startsWith('08'))fail(e);
         if(attempt===1){uncertainCommand=args;throw Error('Connection interrupted. Operation status is uncertain. Reload your workspace before any new action.');}
       }
       if(ownerPortal){
@@ -143,52 +172,87 @@
           if(!currentUser||currentUser.role!=='Owner')throw Error('Hotel access changed.');
         }catch(e){uncertainCommand=args;throw Error('Operation acknowledged, but refresh failed. Reload to see saved records.');}
       }
-      status('Server operation saved.');return result;
-    }catch(e){status(e.message,true);throw e;}finally{commandBusy=false;}
+      return result;
+    }catch(e){
+      const safe=userError(e);
+      if(safe){const err=new Error(safe);err.userSafe=true;throw err;}
+      const detail=uncertainCommand?'The operation could not be confirmed. Refresh and check your records before retrying. Kindly contact our support team.':'';
+      window.dmSupportError(e,action,requestId,detail);const err=new Error(detail||'Kindly contact our support team.');err.reported=true;throw err;
+    }finally{commandBusy=false;}
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);
   window.dmCoreFlush=flush;
+  async function resolveIdentity(){
+    const s=await auth(client.auth.getSession());if(!s.session)return null;
+    const {user}=await auth(client.auth.getUser());if(!user?.email_confirmed_at)throw Error('Email verification required.');
+    signedInUser=user;await refresh();
+    const firstHotelName=String(user.user_metadata?.hotel_name||'').trim();
+    if(!hotels.length&&!identity.invitations.length&&firstHotelName.length>=1&&firstHotelName.length<=160){
+      await rpc('dm_provision_first_hotel',{p_name:firstHotelName});await refresh();
+    }
+    const preferred=sessionStorage.getItem('dm_cloud_hotel');
+    return {selected:hotels.find(h=>h.id===preferred)||(hotels.length===1&&!identity.invitations.length?hotels[0]:null)};
+  }
   async function boot(){
-    if(starting||active||recovery||inviteSetup||linkPending||verifiedAwaitingContinue||!client)return;
+    if(starting||active||recovery||inviteSetup||linkPending||verifiedAwaitingContinue||otpVerifying||!client)return;
     starting=true;
     try{
-      const s=await auth(client.auth.getSession());if(!s.session)return;
-      const {user}=await auth(client.auth.getUser());if(!user?.email_confirmed_at)throw Error('Verify your email before signing in.');
-      signedInUser=user;await refresh();
-      // A public signup supplies a name for a NEW hotel, never an authorization role.
-      // The RPC checks verified identity, prior memberships and pending invitations.
-      const firstHotelName=String(user.user_metadata?.hotel_name||'').trim();
-      if(!hotels.length&&!identity.invitations.length&&firstHotelName.length>=1&&firstHotelName.length<=160){
-        await rpc('dm_provision_first_hotel',{p_name:firstHotelName});
-        await refresh();
-      }
-      const preferred=sessionStorage.getItem('dm_cloud_hotel');
-      const selected=hotels.find(h=>h.id===preferred)||(hotels.length===1&&!identity.invitations.length?hotels[0]:null);
-      if(selected)await enter(selected);else showOnboarding();
-    }catch(e){hidePortal();dmShowAuthPane('login');dmAuthMessage('loginError',e.message);}
+      const resolved=await resolveIdentity();if(!resolved)return;
+      if(resolved.selected)await enter(resolved.selected);else showOnboarding();
+    }catch(e){hidePortal();dmShowAuthPane('login');window.dmSupportError(e,'login');}
     finally{starting=false;document.documentElement.removeAttribute('data-dm-auth-loading');}
   }
-  function clearPending(){pendingEmail='';try{sessionStorage.removeItem(pendingKey);}catch(_){}}
-  function showCheckEmail(email,unconfirmed=false){
-    pendingEmail=email;
-    try{sessionStorage.setItem(pendingKey,email);}catch(_){}
-    get('loginUser').value=email;
+  function clearPending(){pendingEmail='';resendUntil=0;clearTimeout(resendTimer);try{sessionStorage.removeItem(pendingKey);}catch(_){}}
+  function setStage(stage){try{if(stage)sessionStorage.setItem(stageKey,stage);else sessionStorage.removeItem(stageKey);}catch(_){}}
+  function cooldown(seconds=60){resendUntil=Date.now()+seconds*1000;savePending();renderCooldown();}
+  function renderCooldown(){
+    clearTimeout(resendTimer);const btn=get('dmResendVerification'),remaining=Math.max(0,Math.ceil((resendUntil-Date.now())/1000));
+    btn.disabled=remaining>0;btn.textContent=remaining?'Resend code ('+remaining+'s)':'Resend code';
+    if(remaining)resendTimer=setTimeout(renderCooldown,1000);
+  }
+  function savePending(){try{sessionStorage.setItem(pendingKey,JSON.stringify({email:pendingEmail,kind:otpKind,until:resendUntil}));}catch(_){}}
+  function showCheckEmail(email,kind='signup',sent=false){
+    pendingEmail=email;otpKind=kind;savePending();get('loginUser').value=email;
     dmShowAuthPane('checkEmail');
-    get('dmCheckEmailTitle').textContent=unconfirmed?'Verify your email':'Check your email';
-    get('dmCheckEmailDescription').textContent=unconfirmed
-      ?'Verify your email address before signing in. You can request a new verification link below.'
-      :'Registration submitted successfully. If this email can be registered, you will receive a verification link to activate your account.';
-    get('dmCheckEmailAddress').textContent=email;get('dmCheckEmailAddress').hidden=!email;get('dmVerificationEmailEntry').hidden=!!email;get('dmVerificationEmail').value=email;
+    get('dmCheckEmailTitle').textContent=kind==='recovery'?'Verify reset code':'Verify your email';
+    get('dmCheckEmailDescription').textContent='Enter the 6-digit code sent to';
+    get('dmCheckEmailAddress').textContent=email;get('dmVerificationEmailEntry').hidden=!!email;get('dmVerificationEmail').value=email;
+    get('dmEmailOtp').value='';get('dmChangeOtpEmail').textContent='Change email address';
+    if(sent)cooldown();else renderCooldown();
+  }
+  async function finishSignup(){
+    verifiedAwaitingContinue=true;setStage('signup');
+    document.documentElement.setAttribute('data-dm-auth-loading','');
+    try{
+      const resolved=await resolveIdentity();
+      if(!resolved)throw Error('No verified user.');
+      if(resolved.selected?.role==='Owner'){
+        await prepareOwner(resolved.selected);
+        get('dmVerifiedTitle').textContent='Account created successfully';
+        get('dmVerifiedContinue').textContent='Continue to dashboard';
+      }else{
+        get('dmVerifiedTitle').textContent='Email verified successfully';
+        get('dmVerifiedContinue').textContent='Continue to workspace';
+      }
+      clearPending();dmShowAuthPane('verified');
+    }catch(e){
+      await client.auth.signOut().catch(()=>{});setStage('');verifiedAwaitingContinue=false;preparedHotel=null;hidePortal();dmShowAuthPane('login');window.dmSupportError(e,'signup');
+    }finally{document.documentElement.removeAttribute('data-dm-auth-loading');}
+  }
+  function otpError(e,id){
+    if(e.code==='otp_expired'||e.code==='access_denied'||e.code==='validation_failed'||/invalid.*(otp|token)|expired/i.test(e.message))return dmAuthMessage(id,'Incorrect or expired code.');
+    if(e.status===429||/rate_limit/.test(e.code||''))return dmAuthMessage(id,'Too many requests. Please wait and try again.');
+    window.dmSupportError(e,'authentication');
   }
   function showLoginError(error,email){
     const code=error.code||'';
-    if(code==='email_not_confirmed')return showCheckEmail(email,true);
+    if(code==='email_not_confirmed')return showCheckEmail(email,'signup');
     if(code==='invalid_credentials'||/invalid login credentials|invalid login|invalid email or password/i.test(error.message)){
       // Do not reveal whether an address has an account: that enables account enumeration.
       dmAuthMessage('loginError','Incorrect email or password. Check your details or reset your password.');return;
     }
     if(code==='over_request_rate_limit'||error.status===429){dmAuthMessage('loginError','Too many attempts. Please wait a moment and try again.');return;}
-    dmAuthMessage('loginError','Unable to sign in right now. Please try again.');
+    window.dmSupportError(error,'login');
   }
   dmLoginIdentifierValid=()=>emailValid(dmAuthValue('loginUser').trim());
   doLogin=async()=>{
@@ -214,47 +278,77 @@
     try{
       const result=await auth(client.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,hotel_name:hotel}}}));
       if(result.session){await client.auth.signOut();throw Error('Email confirmation must be enabled in Supabase before deployment.');}
-      showCheckEmail(email);
+      showCheckEmail(email,'signup',true);
     }catch(e){
-      if(e.code==='user_already_exists'||e.code==='email_exists')return showCheckEmail(email);
+      if(e.code==='user_already_exists'||e.code==='email_exists')return showCheckEmail(email,'signup',true);
       if(e.status===429||e.code==='over_email_send_rate_limit')return dmAuthMessage('signupError','Too many email requests. Please wait, then try again.');
-      dmAuthMessage('signupError',e.message);
+      if(e.code==='weak_password')return dmAuthMessage('signupError',dmPasswordHint);
+      window.dmSupportError(e,'signup');
     }
   });
   window.dmAuthNavigate=async view=>{
-    // A verified recovery or invitation session must never escape into an ordinary login.
+    if(otpVerifying)return;
     const special=recovery||inviteSetup||verifiedAwaitingContinue;
     const consumed=linkPending||special||!!linkToken;
-    if(special&&client){try{await auth(client.auth.signOut());}catch(e){dmAuthMessage('dmVerifyLinkError','Unable to sign out. Please reload and try again.');return;}}
-    recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;
+    if(special&&client){try{await auth(client.auth.signOut());}catch(e){window.dmSupportError(e,'signout');return;}}
+    recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;preparedHotel=null;setStage('');
     if(consumed)history.replaceState(null,'',location.pathname);
     clearPending();
-    if(view==='checkEmail'){const email=dmAuthValue('loginUser').trim().toLowerCase();showCheckEmail(emailValid(email)?email:'',true);return;}
+    if(view==='checkEmail'){const email=dmAuthValue('loginUser').trim().toLowerCase();showCheckEmail(emailValid(email)?email:'','signup');return;}
     if(view==='forgot')openForgotPassword();else dmShowAuthPane(view);
   };
-  get('dmCheckEmailContinue').addEventListener('click',()=>{const email=pendingEmail;clearPending();get('loginUser').value=email;dmShowAuthPane('login');dmAuthMessage('loginError','Sign in after verifying your email.',true);});
-  get('dmResendVerification').addEventListener('click',()=>dmAuthBusy('dmResendVerification','dmCheckEmailMessage',async()=>{
+  get('dmCheckEmailContinue').addEventListener('click',()=>window.dmAuthNavigate('login'));
+  get('dmChangeOtpEmail').addEventListener('click',()=>window.dmAuthNavigate(otpKind==='recovery'?'forgot':'signup'));
+  get('dmResendVerification').addEventListener('click',async()=>{
+    if(otpVerifying||Date.now()<resendUntil)return;
     const email=String(pendingEmail||dmAuthValue('dmVerificationEmail')).trim().toLowerCase();
     if(!client||!emailValid(email))return dmAuthMessage('dmCheckEmailMessage','Enter a valid email address.');
-    try{await auth(client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect()}}));}
-    catch(e){if(e.status===429||e.code==='over_email_send_rate_limit')return dmAuthMessage('dmCheckEmailMessage','Please wait before requesting another email.');}
-    showCheckEmail(email,true);dmAuthMessage('dmCheckEmailMessage','If verification is still required, a new link will arrive shortly. Check your inbox and spam folder.',true);
-  }));
+    await dmAuthBusy('dmResendVerification','dmCheckEmailMessage',async()=>{
+      try{
+        if(otpKind==='recovery')await auth(client.auth.resetPasswordForEmail(email,{redirectTo:redirect()+'?recovery=1'}));
+        else await auth(client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect()}}));
+        showCheckEmail(email,otpKind,true);
+      }catch(e){otpError(e,'dmCheckEmailMessage');}
+    });renderCooldown();
+  });
+  get('dmOtpForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    void dmAuthBusy('dmVerifyOtp','dmCheckEmailMessage',async()=>{
+      const email=String(pendingEmail||dmAuthValue('dmVerificationEmail')).trim().toLowerCase(),token=dmAuthValue('dmEmailOtp').trim();
+      if(!emailValid(email)||!/^\d{6}$/.test(token))return dmAuthMessage('dmCheckEmailMessage','Enter a valid email and 6-digit code.');
+      if(otpVerifying)return;
+      otpVerifying=true;setStage(otpKind);
+      try{
+        const result=await auth(client.auth.verifyOtp({email,token,type:otpKind==='recovery'?'recovery':'email'}));
+        if(!result.session)throw Error('Verification session missing.');
+        if(otpKind==='recovery'){recovery=true;clearPending();enterRecovery();}
+        else await finishSignup();
+      }catch(error){setStage('');otpError(error,'dmCheckEmailMessage');}
+      finally{otpVerifying=false;}
+    });
+  });
   get('dmVerifiedContinue').addEventListener('click',async()=>{
     if(!verifiedAwaitingContinue)return;
-    verifiedAwaitingContinue=false;clearPending();
-    document.documentElement.setAttribute('data-dm-auth-loading','');
+    verifiedAwaitingContinue=false;clearPending();setStage('');
+    if(preparedHotel){
+      const h=hotels.find(x=>x.id===preparedHotel);
+      if(h){await enter(h);return;}
+    }
+    if(identity){showOnboarding();return;}
     await boot();
   });
   forgotStep1=async()=>dmAuthBusy('dmRecoverySubmit','fp_error1',async()=>{
-    if(!client)return dmAuthMessage('fp_error1','Backend connection is not configured.');
+    if(!client)return dmAuthMessage('fp_error1','Unable to connect.');
     const email=dmAuthValue('fp_username').trim().toLowerCase();if(!emailValid(email))return dmAuthMessage('fp_error1','Enter a valid email.');
-    try{await auth(client.auth.resetPasswordForEmail(email,{redirectTo:redirect()+'?recovery=1'}));dmAuthMessage('fp_error1','If the account exists, an email with a reset link will arrive shortly.',true);}catch(e){dmAuthMessage('fp_error1',e.message);}
+    try{await auth(client.auth.resetPasswordForEmail(email,{redirectTo:redirect()+'?recovery=1'}));showCheckEmail(email,'recovery',true);}catch(e){otpError(e,'fp_error1');}
   });
   forgotStep2=async()=>dmAuthBusy('dmResetSubmit','fp_error2',async()=>{
-    if(!recovery||!client)return dmAuthMessage('fp_error2','Open the password reset link from your email.');
+    if(!recovery||!client)return dmAuthMessage('fp_error2','Verify your reset code first.');
     const password=dmAuthValue('fp_newpass');if(!dmPasswordPolicy(password)||password!==dmAuthValue('fp_confirmpass'))return dmAuthMessage('fp_error2',dmPasswordHint+' Passwords must match.');
-    try{await auth(client.auth.updateUser({password}));await auth(client.auth.signOut());recovery=false;history.replaceState(null,'',location.pathname);hidePortal();dmShowAuthPane('login');dmAuthMessage('loginError','Password updated. Sign in with your new password.',true);}catch(e){dmAuthMessage('fp_error2',e.message);}
+    try{
+      await auth(client.auth.updateUser({password}));await auth(client.auth.signOut());recovery=false;setStage('');clearPending();
+      history.replaceState(null,'',location.pathname);hidePortal();dmShowAuthPane('resetDone');
+    }catch(e){if(e.code==='same_password'||e.code==='weak_password')dmAuthMessage('fp_error2','Choose a different, strong password.');else window.dmSupportError(e,'password reset');}
   });
   dmStartSocial=async provider=>{
     if(!client)return dmAuthMessage('loginError','Backend connection is not configured.');
@@ -297,7 +391,7 @@
     await rpc('dm_update_profile',{p_name:dmAuthValue('dmProfileName').trim(),p_mobile:dmAuthValue('dmProfileMobile').trim()});
     await refresh();await refreshUsers();get('dmProfileDialog').close();showToast('Profile updated.');
   }catch(e){get('dmProfileError').textContent=e.message;}};
-  dmProfileRecovery=async()=>{try{await auth(client.auth.resetPasswordForEmail(identity.profile.email,{redirectTo:redirect()+'?recovery=1'}));get('dmProfileError').textContent='Password reset email requested.';}catch(e){get('dmProfileError').textContent=e.message;}};
+  dmProfileRecovery=async()=>{try{await flush();const email=identity.profile.email;await auth(client.auth.signOut());sessionStorage.setItem('dm_reset_email',email);location.assign(redirect()+'?reset=1');}catch(e){window.dmSupportError(e,'password reset');}};
   // Documents: private Storage bucket, owner-only policy. No IndexedDB.
   fbFileStore=async()=>{throw Error('Legacy attachment workflows are disabled until their server module is connected.');};
   dmRenderGuestDocs=async target=>{target.replaceChildren(el('p','Guest identity document uploads are disabled in this UAT build. Do not upload real guest identity documents.','text-muted'));};
@@ -314,7 +408,7 @@
       storage:{getItem:key=>(key.endsWith('-code-verifier')?localStorage:sessionStorage).getItem(key),setItem:(key,val)=>(key.endsWith('-code-verifier')?localStorage:sessionStorage).setItem(key,val),removeItem:key=>(key.endsWith('-code-verifier')?localStorage:sessionStorage).removeItem(key)}
     }});
   }catch(e){disabledMessage();return;}
-  function enterRecovery(){recovery=true;hidePortal();dmShowAuthPane('forgot');get('forgotStep1').hidden=true;get('forgotStep2').hidden=false;clearOnboardingRecovery();}
+  function enterRecovery(){recovery=true;setStage('recovery');hidePortal();dmShowAuthPane('forgot');get('forgotStep1').hidden=true;get('forgotStep2').hidden=false;clearOnboardingRecovery();}
   function clearOnboardingRecovery(){if(onboarding){onboarding.remove();onboarding=null;}}
   const qp=new URLSearchParams(location.search);
   const type=qp.get('auth_type');
@@ -324,7 +418,7 @@
   // A mail security scanner opening the landing URL must not consume the token.
   client.auth.onAuthStateChange((event,session)=>{
     setTimeout(()=>{
-      if(linkPending||verifiedAwaitingContinue)return;
+      if(linkPending||verifiedAwaitingContinue||otpVerifying||recovery||sessionStorage.getItem(stageKey))return;
       if(event==='PASSWORD_RECOVERY'&&session)enterRecovery();
       else if(event==='SIGNED_OUT'){if(active||onboarding){hidePortal();location.assign(redirect());}}
       else if(session&&new URLSearchParams(location.search).get('recovery')==='1')enterRecovery();
@@ -351,7 +445,7 @@
       linkPending=false;linkToken=null;clearPending();history.replaceState(null,'',location.pathname);
       if(type==='recovery'){enterRecovery();return;}
       if(type==='invite'){dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Set your password, then accept your verified hotel invitation.';get('dmInviteAcceptForm').hidden=false;return;}
-      dmShowAuthPane('verified');
+      await finishSignup();
     }catch(e){
       recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;history.replaceState(null,'',location.pathname);
       dmAuthMessage('dmVerifyLinkError','This email link is invalid or expired. Return to sign in and request a new link.');
@@ -368,10 +462,14 @@
   window.addEventListener('DOMContentLoaded',async()=>{
     if(linkPending){showLink();return;}
     if(linkToken){linkToken=null;history.replaceState(null,'',location.pathname);dmShowAuthPane('login');dmAuthMessage('loginError','This email link is not valid. Request a new link.');return;}
-    // Same-tab refresh preserves the verification instructions, not the password.
-    try{pendingEmail=sessionStorage.getItem(pendingKey)||'';}catch(_){}
+    // Persist the pending email and step, not the OTP or password.
+    let pendingInfo=null;try{const raw=sessionStorage.getItem(pendingKey);if(raw){try{pendingInfo=JSON.parse(raw);}catch{pendingInfo={email:raw,kind:'signup',until:0};}}}catch(_){}
     const session=await auth(client.auth.getSession()).catch(()=>({session:null}));
-    if(!session.session&&emailValid(pendingEmail)){showCheckEmail(pendingEmail);return;}
+    const stage=sessionStorage.getItem(stageKey);
+    if(session.session&&stage==='recovery'){enterRecovery();return;}
+    if(session.session&&stage==='signup'){otpVerifying=true;try{await finishSignup();}finally{otpVerifying=false;}return;}
+    if(!session.session){setStage('');if(pendingInfo&&emailValid(pendingInfo.email)){resendUntil=Number(pendingInfo.until)||0;showCheckEmail(pendingInfo.email,pendingInfo.kind==='recovery'?'recovery':'signup');return;}}
+    if(!session.session&&qp.get('reset')==='1'){const email=sessionStorage.getItem('dm_reset_email')||'';sessionStorage.removeItem('dm_reset_email');get('loginUser').value=email;openForgotPassword();return;}
     if(document.documentElement.dataset.authPage==='signup'&&!qp.has('code'))dmShowAuthPane('signup');
     await boot();
   });

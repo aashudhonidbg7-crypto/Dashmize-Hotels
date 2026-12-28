@@ -22,3 +22,12 @@ html[data-dm-auth-loading] #loginScreen .dm-auth-loading-pane{display:block!impo
 @media(max-width:850px){#loginScreen .dm-auth-mobile-brand{display:flex}}
 #loginScreen .dm-auth-verification-link{text-align:center;margin:11px 0 0;font-size:12px}
 #loginScreen #dmVerificationEmailEntry>input{margin-bottom:16px}
+
+#loginScreen .dm-otp-input{font-size:24px;font-weight:600;letter-spacing:.32em;text-align:center;font-variant-numeric:tabular-nums;min-height:54px}
+#loginScreen .dm-auth-status-pane #dmVerifiedContinue,#loginScreen #dmResetDonePane>button{margin-top:18px}
+.dm-support-dialog{border:1px solid #dce1e9;border-radius:14px;padding:28px;width:min(440px,calc(100vw - 32px));max-width:100%;color:#162a47;background:#fff;box-shadow:0 14px 50px #14243b33;text-align:center}
+.dm-support-dialog::backdrop{background:#14243b66}
+.dm-support-icon{display:grid;place-items:center;background:#fbe9e8;color:#a52a26;border-radius:50%;width:48px;height:48px;margin:0 auto 14px;font-size:24px;font-weight:700}
+.dm-support-dialog h3{font-size:21px;font-weight:700;margin-bottom:10px}
+.dm-support-dialog p{font-size:14px;margin-bottom:14px}
+.dm-support-dialog .dm-support-reference{font-size:11px;color:#64748b;overflow-wrap:anywhere}

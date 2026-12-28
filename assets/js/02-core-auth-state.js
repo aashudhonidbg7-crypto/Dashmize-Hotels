@@ -186,12 +186,12 @@ async function dmAuthBusy(id,errorId,work) {
   const btn=dmAuthEl(id); if(btn.disabled)return;
   const label=btn.textContent; btn.disabled=true; btn.setAttribute('aria-busy','true'); btn.textContent=btn.dataset.busyLabel||'Please wait…'; dmAuthMessage(errorId);
   try { await work(); }
-  catch(error) { dmAuthMessage(errorId,error.message||'Unable to complete the request.'); }
+  catch(error) { if(window.dmSupportError)window.dmSupportError(error,'authentication');else dmAuthMessage(errorId,'Unable to complete the request.'); }
   finally { btn.disabled=false; btn.removeAttribute('aria-busy'); btn.textContent=label; }
 }
 
 // 2. Screen navigation, sign in and sign up
-const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',invite:'dmInviteAcceptPane',checkEmail:'dmCheckEmailPane',verifyLink:'dmVerifyLinkPane',verified:'dmVerifiedPane'};
+const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',invite:'dmInviteAcceptPane',checkEmail:'dmCheckEmailPane',verifyLink:'dmVerifyLinkPane',verified:'dmVerifiedPane',resetDone:'dmResetDonePane'};
 let dmLoginInProgress=false;
 function dmLoginIdentifierValid() {
   const value=dmAuthEl('loginUser').value.trim();
@@ -340,3 +340,15 @@ function contactSupport() {
   window.location.href = 'mailto:support.dashmize@gmail.com';
   new bootstrap.Modal(document.getElementById('supportModal')).show();
 }
+
+// Load the workbook parser only for an actual Excel import/export.
+let dmExcelPromise=null;
+window.dmLoadExcel=()=>{
+ if(window.ExcelJS)return Promise.resolve();
+ if(!dmExcelPromise)dmExcelPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=new URL('assets/vendor/exceljs.min.js',document.baseURI).href;
+   script.onload=()=>resolve();script.onerror=()=>{dmExcelPromise=null;script.remove();reject(new Error('Unable to load the Excel reader. Try again.'));};
+   document.head.append(script);
+ });
+ return dmExcelPromise;
+};

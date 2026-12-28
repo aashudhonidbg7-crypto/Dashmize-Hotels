@@ -38,6 +38,7 @@ function initApp() {
   applyHotelName();
   applyUserMenu();
   applyPermissionsToUI();
-  renderDashboard(); renderRooms(); renderGuests(); renderBookings(); renderBillingQueue(); renderInvoiceList();
+  // Registers render when opened; only the dashboard is needed to enter the workspace.
+  renderDashboard();
   document.getElementById('exp_date') && (document.getElementById('exp_date').value = new Date().toISOString().slice(0,10));
 }
