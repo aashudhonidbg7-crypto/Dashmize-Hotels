@@ -1,0 +1,23 @@
+.dm-live-ops-page>:not(.dm-live-ops-root){display:none!important}
+.dm-live-ops-root{padding:8px 0 24px;color:#1c2a40}
+.dm-live-ops-root>h4{font-weight:600;font-size:23px;margin:0 0 17px}
+.dm-ops-toolbar,.dm-ops-tabs,.dm-ops-pager,.dm-ops-dates{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dm-ops-toolbar{justify-content:space-between;padding:0 0 15px;border-bottom:1px solid #e3e7ee}
+.dm-ops-tabs .btn{white-space:nowrap}
+.dm-ops-content{padding-top:13px}
+.dm-ops-search{width:min(100%,300px);margin:0 0 12px}
+.dm-ops-table-wrap{overflow:auto;border:1px solid #e0e4ee;border-radius:8px;background:#fff}
+.dm-ops-table{margin:0;white-space:nowrap;vertical-align:middle;font-size:13px}
+.dm-ops-table thead th{font-weight:600;background:#f5f7fa;padding:12px;color:#354761}
+.dm-ops-table tbody td{padding:11px 12px;max-width:260px;white-space:normal;overflow-wrap:anywhere}
+.dm-ops-actions{min-width:120px}.dm-ops-actions button{margin:2px}
+.dm-ops-empty{padding:24px;color:#718096;text-align:center;margin:0}
+.dm-ops-pager{justify-content:flex-end;padding:13px 0;font-size:13px}.dm-ops-pager span{margin-right:auto}
+.dm-ops-dialog{width:min(94vw,620px)!important;max-width:min(94vw,620px)!important;max-height:90vh;overflow:auto}
+.dm-ops-fields{padding:15px 5px;display:grid;gap:12px}.dm-ops-field{font-weight:500;font-size:14px}.dm-ops-field input,.dm-ops-field textarea,.dm-ops-field select{margin-top:5px}
+.dm-ops-order-row{display:grid;grid-template-columns:1fr 85px auto;gap:6px;margin-bottom:8px}
+.dm-ops-dates{margin:14px 0}.dm-ops-dates input{width:auto}
+.dm-ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;width:100%;grid-column:1/-1}
+.dm-ops-metric{background:#fff;border:1px solid #dce2eb;border-radius:8px;padding:15px;display:grid;gap:6px}.dm-ops-metric span{font-size:13px;color:#55637a}.dm-ops-metric strong{font-size:20px;color:#1f3147}
+html[data-dm-staff] #loginScreen .dm-auth-right{width:100%!important;max-width:1150px;min-height:100vh;padding:30px 24px}
+@media(max-width:650px){.dm-ops-toolbar{align-items:stretch}.dm-ops-order-row{grid-template-columns:1fr 65px auto}.dm-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dm-ops-metric strong{font-size:16px}}

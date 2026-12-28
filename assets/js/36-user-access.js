@@ -28,7 +28,7 @@ function renderUserAccessList() {
       actions.append(btn);
     }
     if (dmMayManage()) {
-      if(status!=='pending')button('Edit','secondary',()=>openEditUserForm(user.username));
+      button('Edit','secondary',()=>openEditUserForm(user.username),user.username===currentUser.username);
       if (status==='pending' && !['sent','available'].includes(user.invitationDelivery) )
         button('Send invitation','primary',()=>dmRetryInvitation(user.username));
       button(status==='pending'?'Revoke':status==='deactivated'?'Reactivate':'Deactivate',status==='deactivated'?'success':'danger',
@@ -60,6 +60,6 @@ async function dmSendInvitation(){throw Error('Backend unavailable.');}
 async function dmRetryInvitation(){showToast('Backend unavailable.',true);}
 async function saveUser(){showToast('Backend unavailable.',true);}
 const dmOpenInviteBase14=openInviteForm,dmOpenEditUserBase14=openEditUserForm;
-openInviteForm=function(){if(!dmMayManage())return;dmOpenInviteBase14();byId('dmSaveUser').textContent='Send invitation';};
-openEditUserForm=function(username){if(!dmMayManage())return;dmOpenEditUserBase14(username);byId('dmSaveUser').textContent='Save access';};
+openInviteForm=function(){if(!dmMayManage())return;dmOpenInviteBase14();byId('u_name').disabled=false;byId('dmSaveUser').textContent='Send invitation';};
+openEditUserForm=function(username){if(!dmMayManage())return;dmOpenEditUserBase14(username);byId('u_name').disabled=!!DB.users.find(u=>u.username===username)?.userId;byId('dmSaveUser').textContent='Save access';};
 

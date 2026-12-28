@@ -71,3 +71,29 @@ production-ready. Google and Microsoft OAuth remain unconfigured.
 
 Only the public Supabase project URL and publishable key belong in config.js.
 Never publish service-role keys, server secrets, real card details, or passwords.
+
+## December 28 — operating modules update
+The Supabase operations migration was validated inside a transaction with
+rollback-only synthetic hotel data before it was committed. It includes
+menu/items and restaurant order state transitions, room-linked charges at
+invoice issue, manual restaurant payments, vendor bills and approval/payment,
+stock receipt/issue, purchase request approval and receipt, imported GSTR-2B
+comparison, manual bank matching and server reports. The original core
+transaction regression suite passed in the same migration. All operations
+remain tenant-scoped and permission-checked; no browser-local writes or
+provider credentials are used. Owner and member access are distinct.
+
+Profile name and contact phone are server-stored; email and password changes
+use Supabase Auth with reauthentication. Email changes require the Supabase
+confirmation procedure. A new staff invitation to an existing account can
+be accepted on sign-in without falsely recording a sent invitation email.
+The pending invitation's assigned permissions may be edited by a hotel owner.
+An unaccepted invitation expires after seven days.
+
+GSTR-2B and bank data are manually imported, not connected to government or
+bank APIs. Restaurant receipts and tax calculations are not certification of
+statutory compliance. No provider integration (OTA, card/UPI gateway, WhatsApp,
+OAuth, document OCR or automated dispatch) has been enabled. Night audit,
+fixed-asset accounting, bulk updates and real identity-document storage are
+not complete. Keep these flows disabled until their server integration and
+privacy/security tests exist. Browser acceptance testing is still required.

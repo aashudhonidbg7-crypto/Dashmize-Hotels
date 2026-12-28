@@ -1,0 +1,206 @@
+/* Authoritative operations — no local mock writes. Each command is acknowledged
+   by Supabase, with tenant authorization, idempotency and audited transactions. */
+(() => {
+'use strict';
+const get=id=>document.getElementById(id), e=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n;};
+const b=(label,fn,cls='btn btn-outline-primary btn-sm')=>{const n=e('button',label,cls);n.type='button';n.onclick=()=>Promise.resolve(fn()).catch(err=>reportError(err));return n;};
+const reportError=err=>{if(err?.reported)return;if(err?.userSafe)showToast(err.message,true);else window.dmSupportError(err,'module operation');};
+const valid=message=>Object.assign(new Error(message),{userSafe:true});
+const money=v=>v==null?'—':inr(Number(v)/100), qty=v=>v==null?'—':String(Number(v)/1000), day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+const dec=(value,places=2)=>{const s=String(value||'0').trim();if(!new RegExp('^\\d+(\\.\\d{1,'+places+'})?$').test(s))throw valid('Enter a valid non-negative amount or quantity.');const [a,z='']=s.split('.'),n=Number(a)*10**places+Number(z.padEnd(places,'0'));if(!Number.isSafeInteger(n))throw valid('Amount exceeds the supported limit.');return n;};
+const int=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw valid('Enter a valid number.');return n;};
+const F=(key,label,value='',type='text',extra={})=>({key,label,value,type,...extra});
+const M=(key,label,value=0)=>F(key,label,value,'number',{step:'0.01'});
+const Q=(key,label,value=0)=>F(key,label,value,'number',{step:'0.001'});
+const S=(key,label,options,value='')=>F(key,label,value,'select',{options});
+const modes=['Cash','UPI','Net Banking','Card'].map(x=>[x,x]);
+const optional=({key,label,value='',type='text',...rest})=>({key,label,value,type,required:false,...rest});
+const defs={
+ fnb:{title:'Food & Beverage',tabs:[['orders','Orders'],['menu','Menu']]},
+ expenses:{title:'Expenses',tabs:[['expenses','Vendor bills'],['vendors','Vendors'],['expense_payments','Payments']]},
+ inventory:{title:'Inventory',tabs:[['stock','Stock items'],['stock_moves','Stock movements']]},
+ procurement:{title:'Procurement',tabs:[['purchases','Purchase orders']]},
+ reconciliation:{title:'Reconciliation',tabs:[['gst','GST · GSTR-2B'],['bank','Bank']]},
+ reports:{title:'Reports',tabs:[['summary','Financial summary'],['trial','Trial balance']]}
+};
+const columns={
+ menu:[['name','Item'],['category','Category'],['price_paise','Price',money],['tax_bps','GST rate',v=>v/100+'%'],['active','Status',v=>v?'Active':'Archived']],
+ orders:[['id','Order #'],['booking_id','Booking #',v=>v||'Standalone'],['label','Table / reference'],['items','Items',v=>(v||[]).map(i=>i.qty+' × '+i.name).join(', ')],['total_paise','Total',money],['status','Status'],['sale_no','Receipt #']],
+ vendors:[['name','Vendor'],['company','Company'],['gstin','GSTIN'],['email','Email'],['phone','Phone'],['active','Status',v=>v?'Active':'Archived']],
+ expenses:[['invoice_ref','Invoice'],['invoice_date','Date'],['vendor_name','Vendor'],['category','Category'],['taxable_paise','Taxable',money],['total_paise','Total',money],['paid_paise','Paid',money],['status','Status']],
+ expense_payments:[['expense_id','Bill #'],['created_at','Recorded',v=>String(v).slice(0,10)],['amount_paise','Amount',money],['mode','Mode'],['reference','Reference']],
+ stock:[['name','Item'],['unit','Unit'],['on_hand_milli','On hand',qty],['reorder_milli','Reorder level',qty],['active','Status',v=>v?'Active':'Archived']],
+ stock_moves:[['item_name','Item'],['kind','Movement'],['delta_milli','Quantity',qty],['unit','Unit'],['note','Reference'],['created_at','Date',v=>String(v).slice(0,10)]],
+ purchases:[['id','PO #'],['vendor_name','Vendor'],['item_name','Item'],['qty_milli','Quantity',qty],['unit','Unit'],['total_paise','Total',money],['status','Status']],
+ gst:[['gstin','Supplier GSTIN'],['invoice_ref','Invoice'],['invoice_date','Date'],['books_taxable','Books taxable',money],['import_taxable','2B taxable',money],['books_tax','Books GST',money],['import_tax','2B GST',money],['match_status','Match']],
+ bank:[['bank_label','Bank'],['transaction_date','Date'],['reference','Reference'],['direction','Direction'],['amount_paise','Amount',money],['description','Description'],['matched_source','Match',v=>v?'Matched':'Unmatched']],
+ trial:[['account','Account'],['debit_paise','Debit',money],['credit_paise','Credit',money]]
+};
+const state=new WeakMap();
+const limit=50;
+const allowed=(ctx,mod,action='view')=>ctx.owner||((ctx.perms[mod]||[]).includes('view')&&(ctx.perms[mod]||[]).includes(action));
+const regMod=reg=>reg==='gst'?'gstReconciliation':reg==='bank'?'reconciliation':reg==='menu'||reg==='orders'?'fnb':reg==='stock'||reg==='stock_moves'?'inventory':reg==='purchases'||reg.startsWith('purchase_')?'procurement':'expenses';
+const read=(ctx,reg,offset=0,count=limit)=>window.dmCoreQuery('dm_ops_read',{p_hotel:ctx.hotel,p_register:reg,p_offset:offset,p_limit:count});
+const list=async(ctx,reg)=>{const all=[];let offset=0;while(true){const result=await read(ctx,reg,offset,200);all.push(...result.rows);if(all.length>=result.total||!result.rows.length)break;offset+=result.rows.length;if(offset>=10000)throw valid('Too many records to choose from. Contact your administrator.');}return all.filter(r=>r.active!==false);};
+const choices=(rows,label=r=>r.name)=>rows.map(r=>[String(r.id),label(r)]);
+function modal(title,fields,run){
+ const d=e('dialog','','dm-add-dialog dm-ops-dialog'),form=e('form'),err=e('p','','text-danger small');err.setAttribute('role','alert');
+ const h=e('div','','dm-dialog-heading');h.append(e('h5',title),b('×',()=>d.close(),'btn btn-light'));form.append(h);
+ const body=e('div','','dm-ops-fields'),inputs={};
+ for(const f of fields){const label=e('label',f.label,'dm-ops-field'),input=e(f.type==='select'?'select':f.type==='textarea'?'textarea':'input','','form-control');input.name=f.key;input.required=f.required!==false;if(f.type==='select'){for(const [v,t] of f.options){const o=e('option',t);o.value=v;input.append(o);}}else if(f.type!=='textarea'){input.type=f.type;if(f.type==='number'){input.min=f.min??0;input.step=f.step??'1';}}if(f.type==='textarea')input.rows=7;input.value=String(f.value??'');label.append(input);body.append(label);inputs[f.key]=input;}
+ const lower=e('div','','dm-dialog-footer'),submit=e('button','Save','btn btn-primary');submit.type='submit';lower.append(b('Cancel',()=>d.close(),'btn btn-light'),submit);form.append(body,err,lower);d.append(form);document.body.append(d);
+ let busy=false;d.addEventListener('cancel',event=>{if(busy)event.preventDefault();});d.addEventListener('close',()=>d.remove(),{once:true});
+ form.onsubmit=async ev=>{ev.preventDefault();if(busy)return;busy=true;submit.disabled=true;submit.textContent='Saving…';err.textContent='';try{await run(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));d.close();}catch(ex){if(ex.userSafe)err.textContent=ex.message;else reportError(ex);}finally{busy=false;submit.disabled=false;submit.textContent='Save';}};
+ d.showModal();return d;
+}
+async function execute(ctx,action,input){const result=await window.dmCoreCommand(action,input,ctx.hotel);await draw(ctx);showToast('Saved successfully.');return result;}
+function commandForm(ctx,title,fields,action,convert=x=>x){modal(title,fields,async x=>execute(ctx,action,convert(x)));}
+const paymentFields=[S('mode','Payment method',modes,'Cash'),optional(F('reference','Payment reference (required except Cash)'))];
+function simpleAction(ctx,action,row,label){return b(label,async()=>{if(!await dashmizeDeleteConfirm(label+'?','This will update the server record.'))return;await execute(ctx,action,{id:row.id});});}
+function menuForm(ctx,row){commandForm(ctx,row?'Edit menu item':'Add menu item',[F('name','Item name',row?.name),F('category','Category',row?.category||'Food'),M('price','Price before GST (₹)',row?row.price_paise/100:0),M('tax','Configured GST rate (%)',row?row.tax_bps/100:0)],row?'menu.edit':'menu.create',v=>({...row&&{id:row.id},name:v.name,category:v.category,pricePaise:dec(v.price),taxBps:dec(v.tax)}));}
+function vendorForm(ctx,row){commandForm(ctx,row?'Edit vendor':'Add vendor',[F('name','Vendor name',row?.name),optional(F('company','Company',row?.company)),optional(F('gstin','GSTIN',row?.gstin)),optional(F('email','Email',row?.email,'email')),optional(F('phone','Phone',row?.phone,'tel'))],row?'vendor.edit':'vendor.create',v=>({...row&&{id:row.id},...v}));}
+async function expenseForm(ctx,row,purchase){
+ const vendors=await list(ctx,'vendors');if(!vendors.length)throw valid('Add a vendor first.');
+ const fields=[S('vendorId','Vendor',choices(vendors),row?.vendor_id||purchase?.vendor_id||vendors[0].id),F('invoiceRef','Supplier invoice number',row?.invoice_ref),F('invoiceDate','Invoice date',row?.invoice_date||day(),'date'),F('category','Expense category',row?.category||'Supplies'),optional(F('description','Description',row?.description||'')),M('taxable','Amount before GST (₹)',row?row.taxable_paise/100:purchase?purchase.total_paise/100:0),M('cgst','CGST (₹)',row?row.cgst_paise/100:0),M('sgst','SGST (₹)',row?row.sgst_paise/100:0),M('igst','IGST (₹)',row?row.igst_paise/100:0)];
+ commandForm(ctx,row?'Edit vendor bill':'New vendor bill',fields,row?'expense.edit':'expense.create',v=>({...row&&{id:row.id},vendorId:int(v.vendorId),purchaseId:purchase?.id||row?.purchase_id||0,invoiceRef:v.invoiceRef,invoiceDate:v.invoiceDate,category:v.category,description:v.description,taxablePaise:dec(v.taxable),cgstPaise:dec(v.cgst),sgstPaise:dec(v.sgst),igstPaise:dec(v.igst)}));
+}
+function stockForm(ctx,row){commandForm(ctx,row?'Edit stock item':'Add stock item',[F('name','Item name',row?.name),F('unit','Unit (cannot be changed later)',row?.unit||'pcs'),Q('reorder','Reorder level',row?row.reorder_milli/1000:0)],row?'stock.edit':'stock.create',v=>({...row&&{id:row.id},name:v.name,unit:v.unit,reorderMilli:dec(v.reorder,3)}));}
+async function purchaseForm(ctx){
+ const [vendors,stock]=await Promise.all([list(ctx,'purchase_vendors'),list(ctx,'purchase_stock')]);if(!vendors.length||!stock.length)throw valid('Add a vendor and stock item before creating a purchase order.');
+ commandForm(ctx,'Create purchase order',[S('vendorId','Vendor',choices(vendors),vendors[0].id),S('itemId','Item',choices(stock,r=>r.name+' · '+r.unit),stock[0].id),Q('qty','Quantity',1),M('unitCost','Cost per unit (₹)',0),optional(F('note','Notes'))],'purchase.create',v=>({vendorId:int(v.vendorId),itemId:int(v.itemId),qtyMilli:dec(v.qty,3),unitCostPaise:dec(v.unitCost),note:v.note}));
+}
+async function orderForm(ctx){
+ const menu=await list(ctx,'menu');if(!menu.length)throw valid('Add menu items first.');
+ let bookings=[];if(ctx.owner)bookings=DB.bookings.filter(r=>r.status==='checked_in');else if(allowed(ctx,'bookings'))bookings=(await window.dmCoreQuery('dm_read_register',{p_hotel:ctx.hotel,p_register:'bookings',p_limit:200})).rows.filter(r=>r.status==='checked_in');
+ const d=e('dialog','','dm-add-dialog dm-ops-dialog'),f=e('form'),head=e('div','','dm-dialog-heading');head.append(e('h5','Create restaurant order'),b('×',()=>d.close(),'btn btn-light'));f.append(head);
+ const wrap=e('div','','dm-ops-fields'),booking=e('select','','form-select'),label=e('input','','form-control'),lines=e('div','','dm-ops-order-lines'),total=e('strong','Total: ₹0.00'),error=e('p','','text-danger small');
+ for(const [v,t] of [['0','Standalone / restaurant table'],...bookings.map(r=>[r.id,'Booking #'+r.id+(ctx.owner?' · Room '+(DB.rooms.find(x=>x.id===r.roomId)?.number||'—'):'')])]){const option=e('option',t);option.value=v;booking.append(option);}
+ label.placeholder='Table / customer reference';label.maxLength=100;const l=e('label','Booking','dm-ops-field');l.append(booking);wrap.append(l,label,lines);
+ function update(){let sum=0;for(const row of lines.children){const m=menu.find(x=>String(x.id)===row.querySelector('select').value);const n=Number(row.querySelector('input').value)||0;if(m&&Number.isInteger(n))sum+=n*m.price_paise+Math.round(n*m.price_paise*m.tax_bps/10000);}total.textContent='Estimated total: '+money(sum);}
+ function addLine(){if(lines.children.length>=30)return;const row=e('div','','dm-ops-order-row'),sel=e('select','','form-select'),num=e('input','','form-control');for(const m of menu){const o=e('option',m.name+' · '+money(m.price_paise));o.value=m.id;sel.append(o);}num.type='number';num.min=1;num.max=999;num.value=1;num.required=true;num.oninput=sel.onchange=update;row.append(sel,num,b('Remove',()=>{row.remove();update();},'btn btn-outline-secondary btn-sm'));lines.append(row);update();}
+ wrap.append(b('Add item',addLine),total,error);addLine();const footer=e('div','','dm-dialog-footer'),submit=e('button','Create order','btn btn-primary');submit.type='submit';footer.append(b('Cancel',()=>d.close(),'btn btn-light'),submit);f.append(wrap,footer);d.append(f);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ f.onsubmit=async ev=>{ev.preventDefault();submit.disabled=true;error.textContent='';try{const items=[...lines.children].map(row=>({menuId:int(row.querySelector('select').value),qty:int(row.querySelector('input').value)}));if(!items.length||(!Number(booking.value)&&!label.value.trim()))throw valid('Add items and a table or customer reference.');const result=await execute(ctx,'fnb.create',{bookingId:int(booking.value),label:label.value.trim(),items});d.close();bookingSuccess('Order Created Successfully','Order #'+result.id,{subtitle:'The order was saved to the kitchen register.'});}catch(ex){if(ex.userSafe)error.textContent=ex.message;else reportError(ex);}finally{submit.disabled=false;}};
+}
+function receipt(row){const d=e('dialog','','dm-add-dialog dm-ops-dialog');d.append(e('h5','Restaurant sale receipt'),e('p',row.sale_no||'Order #'+row.id),e('p',row.supplier_snapshot?.legalName||''),e('p',row.label||''));for(const item of row.items||[])d.append(e('p',item.qty+' × '+item.name+' — '+money(item.net_paise)));d.append(e('p','Tax: '+money(row.tax_paise)),e('strong','Total received: '+money(row.total_paise)),e('p',row.mode+' · '+(row.reference||'Cash')),b('Close',()=>d.close(),'btn btn-primary'));document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
+function parseCSV(text){
+ const rows=[];let row=[],field='',quoted=false,after=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;after=true;}}else field+=c;}else if(c===','||c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);field='';after=false;if(c!==','){if(row.some(v=>v.trim()))rows.push(row);row=[];}}else if(c==='"'&&!field&&!after)quoted=true;else {if(after)throw valid('Invalid CSV quoting.');field+=c;}}if(quoted)throw valid('Unclosed CSV quote.');row.push(field);if(row.some(v=>v.trim()))rows.push(row);return rows;
+}
+function importRows(ctx,reg){
+ const header=reg==='gst'?['gstin','invoiceRef','invoiceDate','taxable','CGST','SGST','IGST']:['bankLabel','transactionDate','reference','direction','amount','description'];
+ modal(reg==='gst'?'Import GSTR-2B rows':'Import bank statement rows',[F('csv','Paste CSV with header (amounts in rupees; dates YYYY-MM-DD)',header.join(',')+'\n','textarea')],async v=>{
+  const rows=parseCSV(v.csv.trim());if(rows.shift()?.map(x=>x.trim()).join(',')!==header.join(','))throw valid('Use exactly the displayed CSV header.');
+  if(!rows.length||rows.length>40||rows.some(r=>r.length!==header.length))throw valid('Enter 1–40 data rows with all required columns.');
+  const payload=rows.map(r=>reg==='gst'?{gstin:r[0].trim(),invoiceRef:r[1].trim(),invoiceDate:r[2].trim(),taxablePaise:dec(r[3]),cgstPaise:dec(r[4]),sgstPaise:dec(r[5]),igstPaise:dec(r[6])}:{bankLabel:r[0].trim(),transactionDate:r[1].trim(),reference:r[2].trim(),direction:r[3].trim().toLowerCase(),amountPaise:dec(r[4]),description:r[5].trim()});
+  if(!confirm('Import '+payload.length+' rows?'))throw valid('Import cancelled.');await execute(ctx,reg+'.import',{rows:payload});
+ });
+}
+function actions(ctx,reg,row){
+ const mod=regMod(reg),yes=a=>allowed(ctx,mod,a),arr=[];
+ const act=(verb,label,permission)=>{if(yes(permission))arr.push(simpleAction(ctx,verb,row,label));};
+ const custom=(label,fn,permission)=>{if(yes(permission))arr.push(b(label,fn));};
+ if(reg==='menu'&&row.active){custom('Edit',()=>menuForm(ctx,row),'edit');act('menu.archive','Archive','delete');}
+ if(reg==='orders'){
+  const next={pending:['preparing','Start preparing'],preparing:['ready','Mark ready'],ready:['served','Mark served']}[row.status];
+  if(next)custom(next[1],()=>execute(ctx,'fnb.status',{id:row.id,status:next[0]}),'edit');
+  if(next)custom('Cancel',async()=>{if(confirm('Cancel order?'))await execute(ctx,'fnb.status',{id:row.id,status:'cancelled'});},'edit');
+  if(row.status==='served'&&!row.booking_id&&allowed(ctx,'paymentManagement','create'))custom('Record payment',()=>commandForm(ctx,'Record restaurant payment',paymentFields,'fnb.pay',v=>({id:row.id,...v})),'edit');
+  if(row.status==='paid')custom('View receipt',()=>receipt(row),'view');
+ }
+ if(reg==='vendors'&&row.active){custom('Edit',()=>vendorForm(ctx,row),'edit');act('vendor.archive','Archive','delete');}
+ if(reg==='expenses'){
+  if(['draft','rejected'].includes(row.status)){custom('Edit',()=>expenseForm(ctx,row),'edit');act('expense.submit','Submit','edit');act('expense.cancel','Cancel','delete');}
+  if(row.status==='submitted'){act('expense.approve','Approve','approve');act('expense.reject','Reject','reject');}
+  if(row.status==='approved')custom('Record payment',()=>commandForm(ctx,'Pay approved bill',[M('amount','Amount (₹)',(row.total_paise-row.paid_paise)/100),...paymentFields],'expense.pay',v=>({id:row.id,amountPaise:dec(v.amount),mode:v.mode,reference:v.reference})),'markpaid');
+ }
+ if(reg==='stock'&&row.active){custom('Edit',()=>stockForm(ctx,row),'edit');custom('Receive / issue',()=>commandForm(ctx,'Record stock movement',[S('kind','Movement',[['receipt','Receive'],['issue','Issue']],'receipt'),Q('qty','Quantity',1),F('note','Reference / reason')],'stock.move',v=>({id:row.id,kind:v.kind,qtyMilli:dec(v.qty,3),note:v.note})),'edit');}
+ if(reg==='purchases'){
+  if(row.status==='draft')act('purchase.submit','Submit','edit');
+  if(row.status==='submitted'){act('purchase.approve','Approve','approve');act('purchase.reject','Reject','reject');}
+  if(['draft','rejected'].includes(row.status))act('purchase.cancel','Cancel','delete');
+  if(row.status==='approved'&&allowed(ctx,'inventory','edit'))act('purchase.receive','Receive stock','edit');
+  if(row.status==='received'&&allowed(ctx,'expenses','create'))arr.push(b('Create bill',()=>expenseForm(ctx,null,row)));
+ }
+ if(reg==='bank'){if(row.matched_source)act('bank.unmatch','Unmatch','run');else act('bank.match','Match payment','run');}
+ return arr;
+}
+function table(ctx,reg,rows){
+ const wrap=e('div','','dm-ops-table-wrap'),t=e('table','','table dm-ops-table'),head=e('thead'),hr=e('tr'),cols=columns[reg]||[];
+ for(const [,label] of cols)hr.append(e('th',label));if(reg!=='trial')hr.append(e('th','Actions'));head.append(hr);t.append(head);const body=e('tbody');for(const r of rows){const tr=e('tr');for(const [key,,fmt] of cols){const cell=e('td',String(fmt?fmt(r[key]):r[key]??'—'));tr.append(cell);}if(reg!=='trial'){const td=e('td','','dm-ops-actions');td.append(...actions(ctx,reg,r));tr.append(td);}body.append(tr);}t.append(body);wrap.append(t);if(!rows.length)wrap.append(e('p','No records yet.','dm-ops-empty'));return wrap;
+}
+function addAction(ctx,reg){
+ const mod=regMod(reg);if(['gst','bank'].includes(reg)&&allowed(ctx,mod,'upload'))return b('Import CSV',()=>importRows(ctx,reg),'btn btn-primary');
+ if(!allowed(ctx,mod,'create'))return null;
+ const entry={menu:['Add item',()=>menuForm(ctx)],orders:['Create order',()=>orderForm(ctx)],vendors:['Add vendor',()=>vendorForm(ctx)],expenses:['New bill',()=>expenseForm(ctx)],stock:['Add stock item',()=>stockForm(ctx)],purchases:['New purchase order',()=>purchaseForm(ctx)]}[reg];
+ return entry?b(entry[0],entry[1],'btn btn-primary'):null;
+}
+const summaryMetrics=[['Room revenue','roomRevenuePaise'],['Food & beverage revenue','fnbRevenuePaise'],['Recorded tax','taxPaise'],['Approved expenses (incl. tax)','expensePaise'],['Receipts','receiptsPaise'],['Expense payments','expensePaymentsPaise'],['Outstanding receivables','receivablesPaise'],['Outstanding payables','payablesPaise']];
+const tiles=(values,items)=>{const grid=e('div','','dm-ops-metrics');for(const [label,key] of items){const cell=e('div','','dm-ops-metric');cell.append(e('span',label),e('strong',money(values[key])));grid.append(cell);}return grid;};
+async function draw(ctx){
+ const root=ctx.root,s=state.get(root),token=++s.token,reg=s.reg;
+ const bar=e('div','','dm-ops-toolbar'),tabs=e('div','','dm-ops-tabs');for(const [key,label] of defs[ctx.module].tabs.filter(([key])=>ctx.module==='reports'||allowed(ctx,regMod(key))))tabs.append(b(label,()=>{s.reg=key;s.offset=0;draw(ctx);},key===reg?'btn btn-primary btn-sm':'btn btn-light btn-sm'));bar.append(tabs);
+ const add=addAction(ctx,reg);if(add)bar.append(add);
+ root.replaceChildren(e('h4',defs[ctx.module].title),bar);
+ const content=e('div','','dm-ops-content');root.append(content);content.append(e('p','Loading records…','dm-ops-empty'));
+ if(reg==='summary'||reg==='trial'){
+  const dates=e('div','','dm-ops-dates'),from=e('input','','form-control'),to=e('input','','form-control');from.type=to.type='date';from.value=s.from||day().slice(0,8)+'01';to.value=s.to||day();dates.append(e('span','From'),from,e('span','To'),to,b('Apply',()=>{s.from=from.value;s.to=to.value;draw(ctx);}));bar.after(dates);
+  try{const data=reg==='summary'?await window.dmCoreQuery('dm_ops_summary',{p_hotel:ctx.hotel,p_from:from.value||null,p_to:to.value||null}):await window.dmCoreQuery('dm_core_trial_balance',{p_hotel:ctx.hotel,p_to:to.value||day()});if(token!==s.token)return;content.replaceChildren(reg==='summary'?tiles(data,summaryMetrics):table(ctx,'trial',data));}catch(err){if(token===s.token){content.replaceChildren(e('p','Unable to load records.','text-muted'),b('Retry',()=>draw(ctx)));reportError(err);}}return;
+ }
+ try{
+  const data=await read(ctx,reg,s.offset);if(token!==s.token)return;content.replaceChildren();
+  if(reg==='gst')content.append(e('p','Compare approved vendor bills with imported GSTR-2B. Component tolerance: ₹1.','text-muted small'));
+  if(reg==='bank')content.append(e('p','Match by exact reference, direction and amount within seven days.','text-muted small'));
+  const search=e('input','','form-control dm-ops-search');search.placeholder='Search this page';const host=e('div');content.append(search,host);
+  const render=()=>{const term=search.value.trim().toLowerCase();const rows=data.rows.filter(r=>!term||Object.values(r).some(v=>typeof v!=='object'&&String(v).toLowerCase().includes(term)));host.replaceChildren(table(ctx,reg,rows));};search.oninput=render;render();
+  const pager=e('div','','dm-ops-pager');pager.append(e('span',data.total?String(s.offset+1)+'–'+Math.min(s.offset+limit,data.total)+' of '+data.total:'0 records'));const prev=b('Previous',()=>{s.offset=Math.max(0,s.offset-limit);draw(ctx);});prev.disabled=s.offset===0;const next=b('Next',()=>{s.offset+=limit;draw(ctx);});next.disabled=s.offset+limit>=data.total;pager.append(prev,next);content.append(pager);
+ }catch(err){if(token===s.token){content.replaceChildren(e('p','Unable to load records.','text-muted'),b('Retry',()=>draw(ctx)));reportError(err);}}
+}
+function mount(root,module,hotel,owner,perms={}){
+ const ctx={root,module,hotel,owner,perms};const tabs=defs[module].tabs.filter(([reg])=>module==='reports'?allowed(ctx,'reports'):allowed(ctx,regMod(reg)));if(!tabs.length){root.replaceChildren(e('p','No access.'));return;}state.set(root,{reg:tabs[0][0],offset:0,token:0});void draw(ctx);
+}
+const originalShow=showPage;
+showPage=page=>{
+ if(!defs[page]||!currentUser||currentUser.role!=='Owner')return originalShow(page);
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-link[data-page]').forEach(n=>n.classList.remove('active'));
+ const host=get('page-'+page);host.classList.add('active','dm-live-ops-page');const nav=document.querySelector('.nav-link[data-page="'+(['inventory','procurement'].includes(page)?'expenses':page)+'"]');nav?.classList.add('active');let root=host.querySelector('.dm-live-ops-root');if(!root){root=e('div','','dm-live-ops-root');host.append(root);}
+ sessionStorage.setItem('dm_page:'+DB_KEY,page);mount(root,page,DB_KEY,true);host.scrollTop=0;
+};
+openGST=()=>showPage('reconciliation');dmOpenExpenseSub=page=>showPage(page);
+const previousPerms=applyPermissionsToUI;applyPermissionsToUI=()=>{previousPerms();for(const nav of document.querySelectorAll('.nav-link[data-page]'))if(defs[nav.dataset.page]){nav.style.opacity='';nav.title='';}};
+for(const [key,label,actions] of [['inventory','Inventory',['view','create','edit']],['procurement','Procurement',['view','create','edit','delete','approve','reject']],['reconciliation','Bank reconciliation',['view','upload','run']]])if(!MODULES.some(m=>m.key===key))MODULES.push({key,label,actions});
+const fnb=MODULES.find(m=>m.key==='fnb');if(fnb&&!fnb.actions.includes('delete'))fnb.actions.push('delete');
+// Expose only permissions with implemented server workflows; module actions require view.
+const priorPermissionBox=renderPermissionsBox;
+renderPermissionsBox=perms=>{
+ const blank=Object.fromEntries(MODULES.map(m=>[m.key,[]]));priorPermissionBox(perms||blank);
+ const mapped={dashboard:['view'],rooms:['view','create','edit','delete'],guests:['view','create','delete'],bookings:['view','create','edit'],fnb:['view','create','edit','delete'],billing:['view','create'],expenses:['view','create','edit','delete','approve','reject','markpaid'],inventory:['view','create','edit'],procurement:['view','create','edit','delete','approve','reject'],gstReconciliation:['view','upload'],reconciliation:['view','upload','run'],reports:['view'],paymentManagement:['view','create']};
+ for(const row of document.querySelectorAll('#permissionsBox .perm-row')){const checks=[...row.querySelectorAll('input[data-action]')],key=checks[0]?.dataset.module;if(!mapped[key]){row.hidden=true;row.querySelectorAll('input').forEach(c=>{c.checked=false;c.disabled=true;});continue;}
+  for(const cb of checks)if(!mapped[key].includes(cb.dataset.action)){cb.checked=false;cb.disabled=true;cb.closest('label').hidden=true;}
+  for(const cb of checks)cb.addEventListener('change',()=>{const view=checks.find(c=>c.dataset.action==='view');if(cb.checked&&cb!==view&&view)view.checked=true;if(cb===view&&!cb.checked)checks.forEach(c=>c.checked=false);});
+ }
+};
+toggleAllForModule=(key,checked)=>document.querySelectorAll('#permissionsBox input[data-module="'+key+'"][data-action]:not(:disabled)').forEach(cb=>cb.checked=checked);
+const oldStaff=window.dmCoreStaffPanel;window.dmCoreStaffPanel=(host,hotel,rpc,choose,logout)=>{
+ oldStaff(host,hotel,rpc,choose,logout);
+ const root=e('div','','dm-live-ops-root'),nav=e('div','','dm-ops-tabs'),ctx={hotel:hotel.id,owner:false,perms:hotel.permissions||{}};
+ for(const [page,def] of Object.entries(defs))if(def.tabs.some(([reg])=>allowed(ctx,page==='reports'?'reports':regMod(reg))))nav.append(b(def.title,()=>mount(root,page,ctx.hotel,false,ctx.perms)));
+ if(allowed(ctx,'dashboard')){
+   const showStaffDashboard=async()=>{root.replaceChildren(e('h4','Dashboard'),e('p','Loading hotel overview…','text-muted'));const data=await window.dmCoreQuery('dm_staff_dashboard',{p_hotel:ctx.hotel});const grid=e('div','','dm-ops-metrics');for(const [label,k] of [['Rooms','rooms'],['Occupied','occupied'],['Vacant','vacant'],['Bookings','bookings'],['Checked in','checkedIn'],['Guests','guests']]){const cell=e('div','','dm-ops-metric');cell.append(e('span',label),e('strong',String(data[k])));grid.append(cell);}root.replaceChildren(e('h4','Dashboard'),grid);};
+   nav.prepend(b('Dashboard',showStaffDashboard));void showStaffDashboard().catch(reportError);
+ }
+ if(nav.children.length)host.append(nav,root);
+};
+// Retain operational cards and room/stay charts, replacing financial data with live aggregates.
+const oldDash=renderDashboard;let dashboardReq=0;
+renderDashboard=()=>{
+ oldDash();if(!DB_KEY||currentUser?.role!=='Owner')return;
+ const seq=++dashboardReq,period=dashboardPeriod(),root=get('dmDashboardContent');if(!root)return;
+ if(dashboardView==='insights'){root.replaceChildren(e('h5','Operational insights'),e('p','Loading hotel activity…','text-muted'));}
+ else {const groups=root.querySelectorAll('.dm-grid');groups[0]?.replaceChildren(e('p','Loading financial summary…','text-muted'));for(const card of root.querySelectorAll('.dm-kpi'))if(/Today.s Revenue|GST Invoiced Today|Pending Payments/.test(card.textContent))card.querySelector('strong').textContent='—';const chart=[...root.querySelectorAll('h6')].find(n=>n.textContent==='Revenue trend');if(chart)chart.textContent='Stay invoice revenue trend';}
+ window.dmCoreQuery('dm_ops_summary',{p_hotel:DB_KEY,p_from:period.from.startsWith('0000')?null:period.from,p_to:period.to}).then(data=>{
+  if(seq!==dashboardReq)return;
+  if(dashboardView==='insights'){root.replaceChildren(e('h5','Operational insights'),e('p','Pending kitchen orders: '+data.pendingOrders),e('p','Bills awaiting approval: '+data.pendingBills),e('p','Items at or below reorder level: '+data.lowStock),e('p','Outstanding customer balances: '+money(data.receivablesPaise)),e('p','Outstanding vendor balances: '+money(data.payablesPaise)));return;}
+  for(const card of root.querySelectorAll('.dm-kpi')){const label=card.querySelector('div span')?.textContent;const field={"Today's Revenue":'todayRevenuePaise','GST Invoiced Today':'todayTaxPaise','Pending Payments':'receivablesPaise'}[label];if(field)card.querySelector('strong').textContent=money(data[field]);}
+  const groups=root.querySelectorAll('.dm-grid');groups[0]?.replaceChildren(tiles(data,summaryMetrics));
+ }).catch(()=>{if(seq!==dashboardReq)return;const target=dashboardView==='insights'?root:root.querySelector('.dm-grid');target?.replaceChildren(e('p','Financial summary unavailable.','text-muted'),b('Retry',()=>renderDashboard()));});
+};
+})();

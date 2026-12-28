@@ -120,7 +120,7 @@
   }
   async function enter(hotel){
     clearOnboarding();
-    if(hotel.role!=='Owner'){sessionStorage.setItem('dm_cloud_hotel',hotel.id);showMember(hotel);document.documentElement.removeAttribute('data-dm-resuming');return;}
+    if(hotel.role!=='Owner'){active=true;sessionStorage.setItem('dm_cloud_hotel',hotel.id);showMember(hotel);document.documentElement.removeAttribute('data-dm-resuming');return;}
     if(preparedHotel!==hotel.id)await prepareOwner(hotel);
     preparedHotel=null;ready=true;active=true;dmEnterPortal(signedInUser);window.dmCoreView(initApp);
     history.replaceState(null,'',new URL('./',document.baseURI).pathname);
@@ -167,7 +167,8 @@
         if(e?.code&&/^[0-9A-Z]{5}$/.test(e.code)&&!e.code.startsWith('08'))fail(e);
         if(attempt===1){uncertainCommand=args;throw Error('Connection interrupted. Operation status is uncertain. Reload your workspace before any new action.');}
       }
-      if(ownerPortal){
+      if(ownerPortal && /^(menu|fnb|vendor|expense|stock|purchase|gst|bank)\./.test(action)){revision=result.revision;}
+      else if(ownerPortal){
         try{
           const data=await rpc('dm_get_workspace',{p_hotel:hotelId});
           revision=data.revision;DB={...loadDB(),...data.data,users:data.users};
@@ -383,10 +384,10 @@
     dmUserSaveBusy=true;get('dmSaveUser').disabled=true;get('u_error').textContent='';
     try{
       const edit=get('u_edit_username').value,role=get('u_role').value,jobRole=get('u_designation').value,name=get('u_name').value.trim(),username=get('u_username').value.trim().toLowerCase(),permissions=role==='Owner'?{}:collectPermissionsFromForm();
-      if(edit){const u=DB.users.find(x=>x.username===edit);if(!u?.userId)throw Error('Pending invitations must be revoked and reissued.');await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:role,p_designation:jobRole,p_permissions:permissions,p_active:u.accessStatus==='active'});showToast('Access updated.');}
+      if(edit){const u=DB.users.find(x=>x.username===edit);if(u?.invitationId){await rpc('dm_update_pending_invite',{p_hotel:DB_KEY,p_invite:u.invitationId,p_name:name,p_role:role,p_designation:jobRole,p_permissions:permissions});}else if(u?.userId){await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:role,p_designation:jobRole,p_permissions:permissions,p_active:u.accessStatus==='active'});}else throw Error('Member not found.');showToast('Access updated.');}
       else {if(!name||!emailValid(username)){const error=new Error('Enter a name and valid email.');error.userSafe=true;throw error;}const result=await dmSendInvitation({username,name,role,jobRole,permissions});showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}
       await refreshUsers();bootstrap.Modal.getInstance(get('userFormModal'))?.hide();
-    }catch(e){if(e.userSafe)get('u_error').textContent=e.message;else window.dmSupportError(e,'user access');}
+    }catch(e){if(e.userSafe)get('u_error').textContent=e.message;else if(e.code==='22023')get('u_error').textContent='Check the member details and permissions.';else window.dmSupportError(e,'user access');}
     finally{dmUserSaveBusy=false;get('dmSaveUser').disabled=false;}
   };
   dmToggleUser=async username=>{const u=DB.users.find(x=>x.username===username);if(!u||!dmMayManage())return;try{

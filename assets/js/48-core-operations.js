@@ -114,7 +114,7 @@
  openBillingFor=bookingId=>{
   const b=DB.bookings.find(x=>x.id===bookingId);if(!b||b.status!=='checked_out')return showToast('Select a completed stay.',true);
   currentBookingIdForBilling=bookingId;
-  const root=get('billingPanel');root.replaceChildren(txt('h5','Issue room invoice'),txt('p','The server computes the invoice from the reserved dates, recorded room rate, approved discount and configured UAT tax policy. F&B or other service charges are not supported in this release.','text-muted small'));
+  const root=get('billingPanel');root.replaceChildren(txt('h5','Issue room invoice'),txt('p','The server computes the invoice from the reserved dates, recorded room rate, approved discount and configured UAT tax policy. Served room-linked restaurant orders are included automatically.','text-muted small'));
   const g=DB.guests.find(x=>x.id===b.guestId);root.append(txt('p',g?.name||'Guest'),txt('p','Room '+(DB.rooms.find(x=>x.id===b.roomId)?.number||'—')+' · '+b.checkIn+' to '+b.checkOut));
   const discount=document.createElement('input');discount.type='number';discount.min='0';discount.step='0.01';discount.value='0';discount.className='form-control mb-3';discount.id='dmCoreDiscount';const label=txt('label','Discount (₹)');label.htmlFor=discount.id;root.append(label,discount,btn('Issue invoice',async e=>{const trigger=e.currentTarget;trigger.disabled=true;try{await command('invoice.issue',{bookingId,discountPaise:paise(discount.value)},r=>{root.replaceChildren(txt('h5','Invoice '+r.invoiceNumber+' issued'),txt('p','Total '+inr(r.totalPaise/100)+' · Outstanding '+inr(r.outstandingPaise/100)),btn('View invoice',()=>dmViewInvoice(r.id),'btn btn-primary'));});}catch(x){showToast(x.message,true);}finally{trigger.disabled=false;}},'btn btn-primary'));
  };
@@ -181,13 +181,15 @@
    if(!result.rows.length)region.append(txt('p','No records.'));
    if(result.total>50)region.append(txt('p','Showing first 50 records.','text-muted small'));
   }
-  const run=async(action,input,reg)=>{await window.dmCoreCommand(action,input,hotel.id);if(reg)await view(reg);};
+  const run=async(action,input,reg)=>{const result=await window.dmCoreCommand(action,input,hotel.id);if(reg)await view(reg);if(action==='booking.create')bookingSuccess('Booking Created Successfully','Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut,{kind:'booking'});else if(action==='booking.checkin')bookingSuccess('Guest Checked In Successfully','Booking #'+input.id,{kind:'checkin'});else showToast('Saved successfully.');};
   const fieldId={name:'id',label:'Record ID',type:'number',min:1};
   const action=(module,permission,label,fields,transform,act,reg)=>{if(permits(module,permission))host.append(btn(label,()=>form(label,fields,v=>run(act,transform(v),reg)),'btn btn-outline-primary btn-sm m-1'));};
   for(const [reg,mod] of [['rooms','rooms'],['guests','guests'],['bookings','bookings'],['invoices','billing'],['payments','paymentManagement']])if(permits(mod,'view'))host.append(btn('View '+reg,()=>view(reg).catch(e=>showToast(e.message,true)),'btn btn-outline-secondary btn-sm m-1'));
   action('rooms','create','Add room',[{name:'number',label:'Room number'},{name:'type',label:'Room type',value:'Standard'},{name:'rate',label:'Nightly rate ₹',type:'number',step:'0.01'},{name:'floor',label:'Floor',type:'number',value:1}],v=>({number:v.number,type:v.type,ratePaise:paise(v.rate),floor:int(v.floor,'floor')}),'room.create','rooms');
+  action('rooms','delete','Archive room',[fieldId],v=>({id:int(v.id,'ID')}),'room.archive','rooms');
   action('rooms','edit','Set room status',[fieldId,{name:'status',label:'Status',options:[['vacant','Vacant'],['cleaning','Cleaning'],['maintenance','Maintenance']]}],v=>({id:int(v.id,'ID'),status:v.status}),'room.status','rooms');
   action('guests','create','Register guest',[{name:'name',label:'Guest name'},{name:'mobile',label:'Mobile (test only)',required:false},{name:'city',label:'City',required:false},{name:'idLast4',label:'ID last 4 (test only)',required:false}],v=>v,'guest.create','guests');
+  action('guests','delete','Archive guest',[fieldId],v=>({id:int(v.id,'ID')}),'guest.archive','guests');
   action('bookings','create','New reservation',[{name:'roomId',label:'Room ID',type:'number',min:1},{name:'guestId',label:'Guest ID',type:'number',min:1},{name:'checkIn',label:'Check-in',type:'date'},{name:'checkOut',label:'Check-out',type:'date'},{name:'numGuests',label:'Number of guests',type:'number',min:1,value:1}],v=>({...v,roomId:int(v.roomId,'room ID'),guestId:int(v.guestId,'guest ID'),numGuests:int(v.numGuests,'guests')}),'booking.create','bookings');
   for(const [label,act] of [['Check in','booking.checkin'],['Check out','booking.checkout'],['Cancel reservation','booking.cancel']])action('bookings','edit',label,[fieldId],v=>({id:int(v.id,'booking ID')}),act,'bookings');
   action('billing','create','Issue room invoice',[{name:'bookingId',label:'Booking ID',type:'number',min:1},{name:'discount',label:'Discount ₹',type:'number',step:'0.01',value:0}],v=>({bookingId:int(v.bookingId,'booking ID'),discountPaise:paise(v.discount)}),'invoice.issue','invoices');
