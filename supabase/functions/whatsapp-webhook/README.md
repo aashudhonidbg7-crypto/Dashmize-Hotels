@@ -1,0 +1,3 @@
+# WhatsApp callback
+
+Deploy `whatsapp-webhook` with gateway JWT verification disabled; the handler checks the Meta verification token and validates signed POST bodies. Configure `WHATSAPP_VERIFY_TOKEN`, `META_APP_SECRET`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PHONE_NUMBER_ID` in Edge Function secrets. Apply the event inbox migration before deploying. Register the function URL as Meta callback and subscribe to messages. Do not commit secrets. This endpoint captures delivery status and STOP opt-outs; it does not send messages. The later sender must enforce opt-outs and hotel-level consent. Use a production account test before enabling automation.
