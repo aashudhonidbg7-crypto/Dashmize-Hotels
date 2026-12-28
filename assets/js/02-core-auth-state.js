@@ -184,14 +184,14 @@ function dmAuthMessage(id,text='',info=false) {
 }
 async function dmAuthBusy(id,errorId,work) {
   const btn=dmAuthEl(id); if(btn.disabled)return;
-  btn.disabled=true; dmAuthMessage(errorId);
+  const label=btn.textContent; btn.disabled=true; btn.setAttribute('aria-busy','true'); btn.textContent=btn.dataset.busyLabel||'Please wait…'; dmAuthMessage(errorId);
   try { await work(); }
   catch(error) { dmAuthMessage(errorId,error.message||'Unable to complete the request.'); }
-  finally { btn.disabled=false; }
+  finally { btn.disabled=false; btn.removeAttribute('aria-busy'); btn.textContent=label; }
 }
 
 // 2. Screen navigation, sign in and sign up
-const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',invite:'dmInviteAcceptPane'};
+const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',invite:'dmInviteAcceptPane',checkEmail:'dmCheckEmailPane',verifyLink:'dmVerifyLinkPane',verified:'dmVerifiedPane'};
 let dmLoginInProgress=false;
 function dmLoginIdentifierValid() {
   const value=dmAuthEl('loginUser').value.trim();
@@ -207,8 +207,9 @@ function dmSyncLoginFormState(showError=false) {
 }
 
 function dmShowAuthPane(name) {
+  document.documentElement.removeAttribute('data-dm-auth-loading');
   for(const [key,id] of Object.entries(dmAuthPanes)) dmAuthEl(id).hidden=key!==name;
-  for(const id of ['loginError','signupError','fp_error1','fp_error2','dmInviteError'])dmAuthMessage(id);
+  for(const id of ['loginError','signupError','fp_error1','fp_error2','dmInviteError','dmCheckEmailMessage','dmVerifyLinkError','dmVerifiedError'])dmAuthMessage(id);
   for(const id of ['loginPass','su_pass','su_pass2','fp_newpass','fp_confirmpass','dmInvitePassword','dmInviteConfirm']) {
     const input=dmAuthEl(id); input.value=''; input.type='password';
   }
@@ -239,7 +240,7 @@ function dmStartSocial(){dmAuthMessage('loginError','Backend unavailable.');}
 function dmBindAuth(){
   const handlers={dmLoginForm:doLogin,dmSignupForm:doSignup,dmRecoveryForm:forgotStep1,dmResetForm:forgotStep2};
   for(const [id,handler] of Object.entries(handlers))dmAuthEl(id).addEventListener('submit',e=>{e.preventDefault();handler();});
-  document.querySelectorAll('[data-auth-view]').forEach(button=>button.addEventListener('click',e=>{if(button.tagName==='A')return;e.preventDefault();button.dataset.authView==='forgot'?openForgotPassword():dmShowAuthPane(button.dataset.authView);}));
+  document.querySelectorAll('[data-auth-view]').forEach(button=>button.addEventListener('click',e=>{if(button.tagName==='A')return;e.preventDefault();if(window.dmAuthNavigate)void window.dmAuthNavigate(button.dataset.authView);else button.dataset.authView==='forgot'?openForgotPassword():dmShowAuthPane(button.dataset.authView);}));
   document.querySelectorAll('[data-provider]').forEach(button=>button.addEventListener('click',()=>dmStartSocial(button.dataset.provider)));
   document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{
     const input=dmAuthEl(button.dataset.password), visible=input.type==='password';

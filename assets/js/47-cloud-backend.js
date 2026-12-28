@@ -14,10 +14,11 @@
   const emailValid = x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
   let client, identity, hotels=[], ready=false, active=false, recovery=false, starting=false;
   let revision=0, pending=null, running=null, failure=null, lastSaved=null;
-  let signedInUser=null, onboarding=null, inviteSetup=false;
+  let signedInUser=null, onboarding=null, inviteSetup=false, verifiedAwaitingContinue=false, linkPending=false, linkToken=null, pendingEmail='';
+  const pendingKey='dm_pending_verification';
   const get = id=>document.getElementById(id);
   const redirect = () => new URL('login/',document.baseURI).href;
-  const fail = e => { throw new Error(e?.message || 'Unable to complete the request.'); };
+  const fail = e => { const error=new Error(e?.message || 'Unable to complete the request.');error.code=e?.code;error.status=e?.status;throw error; };
   const rpc = async (name,args={}) => {
     if(!client) throw Error('Backend is not configured.');
     const {data,error}=await client.rpc(name,args); if(error)fail(error); return data;
@@ -148,7 +149,7 @@
   window.dmCoreQuery=(name,args={})=>rpc(name,args);
   window.dmCoreFlush=flush;
   async function boot(){
-    if(starting||active||recovery||inviteSetup||!client)return;
+    if(starting||active||recovery||inviteSetup||linkPending||verifiedAwaitingContinue||!client)return;
     starting=true;
     try{
       const s=await auth(client.auth.getSession());if(!s.session)return;
@@ -165,30 +166,85 @@
       const selected=hotels.find(h=>h.id===preferred)||(hotels.length===1&&!identity.invitations.length?hotels[0]:null);
       if(selected)await enter(selected);else showOnboarding();
     }catch(e){hidePortal();dmShowAuthPane('login');dmAuthMessage('loginError',e.message);}
-    finally{starting=false;}
+    finally{starting=false;document.documentElement.removeAttribute('data-dm-auth-loading');}
+  }
+  function clearPending(){pendingEmail='';try{sessionStorage.removeItem(pendingKey);}catch(_){}}
+  function showCheckEmail(email,unconfirmed=false){
+    pendingEmail=email;
+    try{sessionStorage.setItem(pendingKey,email);}catch(_){}
+    get('loginUser').value=email;
+    dmShowAuthPane('checkEmail');
+    get('dmCheckEmailTitle').textContent=unconfirmed?'Verify your email':'Check your email';
+    get('dmCheckEmailDescription').textContent=unconfirmed
+      ?'Verify your email address before signing in. You can request a new verification link below.'
+      :'Registration submitted successfully. If this email can be registered, you will receive a verification link to activate your account.';
+    get('dmCheckEmailAddress').textContent=email;get('dmCheckEmailAddress').hidden=!email;get('dmVerificationEmailEntry').hidden=!!email;get('dmVerificationEmail').value=email;
+  }
+  function showLoginError(error,email){
+    const code=error.code||'';
+    if(code==='email_not_confirmed')return showCheckEmail(email,true);
+    if(code==='invalid_credentials'||/invalid login credentials|invalid login|invalid email or password/i.test(error.message)){
+      // Do not reveal whether an address has an account: that enables account enumeration.
+      dmAuthMessage('loginError','Incorrect email or password. Check your details or reset your password.');return;
+    }
+    if(code==='over_request_rate_limit'||error.status===429){dmAuthMessage('loginError','Too many attempts. Please wait a moment and try again.');return;}
+    dmAuthMessage('loginError','Unable to sign in right now. Please try again.');
   }
   dmLoginIdentifierValid=()=>emailValid(dmAuthValue('loginUser').trim());
   doLogin=async()=>{
     if(!client)return dmAuthMessage('loginError','Backend connection is not configured.');
     if(dmLoginInProgress||!dmLoginIdentifierValid())return;
-    dmLoginInProgress=true;get('dmLoginSubmit').disabled=true;
+    dmLoginInProgress=true;const submit=get('dmLoginSubmit');submit.disabled=true;submit.textContent='Signing in…';submit.setAttribute('aria-busy','true');
+    dmAuthMessage('loginError');
+    const email=dmAuthValue('loginUser').trim().toLowerCase();
     try{
-      const email=dmAuthValue('loginUser').trim().toLowerCase();
-      await auth(client.auth.signInWithPassword({email,password:dmAuthValue('loginPass')}));
+      const data=await auth(client.auth.signInWithPassword({email,password:dmAuthValue('loginPass')}));
+      if(!data.session)throw Error('Authentication did not return a session.');
+      clearPending();
       if(get('dmRememberEmail').checked)localStorage.setItem('dm_remembered_username',email);else localStorage.removeItem('dm_remembered_username');
-      get('loginPass').value='';await boot();
-    }catch(e){dmAuthMessage('loginError',e.message);}
-    finally{dmLoginInProgress=false;dmSyncLoginFormState(true);}
+      get('loginPass').value='';document.documentElement.setAttribute('data-dm-auth-loading','');await boot();
+    }catch(e){showLoginError(e,email);}
+    finally{dmLoginInProgress=false;submit.textContent='Log in';submit.removeAttribute('aria-busy');dmSyncLoginFormState(true);}
   };
   doSignup=async()=>dmAuthBusy('dmSignupSubmit','signupError',async()=>{
     if(!client)return dmAuthMessage('signupError','Backend connection is not configured.');
     const name=dmAuthValue('su_name').trim(),hotel=dmAuthValue('su_legalname').trim(),email=dmAuthValue('su_email').trim().toLowerCase(),password=dmAuthValue('su_pass');
     if(!name||!hotel||!emailValid(email))return dmAuthMessage('signupError','Enter your name, hotel and valid email.');
     if(!dmPasswordPolicy(password)||password!==dmAuthValue('su_pass2'))return dmAuthMessage('signupError',dmPasswordHint+' Passwords must match.');
-    try{const result=await auth(client.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,hotel_name:hotel}}}));
+    try{
+      const result=await auth(client.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,hotel_name:hotel}}}));
       if(result.session){await client.auth.signOut();throw Error('Email confirmation must be enabled in Supabase before deployment.');}
-      dmAuthEl('loginUser').value=email;dmShowAuthPane('login');dmAuthMessage('loginError','If registration is available for this email, check your inbox and verify your email before logging in.',true);
-    }catch(e){dmAuthMessage('signupError',e.message);}
+      showCheckEmail(email);
+    }catch(e){
+      if(e.code==='user_already_exists'||e.code==='email_exists')return showCheckEmail(email);
+      if(e.status===429||e.code==='over_email_send_rate_limit')return dmAuthMessage('signupError','Too many email requests. Please wait, then try again.');
+      dmAuthMessage('signupError',e.message);
+    }
+  });
+  window.dmAuthNavigate=async view=>{
+    // A verified recovery or invitation session must never escape into an ordinary login.
+    const special=recovery||inviteSetup||verifiedAwaitingContinue;
+    const consumed=linkPending||special||!!linkToken;
+    if(special&&client){try{await auth(client.auth.signOut());}catch(e){dmAuthMessage('dmVerifyLinkError','Unable to sign out. Please reload and try again.');return;}}
+    recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;
+    if(consumed)history.replaceState(null,'',location.pathname);
+    clearPending();
+    if(view==='checkEmail'){const email=dmAuthValue('loginUser').trim().toLowerCase();showCheckEmail(emailValid(email)?email:'',true);return;}
+    if(view==='forgot')openForgotPassword();else dmShowAuthPane(view);
+  };
+  get('dmCheckEmailContinue').addEventListener('click',()=>{const email=pendingEmail;clearPending();get('loginUser').value=email;dmShowAuthPane('login');dmAuthMessage('loginError','Sign in after verifying your email.',true);});
+  get('dmResendVerification').addEventListener('click',()=>dmAuthBusy('dmResendVerification','dmCheckEmailMessage',async()=>{
+    const email=String(pendingEmail||dmAuthValue('dmVerificationEmail')).trim().toLowerCase();
+    if(!client||!emailValid(email))return dmAuthMessage('dmCheckEmailMessage','Enter a valid email address.');
+    try{await auth(client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect()}}));}
+    catch(e){if(e.status===429||e.code==='over_email_send_rate_limit')return dmAuthMessage('dmCheckEmailMessage','Please wait before requesting another email.');}
+    showCheckEmail(email,true);dmAuthMessage('dmCheckEmailMessage','If verification is still required, a new link will arrive shortly. Check your inbox and spam folder.',true);
+  }));
+  get('dmVerifiedContinue').addEventListener('click',async()=>{
+    if(!verifiedAwaitingContinue)return;
+    verifiedAwaitingContinue=false;clearPending();
+    document.documentElement.setAttribute('data-dm-auth-loading','');
+    await boot();
   });
   forgotStep1=async()=>dmAuthBusy('dmRecoverySubmit','fp_error1',async()=>{
     if(!client)return dmAuthMessage('fp_error1','Backend connection is not configured.');
@@ -249,7 +305,7 @@
   let notices=[];dmNotices=()=>notices;dmNoticeSave=rows=>{notices=rows;dmNoticeRender(dmUnreadOnly);};
   const baseToast=showToast;showToast=(msg,isError=false)=>baseToast(!isError&&(pending||running)?msg+' — cloud save pending.':msg,isError);
   dmBindAuth();
-  const disabledMessage=()=>{dmAuthMessage('loginError','Backend is not configured. Set the Supabase URL and publishable key in config.js.');dmAuthMessage('signupError','Backend is not configured.');};
+  const disabledMessage=()=>{document.documentElement.removeAttribute('data-dm-auth-loading');dmAuthMessage('loginError','Backend is not configured. Set the Supabase URL and publishable key in config.js.');dmAuthMessage('signupError','Backend is not configured.');};
   if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){disabledMessage();return;}
   try{
     const url=new URL(cfg.supabaseUrl);
@@ -260,20 +316,48 @@
   }catch(e){disabledMessage();return;}
   function enterRecovery(){recovery=true;hidePortal();dmShowAuthPane('forgot');get('forgotStep1').hidden=true;get('forgotStep2').hidden=false;clearOnboardingRecovery();}
   function clearOnboardingRecovery(){if(onboarding){onboarding.remove();onboarding=null;}}
+  const qp=new URLSearchParams(location.search);
+  const type=qp.get('auth_type');
+  linkToken=qp.get('auth_token');
+  linkPending=!!linkToken&&['email','signup','invite','recovery'].includes(type);
+  // Guard initial session events until the user explicitly confirms the link.
+  // A mail security scanner opening the landing URL must not consume the token.
   client.auth.onAuthStateChange((event,session)=>{
     setTimeout(()=>{
+      if(linkPending||verifiedAwaitingContinue)return;
       if(event==='PASSWORD_RECOVERY'&&session)enterRecovery();
       else if(event==='SIGNED_OUT'){if(active||onboarding){hidePortal();location.assign(redirect());}}
       else if(session&&new URLSearchParams(location.search).get('recovery')==='1')enterRecovery();
       else if(session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION'))void boot();
     },0);
   });
-  // Token-hash templates avoid cross-device PKCE verifier failures. Tokens are
-  // one-use and are cleared from the address bar before other navigation.
-  const qp=new URLSearchParams(location.search);
-  const token=qp.get('auth_token'),type=qp.get('auth_type');
-  if(token&&type==='recovery')recovery=true;
-  if(token&&type==='invite')inviteSetup=true;
+  function showLink(){
+    const isRecovery=type==='recovery',isInvite=type==='invite';
+    get('dmVerifyLinkTitle').textContent=isRecovery?'Reset your password':isInvite?'Accept your invitation':'Verify your email';
+    get('dmVerifyLinkDescription').textContent=isRecovery?'Continue to securely choose a new password.':isInvite?'Confirm your invitation to join the hotel workspace.':'Confirm your email to activate your Dashmize Hotels account.';
+    get('dmVerifyLinkSubmit').textContent=isRecovery?'Continue to reset password':isInvite?'Continue with invitation':'Verify email';
+    dmShowAuthPane('verifyLink');
+  }
+  get('dmVerifyLinkSubmit').addEventListener('click',()=>dmAuthBusy('dmVerifyLinkSubmit','dmVerifyLinkError',async()=>{
+    if(!linkPending||!linkToken)return;
+    const token=linkToken;
+    try{
+      const result=await auth(client.auth.verifyOtp({token_hash:token,type}));
+      if(!result.session)throw Error('Verification did not return a session.');
+      // Set the next-step guard before releasing the link guard.
+      if(type==='recovery')recovery=true;
+      else if(type==='invite')inviteSetup=true;
+      else verifiedAwaitingContinue=true;
+      linkPending=false;linkToken=null;clearPending();history.replaceState(null,'',location.pathname);
+      if(type==='recovery'){enterRecovery();return;}
+      if(type==='invite'){dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Set your password, then accept your verified hotel invitation.';get('dmInviteAcceptForm').hidden=false;return;}
+      dmShowAuthPane('verified');
+    }catch(e){
+      recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;history.replaceState(null,'',location.pathname);
+      dmAuthMessage('dmVerifyLinkError','This email link is invalid or expired. Return to sign in and request a new link.');
+      get('dmVerifyLinkSubmit').hidden=true;
+    }
+  }));
   get('dmInviteAcceptForm').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!inviteSetup)return;
@@ -282,15 +366,13 @@
     try{await auth(client.auth.updateUser({password:p}));inviteSetup=false;await boot();}catch(e){dmAuthMessage('dmInviteError',e.message);}
   });
   window.addEventListener('DOMContentLoaded',async()=>{
-    if(token&&['email','invite','recovery'].includes(type)){
-      history.replaceState(null,'',location.pathname);
-      try{
-        await auth(client.auth.verifyOtp({token_hash:token,type}));
-        if(type==='recovery'){enterRecovery();return;}
-        if(type==='invite'){dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Set your password, then accept your verified hotel invitation.';get('dmInviteAcceptForm').hidden=false;return;}
-      }catch(e){recovery=false;inviteSetup=false;dmShowAuthPane('login');dmAuthMessage('loginError','This email link is invalid or expired. Request a new link.');return;}
-    }
+    if(linkPending){showLink();return;}
+    if(linkToken){linkToken=null;history.replaceState(null,'',location.pathname);dmShowAuthPane('login');dmAuthMessage('loginError','This email link is not valid. Request a new link.');return;}
+    // Same-tab refresh preserves the verification instructions, not the password.
+    try{pendingEmail=sessionStorage.getItem(pendingKey)||'';}catch(_){}
+    const session=await auth(client.auth.getSession()).catch(()=>({session:null}));
+    if(!session.session&&emailValid(pendingEmail)){showCheckEmail(pendingEmail);return;}
     if(document.documentElement.dataset.authPage==='signup'&&!qp.has('code'))dmShowAuthPane('signup');
-    void boot();
+    await boot();
   });
 })();

@@ -18,18 +18,18 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dashmize Hotels","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"https://hotel.dashmize.in/","description":"Hotel operations, reservations, guest management, billing, expenses and reconciliation software."}</script>
 <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons.css">
-<script src="config.js?v=20261228-beta2"></script>
+<script src="config.js?v=20261228-auth3"></script>
 <script src="assets/vendor/chart.umd.min.js"></script>
-<link rel="stylesheet" href="assets/css/01-base.css">
-<link rel="stylesheet" href="assets/css/02-reconciliation-core.css">
-<link rel="stylesheet" href="assets/css/03-shared-controls.css"><link rel="stylesheet" href="assets/css/04-room-register.css"><link rel="stylesheet" href="assets/css/05-dashboard.css">
-<link rel="stylesheet" href="assets/css/06-dashboard-layout.css">
+<link rel="stylesheet" href="assets/css/01-base.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/02-reconciliation-core.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/03-shared-controls.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/04-room-register.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/05-dashboard.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/06-dashboard-layout.css?v=20261228-auth3">
 
-<link rel="stylesheet" href="assets/css/07-header.css">
-<link rel="stylesheet" href="assets/css/08-header-refinements.css">
-<link rel="stylesheet" href="assets/css/09-ribbon.css"><link rel="stylesheet" href="assets/css/10-room-theme.css"><link rel="stylesheet" href="assets/css/11-guest-filters.css"><link rel="stylesheet" href="assets/css/12-booking-workspace.css">
-<link rel="stylesheet" href="assets/css/13-native-viewport.css" id="dm-native-viewport-style">
-<script src="assets/js/01-viewport.js"></script>
+<link rel="stylesheet" href="assets/css/07-header.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/08-header-refinements.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/09-ribbon.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/10-room-theme.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/11-guest-filters.css?v=20261228-auth3"><link rel="stylesheet" href="assets/css/12-booking-workspace.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/13-native-viewport.css?v=20261228-auth3" id="dm-native-viewport-style">
+<script src="assets/js/01-viewport.js?v=20261228-auth3"></script>
 
 <!-- DASHMIZE LOGIN DESIGN: Inter font licence
 Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
@@ -127,7 +127,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
-<link rel="stylesheet" href="assets/css/14-authentication.css" id="dashmize-auth-styles">
+<link rel="stylesheet" href="assets/css/14-authentication.css?v=20261228-auth3" id="dashmize-auth-styles">
 <style id="dashmize-critical-branding">
 #loginScreen .dm-auth-wordmark {
     display: inline-flex;
@@ -169,6 +169,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     clip-path: circle(2.93px at 63.45% 36.4%);
 }
 </style>
+
+<!-- Keep final layout styles in the head: no intermediate form layout on refresh. -->
+<link rel="stylesheet" href="assets/css/15-global-theme.css?v=20261228-auth3" id="dm-global-theme-v11">
+<link rel="stylesheet" href="assets/css/16-guest-register.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/17-font-family.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/18-booking-register.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/19-booking-file-review.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/20-booking-toolbar.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/21-confirmation.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/22-notifications-dialog.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/23-food-beverage.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/24-dashboard-overview.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/25-expenses-billing.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/26-erp-theme.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/27-reconciliation-workspace.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/28-enterprise-theme.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/29-guest-column-visibility.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/30-compact-controls.css?v=20261228-auth3" id="dashmize-v11-density">
+<link rel="stylesheet" href="assets/css/31-native-resolution.css?v=20261228-auth3" id="dashmize-native-resolution">
+<link rel="stylesheet" href="assets/css/32-login-showcase.css?v=20261228-auth3" id="dashmize-layered-showcase">
+<link rel="stylesheet" href="assets/css/33-release-theme.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/34-invoice-and-access-final.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/35-approved-workspace.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/36-final-review.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/37-v24-refinement.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/38-v25-refinement.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/39-v26-refinement.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css?v=20261228-auth3">
+<link rel="stylesheet" href="assets/css/41-auth-flow.css?v=20261228-auth3">
+<link rel="preload" as="image" href="assets/img/mac-front.webp">
+<link rel="preload" as="image" href="assets/img/showcase-rooms.webp">
+<script id="dm-auth-first-paint">
+(function(){
+  try {
+    var q=new URLSearchParams(location.search), cfg=window.DASHMIZE_CONFIG, ref=cfg&&cfg.supabaseUrl?new URL(cfg.supabaseUrl).hostname.split('.')[0]:'';
+    if(q.has('auth_token')||q.has('code')||q.has('recovery')|| (ref&&sessionStorage.getItem('sb-'+ref+'-auth-token')!==null)|| sessionStorage.getItem('dm_pending_verification')) {
+      document.documentElement.setAttribute('data-dm-auth-loading','');
+    }
+  } catch(e) {}
+  // If loading a dependency fails, do not leave a permanent blank/loader.
+  window.addEventListener('load',function(){setTimeout(function(){
+    if(document.documentElement.hasAttribute('data-dm-auth-loading')){
+      document.documentElement.removeAttribute('data-dm-auth-loading');
+    }
+  },12000)});
+})();
+</script>
 </head>
 <body>
 
@@ -195,7 +242,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <figure class="dm-auth-laptop" id="dmLaptopPreview" aria-label="Illustrative Dashmize hotel operations animation">
 <div class="dm-laptop-stage" aria-hidden="true">
   <img class="dm-laptop-body" src="assets/img/mac-front.webp" alt="" width="1536" height="1024" draggable="false">
-  <div class="dm-laptop-screen"><img alt="" draggable="false"><img alt="" draggable="false"></div>
+  <div class="dm-laptop-screen"><img src="assets/img/showcase-rooms.webp" alt="" draggable="false"><img alt="" draggable="false"></div>
   <div class="dm-laptop-metric">
     <span class="dm-metric-icon"><i class="bi bi-door-open"></i></span>
     <div><div class="dm-metric-caption">Available rooms</div><div class="dm-metric-number">18</div></div>
@@ -206,8 +253,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </section>
   <section class="dm-auth-right" aria-label="Account access">
     <div class="dm-auth-content">
+      <div class="dm-auth-mobile-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42"><span class="dm-auth-wordmark"><span class="dm-wordmark-crop"><img class="dm25-light-mark" src="assets/img/dashmize-wordmark-hd.webp" alt="Dashmize"><img class="dm25-gold-dot" src="assets/img/dashmize-wordmark-hd.webp" alt="" aria-hidden="true"></span></span></div>
       <section id="loginFormBox" class="dm-auth-pane">
-        <div class="dm-auth-mobile-brand"><img class="dm-auth-logo" src="assets/img/dashmize-logo.webp" alt="" width="44" height="42"><span class="dm-auth-wordmark"><span class="dm-wordmark-crop"><img class="dm25-light-mark" src="assets/img/dashmize-wordmark-hd.webp" alt="Dashmize"><img class="dm25-gold-dot" src="assets/img/dashmize-wordmark-hd.webp" alt="" aria-hidden="true"></span></span></div>
         <h2>Welcome back</h2>
         <p class="dm-auth-subtitle">Continue where you left off</p>
         <form id="dmLoginForm" class="dm-auth-form dm25-login-form" autocomplete="on">
@@ -215,7 +262,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <label for="loginUser"><span class="dm-required" aria-hidden="true">*</span> Email</label>
           <div class="dm25-login-field">
             <i class="bi bi-envelope" aria-hidden="true"></i>
-            <input id="loginUser" name="username" type="text" inputmode="email" autocomplete="username" placeholder="name@example.com" required maxlength="160" aria-describedby="dmLoginEmailError">
+            <input id="loginUser" name="username" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" required maxlength="160" aria-describedby="dmLoginEmailError">
           </div>
           <p id="dmLoginEmailError" class="dm25-field-error" aria-live="polite" hidden>Enter a valid email address.</p>
           <label for="loginPass"><span class="dm-required" aria-hidden="true">*</span> Password</label>
@@ -233,6 +280,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <button type="button" class="dm-auth-social" data-provider="microsoft" aria-label="Continue with Microsoft"><span class="dm-auth-ms" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Continue with Microsoft</span></button>
         </div>
         <p class="dm-auth-switch">Don't have an account? <button type="button" class="dm-auth-link" data-auth-view="signup">Create an Account</button></p>
+        <p class="dm-auth-verification-link"><button type="button" class="dm-auth-link" data-auth-view="checkEmail">Resend verification email</button></p>
       </section>
       <section id="signupFormBox" class="dm-auth-pane" hidden>
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
@@ -260,6 +308,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <button class="dm-auth-primary" type="submit" id="dmSignupSubmit">Create account</button>
         </form>
         <p class="dm-auth-switch">Already have an account? <button type="button" class="dm-auth-link" data-auth-view="login">Sign in</button></p>
+      </section>
+      <section id="dmAuthLoadingPane" class="dm-auth-loading-pane" role="status" aria-live="polite" hidden>
+        <div class="dm-auth-status-icon dm-auth-spinner" aria-hidden="true"></div>
+        <h2>Preparing your workspace</h2>
+        <p class="dm-auth-subtitle">Please wait a moment.</p>
+      </section>
+      <section id="dmCheckEmailPane" class="dm-auth-pane dm-auth-status-pane" hidden>
+        <div class="dm-auth-status-icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></div>
+        <h2 id="dmCheckEmailTitle">Check your email</h2>
+        <p class="dm-auth-subtitle" id="dmCheckEmailDescription">Your registration request has been submitted. Verify your email address to activate your account.</p>
+        <div class="dm-auth-email-address" id="dmCheckEmailAddress"></div>
+        <div class="dm-auth-form" id="dmVerificationEmailEntry" hidden><label for="dmVerificationEmail">Email address</label><input type="email" id="dmVerificationEmail" autocomplete="email" placeholder="name@example.com" maxlength="160"></div>
+        <p class="dm-auth-status-help">Open the verification link in your inbox or spam folder. Already registered? Sign in or reset your password.</p>
+        <div id="dmCheckEmailMessage" class="dm-auth-message" role="status" hidden></div>
+        <button type="button" class="dm-auth-primary" id="dmCheckEmailContinue">Continue to sign in</button>
+        <button type="button" class="dm-auth-secondary" id="dmResendVerification">Resend verification email</button>
+        <p class="dm-auth-switch"><button type="button" class="dm-auth-link" data-auth-view="signup">Use a different email</button></p>
+      </section>
+      <section id="dmVerifyLinkPane" class="dm-auth-pane dm-auth-status-pane" hidden>
+        <div class="dm-auth-status-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
+        <h2 id="dmVerifyLinkTitle">Verify your email</h2>
+        <p class="dm-auth-subtitle" id="dmVerifyLinkDescription">Confirm your email to activate your Dashmize Hotels account.</p>
+        <div id="dmVerifyLinkError" class="dm-auth-message" role="alert" hidden></div>
+        <button class="dm-auth-primary" id="dmVerifyLinkSubmit" type="button">Verify email</button>
+        <p class="dm-auth-switch"><button type="button" class="dm-auth-link" data-auth-view="login">Back to sign in</button></p>
+      </section>
+      <section id="dmVerifiedPane" class="dm-auth-pane dm-auth-status-pane" hidden>
+        <div class="dm-auth-status-icon dm-auth-success-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+        <h2>Account verified successfully</h2>
+        <p class="dm-auth-subtitle">Your account is now active. Continue to your hotel workspace.</p>
+        <div id="dmVerifiedError" class="dm-auth-message" role="alert" hidden></div>
+        <button class="dm-auth-primary" id="dmVerifiedContinue" type="button">Continue to workspace</button>
+        <p class="dm-auth-switch"><button type="button" class="dm-auth-link" data-auth-view="login">Back to sign in</button></p>
       </section>
       <section id="dmForgotPane" class="dm-auth-pane" hidden>
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
@@ -960,73 +1041,73 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/vendor/exceljs.min.js"></script>
-<script src="assets/js/02-core-auth-state.js?v=20261228-beta2"></script>
-<script src="assets/js/03-organisation-payments-whatsapp.js"></script>
-<script src="assets/js/04-expenses-core.js"></script>
-<script src="assets/js/05-permissions.js"></script>
-<script src="assets/js/06-dashboard.js"></script>
-<script src="assets/js/07-rooms-core.js"></script>
-<script src="assets/js/08-guests-core.js"></script>
-<script src="assets/js/09-bookings-core.js"></script>
-<script src="assets/js/10-billing-core.js"></script>
-<script src="assets/js/11-reports.js"></script>
-<script src="assets/js/12-gst-reconciliation-core.js"></script>
+<script src="assets/js/02-core-auth-state.js?v=20261228-auth3"></script>
+<script src="assets/js/03-organisation-payments-whatsapp.js?v=20261228-auth3"></script>
+<script src="assets/js/04-expenses-core.js?v=20261228-auth3"></script>
+<script src="assets/js/05-permissions.js?v=20261228-auth3"></script>
+<script src="assets/js/06-dashboard.js?v=20261228-auth3"></script>
+<script src="assets/js/07-rooms-core.js?v=20261228-auth3"></script>
+<script src="assets/js/08-guests-core.js?v=20261228-auth3"></script>
+<script src="assets/js/09-bookings-core.js?v=20261228-auth3"></script>
+<script src="assets/js/10-billing-core.js?v=20261228-auth3"></script>
+<script src="assets/js/11-reports.js?v=20261228-auth3"></script>
+<script src="assets/js/12-gst-reconciliation-core.js?v=20261228-auth3"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
-<script src="assets/js/13-shared-ui-utils.js?v=20261228-beta2"></script>
-<script src="assets/js/14-operations-workspaces.js"></script>
+<script src="assets/js/13-shared-ui-utils.js?v=20261228-auth3"></script>
+<script src="assets/js/14-operations-workspaces.js?v=20261228-auth3"></script>
 
-<script src="assets/js/15-organisation-switcher.js?v=20261228-beta2"></script>
+<script src="assets/js/15-organisation-switcher.js?v=20261228-auth3"></script>
 <dialog id="dmAddDialog" class="dm-add-dialog" aria-labelledby="dmAddTitle">
 <form onsubmit="dmSaveOrganisation(event)">
   <div class="dm-dialog-heading"><h5 id="dmAddTitle">Add Organisation</h5><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dm-dialog-body"><label for="dmNewOrgName">Organisation name <span style="color:#dc2626">*</span></label><input id="dmNewOrgName" class="form-control mt-2" required maxlength="120" placeholder="Enter hotel or organisation name"></div>
   <div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn btn-primary">Add Organisation</button></div>
 </form></dialog>
-<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Send password reset email</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js?v=20261228-beta2"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
-<script src="assets/js/17-housekeeping-automation.js?v=20261228-beta2"></script>
+<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Send password reset email</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js?v=20261228-auth3"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
+<script src="assets/js/17-housekeeping-automation.js?v=20261228-auth3"></script>
 
-<link rel="stylesheet" href="assets/css/15-global-theme.css" id="dm-global-theme-v11">
-<script src="assets/js/18-table-layout.js"></script>
-<link rel="stylesheet" href="assets/css/16-guest-register.css"><script src="assets/js/19-guests-register.js"></script>
+
+<script src="assets/js/18-table-layout.js?v=20261228-auth3"></script>
+<script src="assets/js/19-guests-register.js?v=20261228-auth3"></script>
 <!-- Guest module: typography, register layout and profile drawer -->
-<link rel="stylesheet" href="assets/css/17-font-family.css">
+
 <aside class="offcanvas offcanvas-end" tabindex="-1" id="guestProfileDrawer" aria-labelledby="guestProfileTitle">
  <div class="offcanvas-header border-bottom"><h5 id="guestProfileTitle" class="mb-0">Guest Details</h5><button class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
  <div class="offcanvas-body"><div id="guestProfileHeading"></div><div class="guest-profile-tabs" id="guestProfileTabs"><button onclick="guestProfileRender('profile')">Profile</button><button onclick="guestProfileRender('documents')">Documents</button><button onclick="guestProfileRender('history')">Stay History</button></div><div id="guestProfileContent"></div></div>
 </aside>
-<script src="assets/js/20-guest-profile.js"></script>
-<link rel="stylesheet" href="assets/css/18-booking-register.css"><script src="assets/js/21-booking-toolbar.js"></script><link rel="stylesheet" href="assets/css/19-booking-file-review.css"><link rel="stylesheet" href="assets/css/20-booking-toolbar.css">
+<script src="assets/js/20-guest-profile.js?v=20261228-auth3"></script>
+<script src="assets/js/21-booking-toolbar.js?v=20261228-auth3"></script>
 <!-- Shared UI: centered destructive confirmation -->
-<link rel="stylesheet" href="assets/css/21-confirmation.css">
+
 <dialog id="dmDeleteDialog" aria-labelledby="dmDeleteTitle"><form method="dialog"><div class="delete-icon"><i class="bi bi-trash"></i></div><h5 id="dmDeleteTitle">Delete record?</h5><p id="dmDeleteBody"></p><footer><button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button><button class="btn btn-danger" value="delete">Delete</button></footer></form></dialog>
-<script src="assets/js/22-confirm-dialog.js"></script>
+<script src="assets/js/22-confirm-dialog.js?v=20261228-auth3"></script>
 
 <!-- BOOKINGS — reusable success modal markup and isolated visual styles -->
-<link rel="stylesheet" href="assets/css/22-notifications-dialog.css">
+
 <dialog id="dmSuccessDialog" aria-labelledby="dmSuccessTitle" aria-describedby="dmSuccessSubtitle"><div class="dm-success-inner"><button class="dm-success-close" type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button><div class="dm-success-symbol" aria-hidden="true"><i id="dmSuccessIcon"></i></div><h2 id="dmSuccessTitle"></h2><p id="dmSuccessSubtitle"></p><div id="dmSuccessDetail"></div><div id="dmSuccessActions"></div><svg class="dm-success-wave" viewBox="0 0 540 28" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 0 Q270 55 540 0 V28 H0Z"/></svg></div></dialog>
 
 <!-- FOOD & BEVERAGE | module styles and controller -->
-<link rel="stylesheet" href="assets/css/23-food-beverage.css">
-<script src="assets/js/23-food-beverage.js?v=20261228-beta2"></script>
+
+<script src="assets/js/23-food-beverage.js?v=20261228-auth3"></script>
 <!-- Dashmize V3 — module styles and controllers -->
-<link rel="stylesheet" href="assets/css/24-dashboard-overview.css">
 
-<script src="assets/js/24-invoice-branding-and-helpers.js"></script>
-<script src="assets/js/25-document-and-expense-settings.js"></script>
-<link rel="stylesheet" href="assets/css/25-expenses-billing.css">
-<script src="assets/js/26-expense-workspace-and-invoice-pdf.js"></script>
-<link rel="stylesheet" href="assets/css/26-erp-theme.css">
-<script src="assets/js/27-expense-filters.js"></script>
+
+<script src="assets/js/24-invoice-branding-and-helpers.js?v=20261228-auth3"></script>
+<script src="assets/js/25-document-and-expense-settings.js?v=20261228-auth3"></script>
+
+<script src="assets/js/26-expense-workspace-and-invoice-pdf.js?v=20261228-auth3"></script>
+
+<script src="assets/js/27-expense-filters.js?v=20261228-auth3"></script>
 <dialog id="dmRecoSetup" class="dm-reco-dialog dm-reco-drawer"></dialog><dialog id="dmRecoMap" class="dm-reco-dialog dm-reco-map"></dialog><dialog id="dmRecoDetail" class="dm-reco-dialog dm-reco-map"></dialog><dialog id="dmRecoSettingsDialog" class="dm-reco-dialog dm-reco-map"></dialog>
-<link rel="stylesheet" href="assets/css/27-reconciliation-workspace.css">
-<script src="assets/js/28-reconciliation-matching.js"></script>
-<script src="assets/js/29-reconciliation-workspace.js"></script>
-<link rel="stylesheet" href="assets/css/28-enterprise-theme.css">
-<script src="assets/js/30-navigation-and-invoice-register.js"></script>
 
-<link rel="stylesheet" href="assets/css/29-guest-column-visibility.css">
-<script src="assets/js/31-billing-detail.js"></script>
+<script src="assets/js/28-reconciliation-matching.js?v=20261228-auth3"></script>
+<script src="assets/js/29-reconciliation-workspace.js?v=20261228-auth3"></script>
+
+<script src="assets/js/30-navigation-and-invoice-register.js?v=20261228-auth3"></script>
+
+
+<script src="assets/js/31-billing-detail.js?v=20261228-auth3"></script>
 <!-- Shared bulk record creator; all column definitions and validation are in the Bulk creation script below. -->
 <div class="modal fade dm-bulk-modal" id="dmBulkMasterModal" tabindex="-1" aria-labelledby="dmBulkTitle">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -1042,40 +1123,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
 </div>
 
-<link rel="stylesheet" href="assets/css/30-compact-controls.css" id="dashmize-v11-density">
-<script src="assets/js/32-bulk-room-guest-master.js"></script>
-<link rel="stylesheet" href="assets/css/31-native-resolution.css" id="dashmize-native-resolution">
-<link rel="stylesheet" href="assets/css/32-login-showcase.css" id="dashmize-layered-showcase">
-<script src="assets/js/33-login-showcase.js"></script>
+
+<script src="assets/js/32-bulk-room-guest-master.js?v=20261228-auth3"></script>
+
+
+<script src="assets/js/33-login-showcase.js?v=20261228-auth3"></script>
 
 <div id="dmBulkVendorModal" class="modal fade dm-bulk-modal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5>Add Bulk Vendors</h5><button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="d-flex justify-content-between align-items-center mb-3"><span class="text-muted small">Required fields are marked <span class="required-star">*</span>.</span><button class="btn btn-sm btn-outline-primary" onclick="dmBulkVendorRow()">+ Add row</button></div><div class="table-responsive"><table class="dm-vendor-bulk-table"><thead><tr><th>#</th><th>Vendor information <span class="required-star">*</span></th><th>Contact <span class="required-star">*</span></th><th>Type / tax IDs</th><th>Address / notes</th><th>Bank details</th><th></th></tr></thead><tbody id="dmBulkVendorRows"></tbody></table></div><p class="text-danger small mt-2" id="dmBulkVendorError" role="alert"></p></div><div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" onclick="dmBulkVendorSave()">Save vendors</button></div></div></div></div>
 <dialog id="dmAccessConfirmDialog" aria-labelledby="dmAccessConfirmTitle" aria-describedby="dmAccessConfirmBody">
 <form method="dialog"><div class="dm-access-confirm-icon"><i class="bi bi-person-x" aria-hidden="true"></i></div><h5 id="dmAccessConfirmTitle">Deactivate user?</h5><div id="dmAccessConfirmName" class="dm-access-confirm-name"></div><p id="dmAccessConfirmBody"></p><footer><button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button><button class="btn btn-danger" id="dmAccessConfirmAction" value="confirm">Deactivate user</button></footer></form></dialog>
-<link rel="stylesheet" href="assets/css/33-release-theme.css">
-<script src="assets/js/34-guest-documents.js?v=20261228-beta2"></script>
 
-<script src="assets/js/35-bulk-invoice-and-vendors.js"></script>
+<script src="assets/js/34-guest-documents.js?v=20261228-auth3"></script>
 
-<script src="assets/js/36-user-access.js?v=20261228-beta2"></script>
-<link rel="stylesheet" href="assets/css/34-invoice-and-access-final.css">
-<link rel="stylesheet" href="assets/css/35-approved-workspace.css">
-<script src="assets/js/37-review-foundation.js?v=20261228-beta2"></script>
-<script src="assets/js/38-resource-management.js"></script>
-<script src="assets/js/39-stock-procurement.js"></script>
-<script src="assets/js/40-finance-night-audit.js"></script>
-<script src="assets/js/41-workflow-integration.js"></script>
-<link rel="stylesheet" href="assets/css/36-final-review.css">
-<script src="assets/js/42-final-review.js"></script>
-<link rel="stylesheet" href="assets/css/37-v24-refinement.css">
-<script src="assets/js/43-reconciliation-police-review.js"></script>
-<link rel="stylesheet" href="assets/css/38-v25-refinement.css">
-<script src="assets/js/44-invoice-preview.js"></script>
-<link rel="stylesheet" href="assets/css/39-v26-refinement.css">
-<script src="assets/js/45-invoice-delivery.js"></script>
-<link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css">
-<script src="assets/js/46-responsive-navigation.js"></script>
+<script src="assets/js/35-bulk-invoice-and-vendors.js?v=20261228-auth3"></script>
+
+<script src="assets/js/36-user-access.js?v=20261228-auth3"></script>
+
+
+<script src="assets/js/37-review-foundation.js?v=20261228-auth3"></script>
+<script src="assets/js/38-resource-management.js?v=20261228-auth3"></script>
+<script src="assets/js/39-stock-procurement.js?v=20261228-auth3"></script>
+<script src="assets/js/40-finance-night-audit.js?v=20261228-auth3"></script>
+<script src="assets/js/41-workflow-integration.js?v=20261228-auth3"></script>
+
+<script src="assets/js/42-final-review.js?v=20261228-auth3"></script>
+
+<script src="assets/js/43-reconciliation-police-review.js?v=20261228-auth3"></script>
+
+<script src="assets/js/44-invoice-preview.js?v=20261228-auth3"></script>
+
+<script src="assets/js/45-invoice-delivery.js?v=20261228-auth3"></script>
+
+<script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js?v=20261228-beta2"></script>
-<script src="assets/js/48-core-operations.js?v=20261228-beta2"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261228-auth3"></script>
+<script src="assets/js/48-core-operations.js?v=20261228-auth3"></script>
 </body>
 </html>
