@@ -53,8 +53,8 @@
     console.error('Dashmize operation failed',{context,reference,code:error?.code||'unknown',status:error?.status||null});
     let d=get('dmSupportDialog');
     if(!d){d=el('dialog','','dm-support-dialog');d.id='dmSupportDialog';document.body.append(d);}
-    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',context.startsWith('booking')?'Reservation unsuccessful':'Something went wrong'),el('p',detail||'Kindly contact our support team.'),el('p','Reference: '+reference,'dm-support-reference'));
-    d.append(button('Copy reference',async()=>{await navigator.clipboard.writeText(reference);},'btn btn-outline-primary me-2'),button('Close',()=>d.close(),'btn btn-primary'));
+    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',context.startsWith('booking')?'Reservation unsuccessful':'Something went wrong'),el('p',detail||'Kindly contact our support team.'));
+    d.append(button('Close',()=>d.close(),'btn btn-primary'));
     if(!d.open)d.showModal();
   };
   function status(message,error=false){if(error)window.dmSupportError(new Error(message));}
@@ -108,20 +108,34 @@
   }
   window.addEventListener('beforeunload',e=>{if(pending||running||failure){e.preventDefault();e.returnValue='';}});
   const refresh=async()=>{identity=await rpc('dm_bootstrap');hotels=identity.hotels;return identity;};
-  const choose=async id=>{await flush();sessionStorage.setItem('dm_cloud_hotel',id);location.reload();};
+  // A remembered hotel is a preference only; every entry is resolved against the
+  // authenticated user's current active memberships returned by dm_bootstrap.
+  function hotelPreferenceKey(){return identity?.profile?.id?'dm_last_hotel:'+identity.profile.id:'';}
+  function rememberHotel(id){
+    const key=hotelPreferenceKey();if(!key)return;
+    try{sessionStorage.setItem('dm_cloud_hotel',id);sessionStorage.setItem(key,id);}catch(_){}
+    try{localStorage.setItem(key,id);}catch(_){}
+  }
+  function preferredHotel(){
+    const key=hotelPreferenceKey();let tab='',last='',legacy='';
+    try{tab=key?sessionStorage.getItem(key):'';legacy=sessionStorage.getItem('dm_cloud_hotel');}catch(_){}
+    try{last=key?localStorage.getItem(key):'';}catch(_){}
+    return hotels.find(h=>h.id===tab)||hotels.find(h=>h.id===last)||hotels.find(h=>h.id===legacy)||hotels[0]||null;
+  }
+  const choose=async id=>{await flush();rememberHotel(id);location.reload();};
   function clearOnboarding(){document.documentElement.removeAttribute('data-dm-staff');if(onboarding){onboarding.remove();onboarding=null;}for(const id of Object.values(dmAuthPanes))get(id).hidden=true;}
   async function prepareOwner(hotel){
     const data=await rpc('dm_get_workspace',{p_hotel:hotel.id});
     DB_KEY=hotel.id;revision=data.revision;DB={...loadDB(),...data.data,users:data.users};
     signedInUser=DB.users.find(u=>u.userId===identity.profile.id&&dmUserIsActive(u));
     if(!signedInUser||signedInUser.role!=='Owner')throw Error('Owner access is no longer active.');
-    sessionStorage.setItem('dm_cloud_hotel',hotel.id);
+    rememberHotel(hotel.id);
     DB=migrateDB(DB);roomSnapshot=clone(DB.rooms);lastSaved=payload(DB);canonicalCore=clone(Object.fromEntries(coreKeys.map(k=>[k,DB[k]])));
     preparedHotel=hotel.id;
   }
   async function enter(hotel){
     clearOnboarding();
-    if(hotel.role!=='Owner'){active=true;sessionStorage.setItem('dm_cloud_hotel',hotel.id);showMember(hotel);document.documentElement.removeAttribute('data-dm-resuming');return;}
+    if(hotel.role!=='Owner'){active=true;rememberHotel(hotel.id);showMember(hotel);document.documentElement.removeAttribute('data-dm-resuming');return;}
     if(preparedHotel!==hotel.id)await prepareOwner(hotel);
     preparedHotel=null;ready=true;active=true;dmEnterPortal(signedInUser);window.dmCoreView(initApp);
     history.replaceState(null,'',new URL('./',document.baseURI).pathname);
@@ -140,19 +154,22 @@
       window.dmOpenStaffWorkspace(hotel,identity.profile,rpc,hotels,choose,doLogout);return;
     }
     const p=panel(hotel.name,'Select a module to manage your hotel.');document.documentElement.setAttribute('data-dm-staff','');history.replaceState(null,'',new URL('./',document.baseURI).pathname);
-    if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>showOnboarding(),doLogout);p.append(button('Edit profile',()=>dmProfileOpen(),'btn btn-outline-secondary mt-2'));return;}
+    if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>staffChooseHotel(),doLogout);p.append(button('Edit profile',()=>dmProfileOpen(),'btn btn-outline-secondary mt-2'));return;}
     const perms=hotel.permissions||{};
     const regs=[['rooms','rooms'],['guests','guests'],['bookings','bookings'],['invoices','billing'],['payments','paymentManagement'],['fnb_orders','fnb'],['stock_items','expenses']];
     const output=el('pre');Object.assign(output.style,{maxHeight:'300px',overflow:'auto',whiteSpace:'pre-wrap',fontSize:'12px'});
     for(const [reg,mod] of regs)if((perms[mod]||[]).includes('view'))p.append(button(reg.replaceAll('_',' '),async()=>{const res=await rpc('dm_read_register',{p_hotel:hotel.id,p_register:reg,p_limit:50});output.textContent=JSON.stringify(res.rows,null,2);},'btn btn-outline-primary m-1'));
-    p.append(output,button('Choose hotel',showOnboarding,'btn btn-outline-secondary me-2'),button('Sign out',doLogout,'btn btn-outline-danger'));
+    p.append(output,button('Switch organisation',staffChooseHotel,'btn btn-outline-secondary me-2'),button('Sign out',doLogout,'btn btn-outline-danger'));
   }
-  function showOnboarding(){
-    const p=panel('Your hotel workspace','Choose an existing hotel, accept an invitation, or create your own hotel.');
-    for(const h of hotels)p.append(button(h.name+' · '+h.role,()=>enter(h),'btn btn-outline-primary d-block w-100 mb-2'));
-    for(const inv of identity.invitations||[])p.append(button('Accept invitation · '+inv.hotel,()=>openInviteSetup(inv,!hotels.length),'btn btn-outline-primary d-block w-100 mb-2'));
-    const name=el('input');name.className='form-control my-2';name.placeholder='Hotel legal name';name.maxLength=160;name.value=signedInUser?.user_metadata?.hotel_name||'';
-    p.append(name,button('Create new hotel',async()=>{if(!name.value.trim())throw Error('Enter the hotel legal name.');const id=await rpc('dm_create_hotel',{p_name:name.value.trim(),p_full_name:identity.profile.name});await refresh();await enter(hotels.find(h=>h.id===id));},'btn btn-primary d-block w-100 mb-2'),button('Sign out',doLogout,'btn btn-outline-secondary'));
+  function staffChooseHotel(){
+    const d=el('dialog','','dm-add-dialog');d.append(el('h5','Organisations'));
+    for(const h of hotels)d.append(button(h.name+' · '+h.role,()=>choose(h.id),'btn btn-outline-primary d-block w-100 mb-2'));
+    d.append(button('Close',()=>d.close(),'btn btn-outline-secondary'));d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+  }
+  function showNoWorkspace(){
+    const pendingInvitation=!!identity?.invitations?.length;
+    const p=panel('No active hotel access',pendingInvitation?'Open your invitation email to accept the invitation.':'Kindly contact our support team.');
+    p.append(button('Sign out',doLogout,'btn btn-outline-secondary'));
   }
   // Core commands are server transactions. Do not report success before an acknowledged RPC.
   window.dmCoreCommand=async(action,input,hotelId=DB_KEY)=>{
@@ -204,15 +221,14 @@
     if(!hotels.length&&!identity.invitations.length&&firstHotelName.length>=1&&firstHotelName.length<=160){
       await rpc('dm_provision_first_hotel',{p_name:firstHotelName});await refresh();
     }
-    const preferred=sessionStorage.getItem('dm_cloud_hotel');
-    return {selected:identity.invitations.length?null:(hotels.find(h=>h.id===preferred)||(hotels.length===1?hotels[0]:null))};
+    return {selected:preferredHotel()};
   }
   async function boot(){
     if(starting||active||recovery||inviteSetup||linkPending||verifiedAwaitingContinue||otpVerifying||!client)return;
     starting=true;
     try{
       const resolved=await resolveIdentity();if(!resolved)return;
-      if(resolved.selected)await enter(resolved.selected);else showOnboarding();
+      if(resolved.selected)await enter(resolved.selected);else showNoWorkspace();
     }catch(e){hidePortal();dmShowAuthPane('login');window.dmSupportError(e,'login');}
     finally{starting=false;document.documentElement.removeAttribute('data-dm-auth-loading');document.documentElement.removeAttribute('data-dm-resuming');}
   }
@@ -348,7 +364,6 @@
       const h=hotels.find(x=>x.id===preparedHotel);
       if(h){await enter(h);return;}
     }
-    if(identity){showOnboarding();return;}
     await boot();
   });
   forgotStep1=async()=>dmAuthBusy('dmRecoverySubmit','fp_error1',async()=>{
@@ -517,7 +532,7 @@
         await rpc('dm_update_profile_field',{p_field:'name',p_value:name});
         await rpc('dm_accept_invite',{p_invite:acceptingInvite.id});
         const hotelId=acceptingInvite.hotelId;inviteSetup=false;acceptingInvite=null;setStage('');sessionStorage.removeItem('dm_invitation_setup');await refresh();
-        const h=hotels.find(x=>x.id===hotelId);if(h)await enter(h);else showOnboarding();
+        const h=hotels.find(x=>x.id===hotelId);if(h)await enter(h);else showNoWorkspace();
       }catch(e){window.dmSupportError(e,'Accept invitation');}
     });
   });
