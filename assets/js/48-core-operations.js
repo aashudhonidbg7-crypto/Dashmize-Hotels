@@ -94,7 +94,7 @@
      const announce=()=>{if(isEdit){showToast('Reservation updated successfully.');return;}
        const nights=Math.round((Date.parse(input.checkOut)-Date.parse(input.checkIn))/86400000);
        const amount=nights*(saved?.rate??room.rate)+(saved?.extraPersonCharge??input.extraPaise/100)+(saved?.earlyMorningCharge??input.earlyPaise/100);
-       const baseDetail='Room '+room.number+' · Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut+'\nStay amount (before tax): '+inr(amount);
+       const baseDetail='Room '+room.number+' · Booking '+dmBookingReference(saved||result)+'\n'+input.checkIn+' – '+input.checkOut+'\nStay amount (before tax): '+inr(amount);
        bookingSuccess('Booking Created Successfully',baseDetail,{kind:'booking',subtitle:'Your reservation is confirmed.',actions:[{label:'View Booking',run:()=>bookingSuccessView(Number(result.id))}]});
        // Never substitute a hard-coded GST rate. Display an estimate only from the configured hotel policy.
        window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY}).then(policy=>{
@@ -113,8 +113,8 @@
   }catch(e){bookingMessage(e.message);return false;}
  }
  saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
- checkIn=id=>command('booking.checkin',{id},()=>{const b=DB.bookings.find(x=>x.id===id),r=DB.rooms.find(x=>x.id===b?.roomId);bookingSuccess('Guest Checked In Successfully','Room '+(r?.number||'—')+' · Booking #'+id,{kind:'checkin',actions:[{label:'View Bookings',run:()=>showPage('bookings')}]});});
- checkOut=id=>command('booking.checkout',{id},()=>bookingSuccess('Guest Checked Out Successfully','Booking #'+id,{kind:'checkin',subtitle:'The guest has checked out.',actions:[{label:'View Billing',run:()=>showPage('billing')}]}));
+ checkIn=id=>command('booking.checkin',{id},()=>{const b=DB.bookings.find(x=>x.id===id),r=DB.rooms.find(x=>x.id===b?.roomId);bookingSuccess('Guest Checked In Successfully','Room '+(r?.number||'—')+' · Booking '+dmBookingReference(b||{id}),{kind:'checkin',actions:[{label:'View Bookings',run:()=>showPage('bookings')}]});});
+ checkOut=id=>command('booking.checkout',{id},result=>bookingSuccess('Guest Checked Out Successfully','Booking '+dmBookingReference(result),{kind:'checkin',subtitle:'The guest has checked out.',actions:[{label:'View Billing',run:()=>showPage('billing')}]}));
  cancelBooking=async id=>{if(await dashmizeDeleteConfirm('Cancel reservation?','This preserves reservation history. Payments require a refund review.'))await command('booking.cancel',{id});};
  deleteBooking=()=>showToast('Posted reservation history cannot be deleted. Cancel an eligible reservation instead.',true);
  bookingBulkAction=()=>showToast('Bulk booking updates are disabled until the transactional bulk API is implemented.',true);
@@ -157,8 +157,43 @@
    });
   }catch(e){showToast(e.message,true);}
  }
+ // Customer-facing booking IDs have independent, server-allocated sequences.
+ let numberingLoading=false;
+ async function bookingNumbering(){
+  if(numberingLoading||currentUser?.role!=='Owner')return;
+  const hotel=DB_KEY;numberingLoading=true;
+  try {
+   const cfg=await window.dmCoreQuery('dm_get_booking_numbering',{p_hotel:hotel});
+   if(DB_KEY!==hotel)return;
+   const d=document.createElement('dialog');d.className='dm-add-dialog';d.style.width='min(95vw,540px)';
+   const f=document.createElement('form');f.append(txt('h5','Booking ID settings'));
+   const field=(name,label,type,value)=>{const l=txt('label',label,'d-block mb-3'),i=document.createElement('input');i.type=type;i.name=name;i.value=value;i.required=true;i.className='form-control mt-1';l.append(i);f.append(l);return i;};
+   const prefix=field('prefix','Prefix','text',cfg.prefix);prefix.maxLength=25;prefix.placeholder='HBG-';prefix.autocomplete='off';
+   const digits=field('digits','Minimum number of digits','number',cfg.digits);digits.min=3;digits.max=10;digits.step=1;
+   const next=field('nextNumber','Next booking number','number',cfg.nextNumber);next.min=cfg.nextNumber;next.max=999999999999;next.step=1;
+   const preview=txt('p','','fw-semibold');const error=txt('p','','text-danger small mb-2');
+   const note=txt('p','Existing booking IDs will not change.','text-muted small');
+   function values(){const p=prefix.value.trim().toUpperCase(),n=Number(next.value),width=Number(digits.value);if(!/^[A-Z0-9][A-Z0-9/_-]{0,23}[-/_]$/.test(p)||!Number.isInteger(width)||width<3||width>10||!Number.isSafeInteger(n)||n<cfg.nextNumber||n>999999999999)return null;return {p,n,width};}
+   function update(){const v=values();preview.textContent='Next Booking ID: '+(v?v.p+String(v.n).padStart(v.width,'0'):'—');}
+   [prefix,digits,next].forEach(i=>i.addEventListener('input',update));update();
+   const save=txt('button','Save','btn btn-primary me-2');save.type='submit';
+   const cancel=btn('Cancel',()=>d.close(),'btn btn-outline-secondary');
+   f.append(preview,note,error,save,cancel);d.append(f);document.body.append(d);
+   d.addEventListener('close',()=>d.remove(),{once:true});d.addEventListener('cancel',ev=>{if(save.disabled)ev.preventDefault();});
+   f.onsubmit=async ev=>{ev.preventDefault();error.textContent='';const v=values();if(!v){error.textContent='Use a prefix ending in -, / or _, 3–10 digits and a next number at or above the current sequence.';return;}
+    if(DB_KEY!==hotel){d.close();return;}
+    save.disabled=cancel.disabled=true;save.textContent='Saving…';
+    try {await window.dmCoreQuery('dm_set_booking_numbering',{p_hotel:hotel,p_prefix:v.p,p_digits:v.width,p_next_number:v.n});d.close();showToast('Booking ID settings saved successfully.');}
+    catch(e){if(e.message?.startsWith('DM_VALIDATION:'))error.textContent=e.message.replace(/^DM_VALIDATION:/,'');else window.dmSupportError(e,'booking numbering');}
+    finally{save.disabled=cancel.disabled=false;save.textContent='Save';}
+   };
+   d.showModal();
+  }catch(e){window.dmSupportError(e,'booking numbering');}finally{numberingLoading=false;}
+ }
  const baseBusiness=dmBusinessHub;
- dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('Room tax policy (UAT)',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|room tax policy/i.test(card.textContent)){card.disabled=true;card.title='Not connected to V2 backend';}}};
+ dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('Room tax policy (UAT)',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|room tax policy/i.test(card.textContent)){card.disabled=true;card.title='Not connected to V2 backend';}
+  if(currentUser?.role==='Owner'){const card=btn('',bookingNumbering,'dmv-settings-card');card.innerHTML='<i class="bi bi-hash"></i><span><b>Booking ID settings</b><small>Set prefix and automatic numbering</small></span><i class="bi bi-chevron-right"></i>';grid.append(card);}
+ }};
  // Block unsupported legacy navigation/actions rather than presenting fake saved results.
  const allowed=new Set(['dashboard','rooms','guests','bookings','billing','reports','business']);
  async function serverReport(){
@@ -187,11 +222,11 @@
   const region=document.createElement('div');region.style.maxHeight='45vh';region.style.overflow='auto';
   async function view(reg){
    const result=await rpc('dm_read_register',{p_hotel:hotel.id,p_register:reg,p_limit:50});region.replaceChildren();
-   for(const row of result.rows){const div=txt('div','','border rounded p-2 mb-2');const items=reg==='rooms'?[row.id,row.number,row.type,row.status]:reg==='guests'?[row.id,row.name,row.city]:reg==='bookings'?[row.id,row.checkIn,row.checkOut,row.status]:reg==='invoices'?[row.id,row.invoiceNumber,inr(row.total),inr(row.outstanding)]:[row.id,inr(row.amount),row.mode,row.date];div.textContent=items.join(' · ');region.append(div);}
+   for(const row of result.rows){const div=txt('div','','border rounded p-2 mb-2');const items=reg==='rooms'?[row.id,row.number,row.type,row.status]:reg==='guests'?[row.id,row.name,row.city]:reg==='bookings'?[dmBookingReference(row),'Record #'+row.id,row.checkIn,row.checkOut,row.status]:reg==='invoices'?[row.id,row.invoiceNumber,inr(row.total),inr(row.outstanding)]:[row.id,inr(row.amount),row.mode,row.date];div.textContent=items.join(' · ');region.append(div);}
    if(!result.rows.length)region.append(txt('p','No records.'));
    if(result.total>50)region.append(txt('p','Showing first 50 records.','text-muted small'));
   }
-  const run=async(action,input,reg)=>{const result=await window.dmCoreCommand(action,input,hotel.id);if(reg)await view(reg);if(action==='booking.create')bookingSuccess('Booking Created Successfully','Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut,{kind:'booking'});else if(action==='booking.checkin')bookingSuccess('Guest Checked In Successfully','Booking #'+input.id,{kind:'checkin'});else showToast('Saved successfully.');};
+  const run=async(action,input,reg)=>{const result=await window.dmCoreCommand(action,input,hotel.id);if(reg)await view(reg);if(action==='booking.create')bookingSuccess('Booking Created Successfully','Booking '+dmBookingReference(result)+'\n'+input.checkIn+' – '+input.checkOut,{kind:'booking'});else if(action==='booking.checkin')bookingSuccess('Guest Checked In Successfully','Booking '+dmBookingReference(result),{kind:'checkin'});else showToast('Saved successfully.');};
   const fieldId={name:'id',label:'Record ID',type:'number',min:1};
   const action=(module,permission,label,fields,transform,act,reg)=>{if(permits(module,permission))host.append(btn(label,()=>form(label,fields,v=>run(act,transform(v),reg)),'btn btn-outline-primary btn-sm m-1'));};
   for(const [reg,mod] of [['rooms','rooms'],['guests','guests'],['bookings','bookings'],['invoices','billing'],['payments','paymentManagement']])if(permits(mod,'view'))host.append(btn('View '+reg,()=>view(reg).catch(e=>showToast(e.message,true)),'btn btn-outline-secondary btn-sm m-1'));

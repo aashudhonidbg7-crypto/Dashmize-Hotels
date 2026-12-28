@@ -35,7 +35,7 @@ function openEditBookingModal(id) {
   const b = DB.bookings.find(x => x.id === id);
   const room = DB.rooms.find(r => r.id === b.roomId);
   editingBookingId = id;
-  document.getElementById('bookingModalTitle').textContent = 'Edit Booking';
+  document.getElementById('bookingModalTitle').textContent = 'Edit Booking · '+dmBookingReference(b);
   document.getElementById('b_edit_id').value = id;
   document.getElementById('b_guest').innerHTML = DB.guests.map(g => `<option value="${g.id}" ${g.id===b.guestId?'selected':''}>${g.name} — ${g.mobile}</option>`).join('');
   document.getElementById('b_source').value = b.source;
@@ -166,7 +166,8 @@ function clearBookingFilter() { byId('bookingClear').hidden=true; bookingPage=0;
 function getFilteredBookingsForDisplay() { return DB.bookings.filter(b => (!bookingDateFilter.start || b.checkIn >= bookingDateFilter.start) && (!bookingDateFilter.end || b.checkIn <= bookingDateFilter.end)); }
 // BOOKINGS — register selection, columns and financial display
 var bookingRegisterStatus=new Set(), bookingMarked=new Set(), bookingVisible=[], bookingSelectionOrg='';
-var bookingColumns=[['guest','Guest'],['room','Room'],['source','Source'],['arrival','Check-in'],['departure','Check-out'],['amount','Amount (excl. GST)'],['gst','GST amount'],['status','Status']];
+function dmBookingReference(b){return b?.bookingReference || (b?.id!=null?'#'+b.id:'—');}
+var bookingColumns=[['reference','Booking ID'],['guest','Guest'],['room','Room'],['source','Source'],['arrival','Check-in'],['departure','Check-out'],['amount','Amount (excl. GST)'],['gst','GST amount'],['status','Status']];
 var bookingShown=new Set(bookingColumns.map(c=>c[0]));
 function bookingStatusLabel(v){return ({confirmed:'Confirmed',checked_in:'Checked In',checked_out:'Checked Out',cancelled:'Cancelled'})[v]||v||'—';}
 function bookingMoney(b){const n=Math.max(0,(Date.parse(b.checkOut)-Date.parse(b.checkIn))/86400000)||0;const rate=Number(b.rate??DB.rooms.find(r=>r.id===b.roomId)?.rate??0);const amount=Math.round((n*rate+Number(b.extraPersonCharge||0)+Number(b.earlyMorningCharge||0))*100)/100;return {amount,gst:b.gstApplicable===false?0:Math.round(amount*(rate<=7500?.05:.18)*100)/100};}
@@ -193,7 +194,7 @@ async function bookingBulkAction(target){if(!can('bookings','edit')||bookingSele
 var bookingPage = 0;
 function renderBookings() {
   const query = (document.querySelector('#page-bookings .register-search')?.value || '').toLowerCase();
-  const list = getFilteredBookingsForDisplay().filter(b=>!bookingRegisterStatus.size||bookingRegisterStatus.has(b.status)).filter(b => !query || [DB.guests.find(g=>g.id===b.guestId)?.name, DB.rooms.find(r=>r.id===b.roomId)?.number,b.source,b.status,b.checkIn,b.checkOut].some(v=>String(v||'').toLowerCase().includes(query)));
+  const list = getFilteredBookingsForDisplay().filter(b=>!bookingRegisterStatus.size||bookingRegisterStatus.has(b.status)).filter(b => !query || [DB.guests.find(g=>g.id===b.guestId)?.name, DB.rooms.find(r=>r.id===b.roomId)?.number,b.source,b.status,b.checkIn,b.checkOut,dmBookingReference(b)].some(v=>String(v||'').toLowerCase().includes(query)));
   const size = Number(document.getElementById('bookingSize').value);
   bookingPage = Math.max(0,Math.min(bookingPage,Math.ceil(list.length/size)-1));
   const start = bookingPage*size;
@@ -212,7 +213,7 @@ function renderBookings() {
     if (b.status === 'checked_in' && can('bookings','edit')) actions += `<button class="btn btn-sm btn-primary" onclick="checkOut(${b.id})">Check Out</button> <button class="btn btn-sm btn-outline-secondary" onclick="openEditBookingModal(${b.id})"><i class="bi bi-pencil"></i></button> `;
     if (can('bookings','delete')) actions += `<button class="btn btn-sm btn-outline-danger" onclick="deleteBooking(${b.id})"><i class="bi bi-trash"></i></button>`;
     const money=bookingMoney(b); const fb=typeof fbTotals==='function'?fbTotals(fbBillItems(b.id)):{amount:0,gst:0}; money.amount+=fb.amount; money.gst+=fb.gst;
-    const cells={guest:safeText(guest?.name||'—'),room:safeText(room?.number||'—'),source:safeText(b.source||'—'),arrival:safeText(b.checkIn),departure:safeText(b.checkOut),amount:inr(money.amount),gst:inr(money.gst),status:`<span class="booking-status booking-status-${['confirmed','checked_in','checked_out','cancelled'].includes(b.status)?b.status:'other'}">${safeText(bookingStatusLabel(b.status))}</span>`};
+    const cells={reference:safeText(dmBookingReference(b)),guest:safeText(guest?.name||'—'),room:safeText(room?.number||'—'),source:safeText(b.source||'—'),arrival:safeText(b.checkIn),departure:safeText(b.checkOut),amount:inr(money.amount),gst:inr(money.gst),status:`<span class="booking-status booking-status-${['confirmed','checked_in','checked_out','cancelled'].includes(b.status)?b.status:'other'}">${safeText(bookingStatusLabel(b.status))}</span>`};
     return `<tr><td><input type="checkbox" aria-label="Select booking ${b.id}" ${bookingMarked.has(b.id)?'checked':''} onchange="bookingMark(${b.id},this.checked)"></td>${bookingColumns.filter(c=>bookingShown.has(c[0])).map(c=>`<td>${cells[c[0]]}</td>`).join('')}<td>${actions}</td></tr>`;
   }).join('') || `<tr><td colspan="${bookingShown.size+2}" class="text-center text-muted py-3">No bookings for this range.</td></tr>`;
   bookingBulkToolbar();
@@ -250,8 +251,8 @@ async function deleteBooking(id) {
 }
 function exportBookingsCSV() {
   const list = getFilteredBookingsForDisplay();
-  const headers = ['Guest','Room','Source','Source Booking ID','Check-in','Check-out','Status','Advance','Advance Mode'];
+  const headers = ['Booking ID','Guest','Room','Source','Source Booking ID','Check-in','Check-out','Status','Advance','Advance Mode'];
   const rows = list.map(b => { const g = DB.guests.find(x=>x.id===b.guestId), r = DB.rooms.find(x=>x.id===b.roomId);
-    return [g?g.name:'', r?r.number:'', b.source, b.sourceBookingId||'', b.checkIn, b.checkOut, b.status, b.advanceAmount||0, b.advancePaymentMode||'']; });
+    return [dmBookingReference(b),g?g.name:'', r?r.number:'', b.source, b.sourceBookingId||'', b.checkIn, b.checkOut, b.status, b.advanceAmount||0, b.advancePaymentMode||'']; });
   exportCSV('Bookings_Report', headers, rows);
 }
