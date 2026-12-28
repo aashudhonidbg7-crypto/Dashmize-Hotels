@@ -1,5 +1,5 @@
 function dmIsHotelRoom(r){ return !!r && !/banquet|party hall|restaurant/i.test(String(r.type||"")); }
-const DB_KEY = localStorage.getItem('dm_active_org') || 'grlv_db';
+let DB_KEY = '';
 let selectedRoomId = null;
 let currentBookingIdForBilling = null;
 let bookingDateFilter = { start:'', end:'' };
@@ -64,33 +64,11 @@ Thank you for staying with us.
 
 {{hotel_name}}`;
 
+// Never read a browser-stored demo workspace or password.
 function loadDB() {
-  let db = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
-  if (!db) {
-    const fullPerms = {}; MODULES.forEach(m => fullPerms[m.key] = [...m.actions]);
-    db = {
-      settings: { legalName: '' },
-      organizations: {},
-      users: [{ username: 'owner', password: 'owner123', name: 'Owner', role: 'Owner', jobRole:'Owner', permissions: fullPerms }],
-      rooms: [
-        { id: 1, number: '101', type: 'Standard', rate: 1800, floor: 1, status: 'vacant', details:'' },
-        { id: 2, number: '102', type: 'Standard', rate: 1800, floor: 1, status: 'occupied', details:'' },
-        { id: 3, number: '201', type: 'Deluxe', rate: 2800, floor: 2, status: 'vacant', details:'' },
-        { id: 4, number: '202', type: 'Deluxe', rate: 2800, floor: 2, status: 'cleaning', details:'' },
-        { id: 5, number: '301', type: 'Suite', rate: 4500, floor: 3, status: 'vacant', details:'' },
-      ],
-      guests: [
-        { id: 1, name: 'Rohan Mehta', mobile: '9876543210', address:'', city: 'Bengaluru', state: 'Karnataka', idType: 'Aadhaar', idNum: '123456789012', gstin:'', createdAt: new Date().toISOString() }
-      ],
-      bookings: [], invoices: [], payments: [],
-      nextId: { room: 6, guest: 2, booking: 1, invoice: 1 },
-    };
-    saveDB(db);
-  }
-  return db;
+ return {settings:{legalName:''},organizations:{},users:[],rooms:[],guests:[],bookings:[],invoices:[],payments:[],nextId:{room:1,guest:1,booking:1,invoice:1},roomTypes:{},roomAudit:[],fnb:{menu:[],orders:[],uploads:[]},otaSettings:{},otaInbox:[],reviewV22:{}};
 }
-function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
-
+function saveDB(db) { window.dmCloudQueueSave?.(db); }
 function migrateDB(db) {
   if (!db.organizations) db.organizations = {};
   if (!db.settings) db.settings = { legalName: '' };
@@ -128,7 +106,7 @@ function migrateDB(db) {
   saveDB(db);
   return db;
 }
-let DB = migrateDB(loadDB());
+let DB = loadDB();
 
 function applyHotelName() {
   const name = DB.settings.legalName || 'Your Hotel';
@@ -197,39 +175,10 @@ function exportCSV(filename, headers, rows) {
 const dmAuthConfig = { oauthStartUrls: { google: '', microsoft: '' } };
 const dmAuthEl = id => document.getElementById(id);
 const dmAuthValue = id => dmAuthEl(id).value;
-const dmAuthUser = identifier => DB.users.find(u => String(u.username).toLowerCase() === String(identifier).trim().toLowerCase());
-const dmPasswordPolicy = p => typeof p === 'string' && p.length >= 8 && /[A-Z]/.test(p) && /[^A-Za-z0-9\s]/.test(p);
-const dmPasswordHint = 'Use at least 8 characters, one uppercase letter and one special character.';
-const dmHex = array => Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
-const dmRandomHex = n => dmHex(crypto.getRandomValues(new Uint8Array(n)));
-async function dmPasswordDigest(password, salt, iterations) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:new TextEncoder().encode(salt), iterations}, key, 256);
-  return dmHex(new Uint8Array(bits));
-}
-async function dmSetPassword(user, password) {
-  const salt = dmRandomHex(16), iterations = 150000;
-  const hash = await dmPasswordDigest(password, salt, iterations);
-  Object.assign(user, {passwordHash:hash, passwordSalt:salt, passwordIterations:iterations});
-  delete user.password;
-}
-async function dmVerifyPassword(user, password) {
-  if (!user) return false;
-  if (user.passwordHash) return (await dmPasswordDigest(password,user.passwordSalt,user.passwordIterations)) === user.passwordHash;
-  return typeof user.password === 'string' && user.password === password;
-}
-async function dmRecoveryDigest(code) {
-  const normalized = String(code).toUpperCase().replace(/[\s-]/g,'');
-  return dmHex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized))));
-}
-async function dmIssueRecovery(user) {
-  const code = dmRandomHex(16).toUpperCase().match(/.{4}/g).join('-');
-  user.recoveryHash = await dmRecoveryDigest(code);
-  return code;
-}
-function dmWriteSession(user, orgKey = DB_KEY) {
-  sessionStorage.setItem('grlv_session',JSON.stringify({username:user.username,orgKey}));
-}
+const dmPasswordPolicy = p => typeof p === 'string' && p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /[0-9]/.test(p) && /[^A-Za-z0-9\s]/.test(p);
+const dmPasswordHint = 'Use at least 8 characters, uppercase, lowercase, number and special character.';
+// Account passwords and recovery tokens belong exclusively to Auth.
+function dmWriteSession() {}
 function dmAuthMessage(id,text='',info=false) {
   const node=dmAuthEl(id); node.textContent=text; node.hidden=!text; node.classList.toggle('info',info);
 }
@@ -237,18 +186,16 @@ async function dmAuthBusy(id,errorId,work) {
   const btn=dmAuthEl(id); if(btn.disabled)return;
   btn.disabled=true; dmAuthMessage(errorId);
   try { await work(); }
-  catch(error) { console.error('Dashmize local auth:',error); dmAuthMessage(errorId,'Unable to complete this request. Please check your browser settings and try again.'); }
+  catch(error) { dmAuthMessage(errorId,error.message||'Unable to complete the request.'); }
   finally { btn.disabled=false; }
 }
 
 // 2. Screen navigation, sign in and sign up
-const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',recovery:'dmRecoveryPane',invite:'dmInviteAcceptPane'};
-let dmResetToken=null;
+const dmAuthPanes = {login:'loginFormBox',signup:'signupFormBox',forgot:'dmForgotPane',invite:'dmInviteAcceptPane'};
 let dmLoginInProgress=false;
 function dmLoginIdentifierValid() {
   const value=dmAuthEl('loginUser').value.trim();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ||
-    (!value.includes('@') && !!value && !!dmAuthUser(value));
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 function dmSyncLoginFormState(showError=false) {
   const user=dmAuthEl('loginUser'),pass=dmAuthEl('loginPass'),button=dmAuthEl('dmLoginSubmit');
@@ -262,9 +209,7 @@ function dmSyncLoginFormState(showError=false) {
 function dmShowAuthPane(name) {
   for(const [key,id] of Object.entries(dmAuthPanes)) dmAuthEl(id).hidden=key!==name;
   for(const id of ['loginError','signupError','fp_error1','fp_error2','dmInviteError'])dmAuthMessage(id);
-  if(name!=='forgot')dmResetToken=null;
-  if(name!=='recovery')dmAuthEl('dmRecoveryDisplay').textContent='';
-  for(const id of ['loginPass','su_pass','su_pass2','fp_recovery','fp_newpass','fp_confirmpass','dmInvitePassword','dmInviteConfirm']) {
+  for(const id of ['loginPass','su_pass','su_pass2','fp_newpass','fp_confirmpass','dmInvitePassword','dmInviteConfirm']) {
     const input=dmAuthEl(id); input.value=''; input.type='password';
   }
   document.querySelectorAll('[data-password]').forEach(btn=>{btn.setAttribute('aria-pressed','false'); btn.setAttribute('aria-label','Show password');btn.querySelector('i').className='bi bi-eye';});
@@ -277,92 +222,18 @@ function dmEnterPortal(user) {
   dmAuthEl('loginScreen').style.display='none';
   dmAuthEl('appShell').style.display='block';
 }
-async function doLogin() {
-  if(dmLoginInProgress||!dmLoginIdentifierValid()||!dmAuthEl('loginPass').value){dmSyncLoginFormState(true);return;}
-  dmLoginInProgress=true;
-  try{await dmAuthBusy('dmLoginSubmit','loginError',async()=>{
-    const user=dmAuthUser(dmAuthValue('loginUser'));
-    const password=dmAuthValue('loginPass');
-    if(!dmUserIsActive(user)||!await dmVerifyPassword(user,password))return dmAuthMessage('loginError','Invalid email, username or password.');
-    // Upgrade old demo accounts without changing their credentials.
-    if(!user.passwordHash){await dmSetPassword(user,password);saveDB(DB);}
-    if(dmAuthEl('dmRememberEmail').checked)localStorage.setItem('dm_remembered_username',user.username);
-    else localStorage.removeItem('dm_remembered_username');
-    dmAuthEl('loginPass').value='';
-    dmWriteSession(user);dmEnterPortal(user);initApp();
-  });}finally{dmLoginInProgress=false;dmSyncLoginFormState(true);}
-}
-async function doSignup() {
-  await dmAuthBusy('dmSignupSubmit','signupError',async()=>{
-    const legalName=dmAuthValue('su_legalname').trim(),name=dmAuthValue('su_name').trim(),email=dmAuthValue('su_email').trim().toLowerCase(),password=dmAuthValue('su_pass');
-    if(!legalName||!name||!/^\S+@\S+\.\S+$/.test(email))return dmAuthMessage('signupError','Enter the business name, your name and a valid email.');
-    if(!dmPasswordPolicy(password))return dmAuthMessage('signupError',dmPasswordHint);
-    if(password!==dmAuthValue('su_pass2'))return dmAuthMessage('signupError','Passwords do not match.');
-    if(dmAuthUser(email))return dmAuthMessage('signupError','An account with this email already exists.');
-    // Do not auto-grant hotel administration; retain the existing approval policy.
-    const user={username:email,name,role:'Member',jobRole:'Receptionist',permissions:{dashboard:['view']}};
-    await dmSetPassword(user,password);
-    const recovery=await dmIssueRecovery(user);
-    if(dmAuthUser(email))return dmAuthMessage('signupError','An account with this email already exists.');
-    if(!DB.settings.legalName){DB.settings.legalName=legalName;applyHotelName();}
-    DB.users.push(user);
-    try{saveDB(DB);}catch(error){DB.users.pop();throw error;}
-    dmAuthEl('loginUser').value=email;
-    dmShowRecovery(recovery,'Account created','Your hotel owner grants module access. Keep this code for password reset.');
-  });
-}
-function doLogout(){sessionStorage.removeItem('grlv_session');currentUser=null;location.reload();}
-
-// 3. Recovery-code reset — only for this local preview
+// Assigned by the authenticated backend adapter. Fail closed if it is unavailable.
+async function doLogin(){dmAuthMessage('loginError','Backend unavailable.');}
+async function doSignup(){dmAuthMessage('signupError','Backend unavailable.');}
+function doLogout(){}
 function openForgotPassword(){
-  const login=dmAuthValue('loginUser');
-  dmShowAuthPane('forgot');
-  dmResetToken=null;
-  dmAuthEl('forgotStep1').hidden=false;dmAuthEl('forgotStep2').hidden=true;
-  dmAuthEl('fp_username').value=login;
+ const login=dmAuthValue('loginUser');dmShowAuthPane('forgot');
+ dmAuthEl('forgotStep1').hidden=false;dmAuthEl('forgotStep2').hidden=true;
+ dmAuthEl('fp_username').value=login;
 }
-async function forgotStep1(){
-  await dmAuthBusy('dmRecoverySubmit','fp_error1',async()=>{
-    const user=dmAuthUser(dmAuthValue('fp_username'));
-    const presented=await dmRecoveryDigest(dmAuthValue('fp_recovery'));
-    if(!dmUserIsActive(user)||!user?.recoveryHash||presented!==user.recoveryHash)return dmAuthMessage('fp_error1','Invalid account or recovery code.');
-    dmResetToken={username:user.username,hash:user.recoveryHash,expires:Date.now()+300000};
-    dmAuthEl('fp_recovery').value='';
-    dmAuthEl('forgotStep1').hidden=true;dmAuthEl('forgotStep2').hidden=false;
-  });
-}
-async function forgotStep2(){
-  await dmAuthBusy('dmResetSubmit','fp_error2',async()=>{
-    const user=dmResetToken&&dmAuthUser(dmResetToken.username);
-    if(!dmUserIsActive(user)||dmResetToken.expires<Date.now()||user.recoveryHash!==dmResetToken.hash){openForgotPassword();return dmAuthMessage('fp_error1','Verification expired. Please enter your recovery code again.');}
-    const password=dmAuthValue('fp_newpass');
-    if(!dmPasswordPolicy(password))return dmAuthMessage('fp_error2',dmPasswordHint);
-    if(password!==dmAuthValue('fp_confirmpass'))return dmAuthMessage('fp_error2','Passwords do not match.');
-    await dmSetPassword(user,password);const code=await dmIssueRecovery(user);saveDB(DB);
-    dmAuthEl('loginUser').value=user.username;
-    dmShowRecovery(code,'Password updated','Your previous recovery code no longer works. Save the new code.');
-  });
-}
-function dmShowRecovery(code,title,note){
-  dmShowAuthPane('recovery');
-  dmAuthEl('dmRecoveryTitle').textContent=title;
-  dmAuthEl('dmRecoveryDisplay').textContent=code;
-  dmAuthEl('dmRecoveryNote').textContent=note;
-  dmAuthEl('dmRecoveryCopyStatus').textContent='';
-}
-
-// 4. Social sign-in integration hook. Set only real backend endpoints.
-// The backend must validate OAuth state and session and map organisation access.
-function dmStartSocial(provider){
-  const url=dmAuthConfig.oauthStartUrls[provider];
-  const label=provider==='google'?'Google':'Microsoft';
-  if(!url)return dmAuthMessage('loginError',label+' sign-in is not configured. Please sign in with your email and password.',true);
-  try{
-    const target=new URL(url,location.href);
-    if(target.protocol!=='https:')throw Error('Secure OAuth required');
-    location.assign(target.href);
-  }catch(error){dmAuthMessage('loginError','The '+label+' sign-in endpoint must be a valid HTTPS URL.');}
-}
+async function forgotStep1(){dmAuthMessage('fp_error1','Backend unavailable.');}
+async function forgotStep2(){dmAuthMessage('fp_error2','Backend unavailable.');}
+function dmStartSocial(){dmAuthMessage('loginError','Backend unavailable.');}
 
 // 5. Events and session restoration
 function dmBindAuth(){
@@ -374,12 +245,6 @@ function dmBindAuth(){
     const input=dmAuthEl(button.dataset.password), visible=input.type==='password';
     input.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));button.setAttribute('aria-label',visible?'Hide password':'Show password');button.querySelector('i').className=visible?'bi bi-eye-slash':'bi bi-eye';
   }));
-  dmAuthEl('dmConfirmRecovery').addEventListener('click',showLogin);
-  dmAuthEl('dmCopyRecovery').addEventListener('click',async()=>{
-    const code=dmAuthEl('dmRecoveryDisplay').textContent;
-    try{await navigator.clipboard.writeText(code);dmAuthEl('dmRecoveryCopyStatus').textContent='Copied.';}
-    catch{dmAuthEl('dmRecoveryCopyStatus').textContent='Select the code and copy it manually.';}
-  });
   const remembered=localStorage.getItem('dm_remembered_username');
   if(remembered){dmAuthEl('loginUser').value=remembered;dmAuthEl('dmRememberEmail').checked=true;}
   const user=dmAuthEl('loginUser'),pass=dmAuthEl('loginPass');
@@ -393,14 +258,7 @@ function dmBindAuth(){
   window.addEventListener('pageshow',()=>dmSyncLoginFormState());
 
 }
-dmBindAuth();
-try{
-  const session=JSON.parse(sessionStorage.getItem('grlv_session')||'null');
-  const user=session&&(!session.orgKey||session.orgKey===DB_KEY)&&dmAuthUser(session.username);
-  if(dmUserIsActive(user)&&!location.hash.startsWith('#invite=')){dmWriteSession(user);dmEnterPortal(user);window.addEventListener('DOMContentLoaded',initApp);}
-  else sessionStorage.removeItem('grlv_session');
-}catch{sessionStorage.removeItem('grlv_session');}
-
+// Cloud adapter binds authentication and restores the verified session.
 
 function openBusinessSettings() {
   if (currentUser.role !== 'Owner') { showToast('Only an Owner can edit business settings.', true); return; }

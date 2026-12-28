@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-auth-page="home" data-page-title="Dashmize Hotels | Hotel Management Software">
 <head>
+<meta name="referrer" content="no-referrer">
 <meta charset="UTF-8">
 <base href="./">
 <link rel="icon" href="assets/img/favicon-96.png" type="image/png" sizes="96x96">
@@ -212,12 +213,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <p class="dm-auth-subtitle">Continue where you left off</p>
         <form id="dmLoginForm" class="dm-auth-form dm25-login-form" autocomplete="on">
           <div id="loginError" class="dm-auth-message" role="alert" hidden></div>
-          <label for="loginUser"><span class="dm-required" aria-hidden="true">*</span> Email or username</label>
+          <label for="loginUser"><span class="dm-required" aria-hidden="true">*</span> Email</label>
           <div class="dm25-login-field">
             <i class="bi bi-envelope" aria-hidden="true"></i>
             <input id="loginUser" name="username" type="text" inputmode="email" autocomplete="username" placeholder="name@example.com" required maxlength="160" aria-describedby="dmLoginEmailError">
           </div>
-          <p id="dmLoginEmailError" class="dm25-field-error" aria-live="polite" hidden>Enter a valid email address or username.</p>
+          <p id="dmLoginEmailError" class="dm25-field-error" aria-live="polite" hidden>Enter a valid email address.</p>
           <label for="loginPass"><span class="dm-required" aria-hidden="true">*</span> Password</label>
           <div class="dm-auth-password dm25-login-field">
             <i class="bi bi-key" aria-hidden="true"></i>
@@ -251,7 +252,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <input id="su_pass" type="password" autocomplete="new-password" required minlength="8">
             <button type="button" class="dm-auth-eye" data-password="su_pass" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
           </div>
-          <p class="dm-auth-hint">At least 8 characters, one uppercase letter and one special character.</p>
+          <p class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
           <label for="su_pass2">Confirm password <span class="dm-required">*</span></label>
           <div class="dm-auth-password">
             <input id="su_pass2" type="password" autocomplete="new-password" required minlength="8">
@@ -265,16 +266,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
         <h2>Reset password</h2>
         <div id="forgotStep1">
-          <p class="dm-auth-subtitle">Enter your account and saved recovery code.</p>
+          <p class="dm-auth-subtitle">Enter your registered email address.</p>
           <form id="dmRecoveryForm" class="dm-auth-form">
             <div id="fp_error1" class="dm-auth-message" role="alert" hidden></div>
-            <label for="fp_username">Email or username</label>
+            <label for="fp_username">Email</label>
             <input id="fp_username" autocomplete="username" required>
-            <label for="fp_recovery">Recovery code</label>
-            <input id="fp_recovery" type="password" autocomplete="off" required>
-            <button class="dm-auth-primary" id="dmRecoverySubmit" type="submit">Verify recovery code</button>
+            
+
+            <button class="dm-auth-primary" id="dmRecoverySubmit" type="submit">Send reset link</button>
           </form>
-          <p class="dm-auth-hint dm-auth-recovery-help">Use the recovery code provided at account creation or generated in Edit Profile. If you do not have one, ask the hotel owner to reset your account.</p>
+          <p class="dm-auth-hint dm-auth-recovery-help">We will email a secure password reset link to your registered email address.</p>
         </div>
         <div id="forgotStep2" hidden>
           <p class="dm-auth-subtitle">Choose a new password.</p>
@@ -282,7 +283,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <div id="fp_error2" class="dm-auth-message" role="alert" hidden></div>
             <label for="fp_newpass">New password</label>
             <input id="fp_newpass" type="password" autocomplete="new-password" required minlength="8">
-            <p class="dm-auth-hint">At least 8 characters, one uppercase letter and one special character.</p>
+            <p class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
             <label for="fp_confirmpass">Confirm password</label>
             <input id="fp_confirmpass" type="password" autocomplete="new-password" required minlength="8">
             <button type="submit" class="dm-auth-primary" id="dmResetSubmit">Reset password</button>
@@ -296,21 +297,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <form id="dmInviteAcceptForm" class="dm-auth-form" hidden>
 <label for="dmInvitePassword">Create password <span class="dm-required">*</span></label>
 <input id="dmInvitePassword" type="password" required minlength="8" autocomplete="new-password">
-<p class="dm-auth-hint">At least 8 characters, one uppercase letter and one special character.</p>
+<p class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
 <label for="dmInviteConfirm">Confirm password <span class="dm-required">*</span></label><input id="dmInviteConfirm" type="password" required minlength="8" autocomplete="new-password">
 <button id="dmInviteAcceptSubmit" class="dm-auth-primary" type="submit">Accept invitation</button></form></section>
-<section id="dmRecoveryPane" class="dm-auth-pane" hidden>
-        <h2 id="dmRecoveryTitle">Account created</h2>
-        <p class="dm-auth-subtitle">Save this recovery code in a safe place. It is shown only once.</p>
-        <code id="dmRecoveryDisplay" class="dm-auth-recovery-code" aria-label="Your recovery code"></code>
-        <div class="dm-auth-recovery-buttons">
-          <button type="button" class="dm-auth-social" id="dmCopyRecovery">Copy code</button>
-          <button type="button" class="dm-auth-primary" id="dmConfirmRecovery">Continue to sign in</button>
-        </div>
-        <p class="dm-auth-hint" id="dmRecoveryNote">Your hotel owner grants module access. Keep this recovery code for password reset.</p>
-        <p class="dm-auth-hint" id="dmRecoveryCopyStatus" aria-live="polite"></p>
-      </section>
-    </div>
+</div>
   </section>
 </main>
 
@@ -994,7 +984,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="dm-dialog-body"><label for="dmNewOrgName">Organisation name <span style="color:#dc2626">*</span></label><input id="dmNewOrgName" class="form-control mt-2" required maxlength="120" placeholder="Enter hotel or organisation name"></div>
   <div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn btn-primary">Add Organisation</button></div>
 </form></dialog>
-<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Generate recovery code</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
+<dialog id="dmProfileDialog" class="dm-add-dialog"><form onsubmit="dmProfileSave(event)"><div class="dm-dialog-heading"><h5>Edit Profile</h5><button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div class="dm-dialog-body dm-profile-fields"><label>Name <span class="text-danger">*</span><input class="form-control" id="dmProfileName" required maxlength="100"></label><label>Mobile number<input class="form-control" id="dmProfileMobile" type="tel" maxlength="20"></label><label>Current password (required for password change)<input class="form-control" id="dmProfileOld" type="password" autocomplete="current-password"></label><button type="button" class="btn btn-outline-primary btn-sm" onclick="dmProfileRecovery()">Send password reset email</button><code id="dmProfileRecoveryCode" hidden style="overflow-wrap:anywhere;user-select:all;padding:8px;background:#f3f6fb"></code><label>New password<input class="form-control" id="dmProfileNew" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password<input class="form-control" id="dmProfileConfirm" type="password" autocomplete="new-password"></label><div id="dmProfileError" class="dm-profile-error" role="alert"></div></div><div class="dm-dialog-footer"><button type="button" class="btn btn-light" onclick="this.closest('dialog').close()">Cancel</button><button class="btn btn-primary">Save changes</button></div></form></dialog><script src="assets/js/16-notifications.js"></script><!-- ROOM MODULE — persisted cleaning scheduler (local preview) -->
 <script src="assets/js/17-housekeeping-automation.js"></script>
 
 <link rel="stylesheet" href="assets/css/15-global-theme.css" id="dm-global-theme-v11">
@@ -1085,5 +1075,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/45-invoice-delivery.js"></script>
 <link rel="stylesheet" href="assets/css/40-final-layout-and-mobile.css">
 <script src="assets/js/46-responsive-navigation.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="assets/js/47-cloud-backend.js"></script>
+<script src="assets/js/48-core-operations.js"></script>
 </body>
 </html>

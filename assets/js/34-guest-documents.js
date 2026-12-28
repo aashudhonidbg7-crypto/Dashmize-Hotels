@@ -1,9 +1,8 @@
 /* DASHMIZE | Guest documents, isolated by organisation and guest.
    Browser review store. Replace the adapter with authenticated object storage in production. */
 const dmGuestDocumentsDB='dashmize-guest-documents-v1';
-function dmDocDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dmGuestDocumentsDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('documents',{keyPath:'id'}).createIndex('scope','scope');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function dmDocTransaction(mode,work){const db=await dmDocDB();return new Promise((resolve,reject)=>{let result;const tx=db.transaction('documents',mode);tx.oncomplete=()=>{db.close();resolve(result);};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('Document storage failed.'));};try{work(tx.objectStore('documents'),v=>result=v);}catch(e){tx.abort();reject(e);}});}
 const dmGuestDocScope=id=>DB_KEY+':'+id;
+async function dmDocTransaction(){throw Error('Guest identity uploads are disabled in UAT.');}
 async function dmDocFileValid(file){if(!file.size||file.size>5*1024*1024)return false;const b=new Uint8Array(await file.slice(0,12).arrayBuffer()),s=String.fromCharCode(...b);return (file.type==='application/pdf'&&s.startsWith('%PDF-'))||(file.type==='image/jpeg'&&b[0]===255&&b[1]===216&&b[2]===255)||(file.type==='image/png'&&b[0]===137&&s.slice(1,4)==='PNG')||(file.type==='image/webp'&&s.slice(0,4)==='RIFF'&&s.slice(8,12)==='WEBP');}
 function dmDocList(scope){return dmDocTransaction('readonly',(store,done)=>{const r=store.index('scope').getAll(scope);r.onsuccess=()=>done(r.result);});}
 function dmDocButtons(record,card,scope,id){for(const action of ['View','Download','Remove']){if(action==='Remove'&&!can('guests','edit'))continue;const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-'+(action==='Remove'?'danger':'secondary');b.textContent=action;b.onclick=async()=>{if(!can('guests','view')||guestProfileId!==id||scope!==dmGuestDocScope(id))return;
