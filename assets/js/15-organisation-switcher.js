@@ -1,13 +1,6 @@
 /* Organisation switcher — local preview only; server-side authorisation is required for production. */
 const dmRegistryKey = 'dm_org_registry_v1';
-function dmRegistry() {
-    let entries = JSON.parse(localStorage.getItem(dmRegistryKey) || '[]');
-    if (!entries.some(e => e.key === DB_KEY)) entries.push({key:DB_KEY,name:DB.settings.legalName || 'Your Hotel'});
-    const active = entries.find(e => e.key === DB_KEY);
-    active.name = DB.settings.legalName || 'Your Hotel';
-    localStorage.setItem(dmRegistryKey, JSON.stringify(entries));
-    return entries;
-}
+function dmRegistry(){return [];}
 function dmOwner() { return dmUserIsActive(currentUser)&&currentUser.role==='Owner'; }
 function dmToggleOrg(force) {
     const panel = document.getElementById('dmOrgPanel');
@@ -35,14 +28,7 @@ function dmRenderOrgs() {
     }
     if (!list.children.length) list.textContent='No organisations found.';
 }
-function dmSwitchOrg(key) {
-    if (key===DB_KEY) return dmToggleOrg(false);
-    if (!dmOwner() || !dmRegistry().some(o=>o.key===key)) return;
-    const target=JSON.parse(localStorage.getItem(key)||'null');
-    if (!target || !target.users.some(u=>u.username===currentUser.username && u.role==='Owner'&&dmUserIsActive(u))) return showToast('No access to this organisation.',true);
-    saveDB(DB); localStorage.setItem('dm_active_org',key);
-    dmWriteSession(target.users.find(u=>u.username===currentUser.username),key); location.reload();
-}
+function dmSwitchOrg(){showToast("Backend unavailable.",true);}
 function dmAddOrganisation() {
     if (!dmOwner()) return;
     dmToggleOrg(false);
@@ -51,31 +37,6 @@ function dmAddOrganisation() {
     dialog.showModal();
     document.getElementById('dmNewOrgName').focus();
 }
-function dmSaveOrganisation(event) {
-    event.preventDefault();
-    if (!dmOwner()) return;
-    const name = document.getElementById('dmNewOrgName').value;
-    if (!name.trim()) return;
-    const entries=dmRegistry(); if(entries.some(o=>o.name.toLowerCase()===name.trim().toLowerCase())) return showToast('Organisation already exists.',true);
-    const key='dm_org_'+Date.now();
-    const fresh={settings:{legalName:name.trim()},organizations:{},users:[JSON.parse(JSON.stringify(currentUser))],rooms:[],guests:[],bookings:[],invoices:[],payments:[],nextId:{room:1,guest:1,booking:1,invoice:1}};
-    localStorage.setItem(key,JSON.stringify(fresh)); entries.push({key,name:name.trim()}); localStorage.setItem(dmRegistryKey,JSON.stringify(entries)); document.getElementById('dmAddDialog').close(); dmToggleOrg(true);
-}
-async function dmRenameOrg(org) {
-    if (!dmOwner()) return;
-    const name=(await dmReviewPrompt('Edit organisation name',org.name)); if (!name?.trim()) return;
-    const entries=dmRegistry(); if(entries.some(o=>o.key!==org.key && o.name.toLowerCase()===name.trim().toLowerCase())) return showToast('Organisation already exists.',true);
-    const data=org.key===DB_KEY?DB:JSON.parse(localStorage.getItem(org.key)||'null'); if(!data)return;
-    const oldId=(data.settings.legalName||'DEFAULT_ORG').toUpperCase().replace(/\s+/g,'_');
-    const newId=name.trim().toUpperCase().replace(/\s+/g,'_');
-    if(oldId!==newId && data.organizations?.[oldId]) { if(data.organizations[newId]) return showToast('Name conflicts with existing records.',true); data.organizations[newId]=data.organizations[oldId]; delete data.organizations[oldId]; }
-    data.settings.legalName=name.trim(); localStorage.setItem(org.key,JSON.stringify(data)); entries.find(o=>o.key===org.key).name=name.trim(); localStorage.setItem(dmRegistryKey,JSON.stringify(entries)); if(org.key===DB_KEY)applyHotelName(); dmRenderOrgs();
-}
-async function dmDeleteOrg(org) {
-    if(!dmOwner())return;
-    if(org.key===DB_KEY)return showToast('Switch to another organisation before deleting this one.',true);
-    if(!(await dmReviewConfirm('Delete '+org.name+' and its records? This cannot be undone.')))return;
-    localStorage.removeItem(org.key); localStorage.setItem(dmRegistryKey,JSON.stringify(dmRegistry().filter(o=>o.key!==org.key))); dmRenderOrgs();
-}
-document.addEventListener('click',e=>{if(!e.target.closest('.dm-org-wrap'))dmToggleOrg(false);});
-document.addEventListener('keydown',e=>{if(!currentUser)return; if((e.ctrlKey||e.altKey)&&e.key.toLowerCase()==='h'){e.preventDefault();dmToggleOrg();} if(e.key==='Escape')dmToggleOrg(false);});
+function dmSaveOrganisation(event){event.preventDefault();showToast('Backend unavailable.',true);}
+async function dmRenameOrg(){showToast('Backend unavailable.',true);}
+async function dmDeleteOrg(){showToast('Backend unavailable.',true);}

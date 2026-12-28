@@ -30,26 +30,8 @@ openEditRoomModal = function(id){ refreshRoomTypes(); oldEditRoom(id); };
 let roomAutomationRunning = false, dmManualRoomStatus = false;
 let roomSnapshot = JSON.parse(JSON.stringify(DB.rooms));
 const originalSaveDB = saveDB;
-saveDB = function(db) {
-    if (db === DB) {
-        const previous = new Map(roomSnapshot.map(r => [r.id,r]));
-        // Room lifecycle: release starts a persisted 60-minute cleaning window.
-        for (const room of db.rooms) {
-            const before = previous.get(room.id);
-            if (!dmManualRoomStatus && before?.status === 'occupied' && room.status === 'vacant') room.status = 'cleaning';
-            if (room.status === 'cleaning' && !room.cleaningUntil) room.cleaningUntil = Date.now() + 3600000;
-            if (room.status !== 'cleaning') delete room.cleaningUntil;
-        }
-        const next = new Map(db.rooms.map(r => [r.id,r]));
-        db.roomAudit = db.roomAudit || [];
-        for (const id of new Set([...previous.keys(),...next.keys()])) {
-            const before = previous.get(id), after = next.get(id);
-            if (JSON.stringify(before) !== JSON.stringify(after)) db.roomAudit.unshift({id, room:(after||before).number, time:new Date().toISOString(), user:roomAutomationRunning ? 'System' : (currentUser?.username || 'System'), action:!before?'Created':!after?'Deleted':'Updated', before, after});
-        }
-        roomSnapshot = JSON.parse(JSON.stringify(db.rooms));
-    }
-    return originalSaveDB(db);
-};
+// V2: room lifecycle and write audit are owned by the server.
+saveDB = function(db) { return originalSaveDB(db); };
 renderRooms = function() {
     byId('roomGrid').innerHTML = `<table><thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Nightly rate</th><th>Status</th><th>Actions</th></tr></thead><tbody>${DB.rooms.map(r=>`<tr><td><b>${safeText(r.number)}</b></td><td>${safeText(r.type)}</td><td>${safeText(r.floor)}</td><td>${inr(r.rate)}</td><td><span class="status-badge ${safeText(r.status)}">${safeText(r.status)}</span></td><td><button class="btn btn-sm btn-outline-secondary" onclick="roomLogs(${r.id})">Logs</button> ${can('rooms','edit')?`<button class="btn btn-sm btn-outline-primary" onclick="openStatusModal(${r.id})">Status</button>`:''}</td></tr>`).join('')}</tbody></table>`;
 };

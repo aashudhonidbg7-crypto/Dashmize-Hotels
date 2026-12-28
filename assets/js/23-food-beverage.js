@@ -33,7 +33,7 @@ function fbRoom(b){return DB.rooms.find(r=>r.id===b?.roomId)?.number||'—';}
 function fbBooking(id){return DB.bookings.find(b=>String(b.id)===String(id));}
 function fbNumber(o){return o.number||'KOT-'+o.id.slice(-6).toUpperCase();}
 function fbDate(value){return new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});}
-function fbPersist(){try{saveDB(DB);return true;}catch(e){showToast('Unable to save. Check available browser storage.',true);return false;}}
+function fbPersist(){try{saveDB(DB);return true;}catch(e){showToast('Unable to save. Check the cloud connection.',true);return false;}}
 function fbStatus(s){return ({new:'New',preparing:'Preparing',ready:'Ready',served:'Served',cancelled:'Cancelled',review:'Needs review',failed:'Extraction failed',saved:'Saved',processing:'Processing',archived:'Record only'})[s]||s;}
 function fbBadge(s){return `<span class="fb-pill ${safeText(s)}">${safeText(fbStatus(s))}</span>`;}
 function fbClose(){bootstrap.Modal.getInstance(byId('v2Modal'))?.hide();}
@@ -296,24 +296,7 @@ function fbDownloadTicket(id){
 
 /* F&B 06 — upload original files to IndexedDB; only metadata goes into the ERP database.
    Optional extraction callback supplies suggestions, never writes charges without approval. */
-let fbFileDBPromise;
-function fbFileDB(){
-  if(!fbFileDBPromise)fbFileDBPromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('dashmize-kot-documents',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('files');
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>{fbFileDBPromise=null;reject(req.error);};
-  });
-  return fbFileDBPromise;
-}
-async function fbFileStore(mode,id,blob){
-  const db=await fbFileDB();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction('files',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('files'),key=DB_KEY+':'+id;
-    const req=mode==='get'?store.get(key):mode==='delete'?store.delete(key):store.put(blob,key);
-    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
-  });
-}
+async function fbFileStore(){throw Error('Cloud document storage unavailable.');}
 function fbUploadOpen(bookingId){
   if(!can('fnb','create'))return;
   previewModal('Upload Handwritten KOT',`<form onsubmit="event.preventDefault();fbUploadSubmit(this)">
