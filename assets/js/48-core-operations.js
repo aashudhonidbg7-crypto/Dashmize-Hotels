@@ -94,7 +94,16 @@
      const announce=()=>{if(isEdit){showToast('Reservation updated successfully.');return;}
        const nights=Math.round((Date.parse(input.checkOut)-Date.parse(input.checkIn))/86400000);
        const amount=nights*(saved?.rate??room.rate)+(saved?.extraPersonCharge??input.extraPaise/100)+(saved?.earlyMorningCharge??input.earlyPaise/100);
-       bookingSuccess('Booking Created Successfully','Room '+room.number+' · Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut+'\nStay amount (before invoice tax): '+inr(amount),{kind:'booking',subtitle:'Your reservation is confirmed.',actions:[{label:'View Booking',run:()=>bookingSuccessView(Number(result.id))}]});
+       const baseDetail='Room '+room.number+' · Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut+'\nStay amount (before tax): '+inr(amount);
+       bookingSuccess('Booking Created Successfully',baseDetail,{kind:'booking',subtitle:'Your reservation is confirmed.',actions:[{label:'View Booking',run:()=>bookingSuccessView(Number(result.id))}]});
+       // Never substitute a hard-coded GST rate. Display an estimate only from the configured hotel policy.
+       window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY}).then(policy=>{
+         if(!policy||!policy.enabled||input.checkIn<policy.effective_from||addDays(input.checkOut,-1)>policy.effective_to)return;
+         const ratePaise=Math.round((saved?.rate??room.rate)*100),bps=ratePaise<=policy.threshold_paise?policy.low_bps:policy.high_bps;
+         const taxPaise=Math.round(Math.round(amount*100)*bps/10000);
+         if(get('dmSuccessDialog')?.open&&get('dmSuccessDetail')?.textContent===baseDetail)get('dmSuccessDetail').textContent=baseDetail+'\nEstimated GST: '+inr(taxPaise/100);
+       }).catch(()=>{});
+
      };
      if(modal.classList.contains('show')){modal.addEventListener('hidden.bs.modal',announce,{once:true});close('bookingModal');}else announce();
      try{rerender();}catch(e){window.dmSupportError(e,'booking.refresh',undefined,'Reservation saved. Refresh to see the booking.');}

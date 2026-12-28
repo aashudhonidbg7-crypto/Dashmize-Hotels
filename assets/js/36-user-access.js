@@ -60,6 +60,13 @@ async function dmSendInvitation(){throw Error('Backend unavailable.');}
 async function dmRetryInvitation(){showToast('Backend unavailable.',true);}
 async function saveUser(){showToast('Backend unavailable.',true);}
 const dmOpenInviteBase14=openInviteForm,dmOpenEditUserBase14=openEditUserForm;
-openInviteForm=function(){if(!dmMayManage())return;dmOpenInviteBase14();byId('u_name').disabled=false;byId('dmSaveUser').textContent='Send invitation';};
-openEditUserForm=function(username){if(!dmMayManage())return;dmOpenEditUserBase14(username);byId('u_name').disabled=!!DB.users.find(u=>u.username===username)?.userId;byId('dmSaveUser').textContent='Save access';};
+function dmOpenAccessEditor(open){
+  const list=byId('userAccessModal'),editor=byId('userFormModal');
+  const launch=()=>{open();if(list.dataset.returnToList==='1')editor.addEventListener('hidden.bs.modal',()=>{delete list.dataset.returnToList;renderUserAccessList();bootstrap.Modal.getOrCreateInstance(list).show();},{once:true});};
+  if(list.classList.contains('show')){
+    list.dataset.returnToList='1';list.addEventListener('hidden.bs.modal',launch,{once:true});bootstrap.Modal.getInstance(list)?.hide();
+  }else launch();
+}
+openInviteForm=function(){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenInviteBase14();byId('u_name').disabled=false;byId('dmSaveUser').textContent='Send invitation';});};
+openEditUserForm=function(username){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenEditUserBase14(username);byId('u_name').disabled=!!DB.users.find(u=>u.username===username)?.userId;byId('dmSaveUser').textContent='Save access';});};
 
