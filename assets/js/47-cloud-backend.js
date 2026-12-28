@@ -42,6 +42,7 @@
   function userError(error){
     const message=error?.message||'';
     if(safeErrors[message])return safeErrors[message];
+    if(message.startsWith('DM_VALIDATION:'))return message.slice(14).trim();
     if(error?.code==='23P01')return 'The room is already reserved for these dates. Choose another room or dates.';
     if(error?.code==='42501')return 'You do not have permission for this action.';
     if(error?.code==='23505')return 'A matching record already exists. Check your existing records.';
@@ -56,7 +57,7 @@
     if(!d.open)d.showModal();
   };
   function status(message,error=false){if(error)window.dmSupportError(new Error(message));}
-  function hidePortal(){ready=false;active=false;DB_KEY='';DB=loadDB();currentUser=null;roomSnapshot=[];get('appShell').style.display='none';get('loginScreen').style.display='grid';}
+  function hidePortal(){document.documentElement.removeAttribute('data-dm-staff');ready=false;active=false;DB_KEY='';DB=loadDB();currentUser=null;roomSnapshot=[];get('appShell').style.display='none';get('loginScreen').style.display='grid';}
   window.dmCoreView=work=>{const previous=rendering;rendering=true;try{return work();}finally{rendering=previous;if(!previous)legacyBaseline=clone(Object.fromEntries(legacyKeys.map(k=>[k,DB[k]??loadDB()[k]])));}};
   function payload(db){return clone(Object.fromEntries(keys.map(k=>[k,db[k]??loadDB()[k]])));}
   function blockSave(e){
@@ -107,7 +108,7 @@
   window.addEventListener('beforeunload',e=>{if(pending||running||failure){e.preventDefault();e.returnValue='';}});
   const refresh=async()=>{identity=await rpc('dm_bootstrap');hotels=identity.hotels;return identity;};
   const choose=async id=>{await flush();sessionStorage.setItem('dm_cloud_hotel',id);location.reload();};
-  function clearOnboarding(){if(onboarding){onboarding.remove();onboarding=null;}for(const id of Object.values(dmAuthPanes))get(id).hidden=true;}
+  function clearOnboarding(){document.documentElement.removeAttribute('data-dm-staff');if(onboarding){onboarding.remove();onboarding=null;}for(const id of Object.values(dmAuthPanes))get(id).hidden=true;}
   async function prepareOwner(hotel){
     const data=await rpc('dm_get_workspace',{p_hotel:hotel.id});
     DB_KEY=hotel.id;revision=data.revision;DB={...loadDB(),...data.data,users:data.users};
@@ -119,18 +120,22 @@
   }
   async function enter(hotel){
     clearOnboarding();
-    if(hotel.role!=='Owner'){showMember(hotel);return;}
+    if(hotel.role!=='Owner'){sessionStorage.setItem('dm_cloud_hotel',hotel.id);showMember(hotel);document.documentElement.removeAttribute('data-dm-resuming');return;}
     if(preparedHotel!==hotel.id)await prepareOwner(hotel);
     preparedHotel=null;ready=true;active=true;dmEnterPortal(signedInUser);window.dmCoreView(initApp);
+    history.replaceState(null,'',new URL('./',document.baseURI).pathname);
+    const saved=sessionStorage.getItem('dm_page:'+hotel.id);
+    if(saved&&saved!=='dashboard'&&document.getElementById('page-'+saved))showPage(saved);
+    document.documentElement.removeAttribute('data-dm-resuming');
   }
   function panel(title,description){
     clearOnboarding(); const host=get('loginFormBox').parentElement;
-    onboarding=el('section','','dm-auth-pane');onboarding.append(el('h2',title),el('p',description,'dm-auth-subtitle'));host.append(onboarding);
+    document.documentElement.removeAttribute('data-dm-resuming');onboarding=el('section','','dm-auth-pane');onboarding.append(el('h2',title),el('p',description,'dm-auth-subtitle'));host.append(onboarding);
     return onboarding;
   }
   function showMember(hotel){
-    const p=panel(hotel.name,'Your hotel membership is verified. Use your assigned core operations.');
-    if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>showOnboarding(),doLogout);return;}
+    const p=panel(hotel.name,'Select a module to manage your hotel.');document.documentElement.setAttribute('data-dm-staff','');history.replaceState(null,'',new URL('./',document.baseURI).pathname);
+    if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>showOnboarding(),doLogout);p.append(button('Edit profile',()=>dmProfileOpen(),'btn btn-outline-secondary mt-2'));return;}
     const perms=hotel.permissions||{};
     const regs=[['rooms','rooms'],['guests','guests'],['bookings','bookings'],['invoices','billing'],['payments','paymentManagement'],['fnb_orders','fnb'],['stock_items','expenses']];
     const output=el('pre');Object.assign(output.style,{maxHeight:'300px',overflow:'auto',whiteSpace:'pre-wrap',fontSize:'12px'});
@@ -191,7 +196,7 @@
       await rpc('dm_provision_first_hotel',{p_name:firstHotelName});await refresh();
     }
     const preferred=sessionStorage.getItem('dm_cloud_hotel');
-    return {selected:hotels.find(h=>h.id===preferred)||(hotels.length===1&&!identity.invitations.length?hotels[0]:null)};
+    return {selected:identity.invitations.length?null:(hotels.find(h=>h.id===preferred)||(hotels.length===1?hotels[0]:null))};
   }
   async function boot(){
     if(starting||active||recovery||inviteSetup||linkPending||verifiedAwaitingContinue||otpVerifying||!client)return;
@@ -200,7 +205,7 @@
       const resolved=await resolveIdentity();if(!resolved)return;
       if(resolved.selected)await enter(resolved.selected);else showOnboarding();
     }catch(e){hidePortal();dmShowAuthPane('login');window.dmSupportError(e,'login');}
-    finally{starting=false;document.documentElement.removeAttribute('data-dm-auth-loading');}
+    finally{starting=false;document.documentElement.removeAttribute('data-dm-auth-loading');document.documentElement.removeAttribute('data-dm-resuming');}
   }
   function clearPending(){pendingEmail='';resendUntil=0;clearTimeout(resendTimer);try{sessionStorage.removeItem(pendingKey);}catch(_){}}
   function setStage(stage){try{if(stage)sessionStorage.setItem(stageKey,stage);else sessionStorage.removeItem(stageKey);}catch(_){}}
@@ -366,25 +371,51 @@
   const refreshUsers=async()=>{DB.users=await rpc('dm_members',{p_hotel:DB_KEY});currentUser=DB.users.find(u=>u.userId===identity.profile.id);renderUserAccessList();applyUserMenu();};
   dmSendInvitation=async u=>{
     const {data,error}=await client.functions.invoke('invite-hotel-user',{body:{hotelId:DB_KEY,email:u.username,name:u.name,role:u.role,designation:u.jobRole,permissions:u.permissions}});
-    if(error)fail(error);return data;
+    if(error){
+      let body;try{body=await error.context?.json();}catch(_){}
+      if(body?.validation){const e=new Error(body.error);e.userSafe=true;throw e;}
+      fail(error);
+    }return data;
   };
-  dmRetryInvitation=async username=>{const u=DB.users.find(x=>x.username===username);if(!u)return;try{const result=await dmSendInvitation(u);await refreshUsers();showToast(result.message,result.deliveryStatus!=='sent');}catch(e){showToast(e.message,true);}};
+  dmRetryInvitation=async username=>{const u=DB.users.find(x=>x.username===username);if(!u)return;try{const result=await dmSendInvitation(u);await refreshUsers();showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}catch(e){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,'user invitation');}};
   saveUser=async()=>{
     if(!dmMayManage()||dmUserSaveBusy)return;
     dmUserSaveBusy=true;get('dmSaveUser').disabled=true;get('u_error').textContent='';
     try{
       const edit=get('u_edit_username').value,role=get('u_role').value,jobRole=get('u_designation').value,name=get('u_name').value.trim(),username=get('u_username').value.trim().toLowerCase(),permissions=role==='Owner'?{}:collectPermissionsFromForm();
       if(edit){const u=DB.users.find(x=>x.username===edit);if(!u?.userId)throw Error('Pending invitations must be revoked and reissued.');await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:role,p_designation:jobRole,p_permissions:permissions,p_active:u.accessStatus==='active'});showToast('Access updated.');}
-      else {if(!name||!emailValid(username))throw Error('Enter a name and valid email.');const result=await dmSendInvitation({username,name,role,jobRole,permissions});showToast(result.message,result.deliveryStatus!=='sent');}
+      else {if(!name||!emailValid(username)){const error=new Error('Enter a name and valid email.');error.userSafe=true;throw error;}const result=await dmSendInvitation({username,name,role,jobRole,permissions});showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}
       await refreshUsers();bootstrap.Modal.getInstance(get('userFormModal'))?.hide();
-    }catch(e){get('u_error').textContent=e.message;}
+    }catch(e){if(e.userSafe)get('u_error').textContent=e.message;else window.dmSupportError(e,'user access');}
     finally{dmUserSaveBusy=false;get('dmSaveUser').disabled=false;}
   };
   dmToggleUser=async username=>{const u=DB.users.find(x=>x.username===username);if(!u||!dmMayManage())return;try{
     if(u.invitationId){if(!confirm('Revoke this invitation?'))return;await rpc('dm_revoke_invite',{p_hotel:DB_KEY,p_invite:u.invitationId});}
     else{if(u.userId===identity.profile.id||!await dmAccessConfirm(u,u.accessStatus==='deactivated'))return;await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:u.role,p_designation:u.jobRole,p_permissions:u.permissions,p_active:u.accessStatus==='deactivated'});}
     await refreshUsers();showToast('Access updated.');
-  }catch(e){showToast(e.message,true);}};
+  }catch(e){window.dmSupportError(e,'user access');}};
+  window.dmAccountProfile=()=>identity?{...identity.profile,role:currentUser?.role||hotels.find(h=>h.id===sessionStorage.getItem('dm_cloud_hotel'))?.role||'Member'}:null;
+  window.dmAccountUpdate=async(field,value,password='')=>{
+    if(!identity?.profile?.id)throw Error('Sign in again.');
+    const err=message=>Object.assign(new Error(message),{userSafe:true});
+    if(field==='name'||field==='mobile'){
+      try{await rpc('dm_update_profile_field',{p_field:field,p_value:value});}
+      catch(e){if(e.code==='22023')throw err('Enter a valid '+(field==='name'?'name.':'phone number.'));throw e;}
+      await refresh();if(ready&&active)await refreshUsers();return 'Profile updated successfully.';
+    }
+    if(field!=='email'&&field!=='password')throw err('Invalid profile field.');
+    if(field==='email'&&!emailValid(value))throw err('Enter a valid email.');
+    if(field==='password'&&!dmPasswordPolicy(value))throw err(dmPasswordHint);
+    if(!password)throw err('Enter your current password.');
+    await flush();
+    try{const result=await auth(client.auth.signInWithPassword({email:identity.profile.email,password}));
+      if(result.user?.id!==identity.profile.id)throw Error('Account changed. Sign in again.');
+    }catch(e){if(e.code==='invalid_credentials')throw err('Incorrect current password.');throw e;}
+    try{
+      if(field==='email'){await auth(client.auth.updateUser({email:value},{emailRedirectTo:redirect()}));return 'Check your email for the confirmation message. Your address will update after verification.';}
+      await auth(client.auth.updateUser({password:value}));return 'Password changed successfully.';
+    }catch(e){if(e.code==='same_password')throw err('Choose a different password.');if(e.code==='weak_password')throw err(dmPasswordHint);if(e.status===429)throw err('Too many attempts. Try again later.');throw e;}
+  };
   dmProfileSave=async e=>{e.preventDefault();try{
     const p=dmAuthValue('dmProfileNew'),confirm=dmAuthValue('dmProfileConfirm');
     if(p||confirm){if(!dmPasswordPolicy(p)||p!==confirm)throw Error(dmPasswordHint+' Passwords must match.');await auth(client.auth.signInWithPassword({email:identity.profile.email,password:dmAuthValue('dmProfileOld')}));await auth(client.auth.updateUser({password:p}));}
@@ -399,7 +430,7 @@
   let notices=[];dmNotices=()=>notices;dmNoticeSave=rows=>{notices=rows;dmNoticeRender(dmUnreadOnly);};
   const baseToast=showToast;showToast=(msg,isError=false)=>baseToast(!isError&&(pending||running)?msg+' — cloud save pending.':msg,isError);
   dmBindAuth();
-  const disabledMessage=()=>{document.documentElement.removeAttribute('data-dm-auth-loading');dmAuthMessage('loginError','Backend is not configured. Set the Supabase URL and publishable key in config.js.');dmAuthMessage('signupError','Backend is not configured.');};
+  const disabledMessage=()=>{document.documentElement.removeAttribute('data-dm-resuming');document.documentElement.removeAttribute('data-dm-auth-loading');dmAuthMessage('loginError','Backend is not configured. Set the Supabase URL and publishable key in config.js.');dmAuthMessage('signupError','Backend is not configured.');};
   if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){disabledMessage();return;}
   try{
     const url=new URL(cfg.supabaseUrl);

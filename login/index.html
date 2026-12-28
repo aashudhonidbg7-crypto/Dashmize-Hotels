@@ -18,7 +18,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dashmize Hotels","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"https://hotel.dashmize.in/","description":"Hotel operations, reservations, guest management, billing, expenses and reconciliation software."}</script>
 <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons.css">
-<script src="config.js?v=20261228-auth3"></script>
+<script src="config.js?v=20261228-auth3"></script><script>
+try{var dmref=new URL(window.DASHMIZE_CONFIG.supabaseUrl).hostname.split('.')[0],dmq=new URLSearchParams(location.search);if(sessionStorage.getItem('sb-'+dmref+'-auth-token')&&!sessionStorage.getItem('dm_auth_verified_stage')&&!dmq.has('auth_token')&&!dmq.has('code')&&!dmq.has('recovery')&&!dmq.has('reset'))document.documentElement.setAttribute('data-dm-resuming','');}catch(e){}
+</script>
 <link rel="preload" as="script" href="assets/vendor/chart.umd.min.js">
 <link rel="stylesheet" href="assets/css/01-base.css?v=20261228-auth3">
 <link rel="stylesheet" href="assets/css/02-reconciliation-core.css?v=20261228-auth3">
@@ -211,13 +213,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // If loading a dependency fails, do not leave a permanent blank/loader.
   window.addEventListener('load',function(){setTimeout(function(){
     if(document.documentElement.hasAttribute('data-dm-auth-loading')){
-      document.documentElement.removeAttribute('data-dm-auth-loading');
+      if(!document.documentElement.hasAttribute('data-dm-resuming'))document.documentElement.removeAttribute('data-dm-auth-loading');
+      else document.getElementById('dmResumeRetry').hidden=false;
     }
   },12000)});
 })();
 </script>
+<link rel="stylesheet" href="assets/css/42-account-polish.css?v=20261228-account1">
 </head>
 <body>
+<div id="dmResumeScreen" role="status" aria-live="polite"><div class="dm-resume-spinner" aria-hidden="true"></div><span>Loading your workspace…</span><button id="dmResumeRetry" class="btn btn-outline-primary" hidden onclick="location.reload()">Retry</button></div>
 
 <!-- SIGN-IN: product showcase + compact authentication. Feature copy is deliberately
      kept in HTML so it is accessible and can be edited without changing the artwork. -->
@@ -1048,7 +1053,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/vendor/chart.umd.min.js"></script>
-<script src="assets/js/02-core-auth-state.js?v=20261228-otp4"></script>
+<script src="assets/js/02-core-auth-state.js?v=20261228-account1"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js?v=20261228-auth3"></script>
 <script src="assets/js/04-expenses-core.js?v=20261228-auth3"></script>
 <script src="assets/js/05-permissions.js?v=20261228-otp4"></script>
@@ -1144,7 +1149,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/35-bulk-invoice-and-vendors.js?v=20261228-auth3"></script>
 
-<script src="assets/js/36-user-access.js?v=20261228-auth3"></script>
+<script src="assets/js/36-user-access.js?v=20261228-account1"></script>
 
 
 <script src="assets/js/37-review-foundation.js?v=20261228-auth3"></script>
@@ -1163,7 +1168,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js?v=20261228-otp4"></script>
-<script src="assets/js/48-core-operations.js?v=20261228-otp4"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261228-account1"></script>
+<script src="assets/js/48-core-operations.js?v=20261228-account1"></script>
+<script src="assets/js/49-account-polish.js?v=20261228-account1"></script>
 </body>
 </html>

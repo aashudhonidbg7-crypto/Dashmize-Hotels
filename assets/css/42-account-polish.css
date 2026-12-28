@@ -1,0 +1,31 @@
+#dmResumeScreen{display:none}
+html[data-dm-resuming] #loginScreen,html[data-dm-resuming] #appShell{display:none!important}
+html[data-dm-resuming] #dmResumeScreen{position:fixed;inset:0;z-index:9999;background:#fff;color:#182a47;display:grid;place-content:center;justify-items:center;gap:16px;font-size:15px}
+.dm-resume-spinner{height:36px;width:36px;border:3px solid #e4e9f4;border-top-color:#3445a4;border-radius:50%;animation:dm-auth-spin .8s linear infinite}
+.dm-account-dialog{width:min(92vw,900px)!important;max-width:min(92vw,900px)!important;padding:0!important;overflow:hidden}
+.dm-account-dialog .dm-dialog-heading{padding:19px 26px;border-bottom:1px solid #e5e8ef}
+.dm-account-body{padding:24px 26px}
+.dm-account-summary{border:1px solid #d0d7ea;border-radius:9px;display:flex;align-items:center;gap:17px;padding:20px;margin-bottom:16px}
+.dm-account-avatar{width:52px;height:52px;display:grid;place-items:center;background:#f1f2fb;border-radius:50%;font-size:23px;color:#3445a4;flex:none}
+.dm-account-name{display:flex;align-items:center;gap:12px;font-size:19px;margin-bottom:5px}
+.dm-account-badge{background:#edf3ff;color:#284a9e;border:1px solid #d6e3ff;border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600}
+.dm-account-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,1.4fr) auto;align-items:center;gap:12px;padding:20px 8px;border-bottom:1px solid #eef0f5;font-size:15px}
+.dm-account-row:last-child{border:none}
+.dm-account-value{overflow-wrap:anywhere}
+.dm-account-edit,.dm-profile-close{color:#3445a4;border:0;background:transparent;font-weight:600;padding:7px 9px}
+.dm-profile-close{font-size:23px;line-height:1}
+.dm-account-editor{padding:22px 26px;max-width:600px;margin:0 auto}
+.dm-account-input{display:block;margin-bottom:15px;font-weight:500}
+.dm-account-input input{margin-top:6px;min-height:44px}
+.dm-account-show{display:flex;align-items:center;gap:7px;margin:10px 0}
+.dm-account-bars{display:flex;gap:5px;margin:0 0 7px}.dm-account-bars span{height:5px;border-radius:8px;background:#e2e7ef;flex:1}
+.dm-account-strength[data-level=weak] .dm-account-bars span:first-child{background:#ad4747}
+.dm-account-strength[data-level=fair] .dm-account-bars span:nth-child(-n+2){background:#d5972d}
+.dm-account-strength[data-level=strong] .dm-account-bars span{background:#149447}
+.dm-account-strength[data-level=strong] p{color:#148044}
+.dm-account-notice{padding:10px 13px;background:#edf8f1;border:1px solid #c5e6d2;border-radius:6px;color:#1b6940}
+@media(max-width:600px){.dm-account-body,.dm-account-editor{padding:16px}.dm-account-row{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:14px 2px}.dm-account-row>span:first-child{font-size:12px;color:#68758f}.dm-account-value{grid-column:1;grid-row:2}.dm-account-edit{grid-column:2;grid-row:1/3}.dm-account-summary{padding:14px}.dm-account-name{font-size:16px}}
+html[data-dm-staff] #loginScreen{display:flex!important;align-items:flex-start;justify-content:center;min-height:100vh;background:#fff}
+html[data-dm-staff] #loginScreen .dm-auth-showcase{display:none!important}
+html[data-dm-staff] #loginScreen .dm-auth-panel{width:100%;max-width:1100px;padding:38px 24px;min-height:100vh}
+html[data-dm-staff] #loginScreen .dm-auth-content{width:100%;max-width:1000px;margin:auto}

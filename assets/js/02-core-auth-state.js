@@ -207,6 +207,7 @@ function dmSyncLoginFormState(showError=false) {
 }
 
 function dmShowAuthPane(name) {
+  document.documentElement.removeAttribute('data-dm-resuming');
   document.documentElement.removeAttribute('data-dm-auth-loading');
   for(const [key,id] of Object.entries(dmAuthPanes)) dmAuthEl(id).hidden=key!==name;
   for(const id of ['loginError','signupError','fp_error1','fp_error2','dmInviteError','dmCheckEmailMessage','dmVerifyLinkError','dmVerifiedError'])dmAuthMessage(id);

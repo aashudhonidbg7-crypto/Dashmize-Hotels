@@ -87,8 +87,16 @@
    else if(advance){input.advancePaise=advance;input.advanceMode=val('b_advancePaymentMode')||'Cash';input.advanceReference=reference;if(input.advanceMode!=='Cash'&&!reference.trim()){bookingMessage('Enter the payment reference.');return false;}}
    bookingBusy=true;const button=get('confirmBookingBtn'),label=button.textContent;button.disabled=true;button.textContent='Saving…';
    try{
-     const result=await window.dmCoreCommand(editingBookingId?'booking.edit':'booking.create',input);
-     close('bookingModal');showToast('Reservation saved successfully.');
+     const isEdit=!!editingBookingId;
+     const result=await window.dmCoreCommand(isEdit?'booking.edit':'booking.create',input);
+     const saved=DB.bookings.find(row=>row.id===Number(result.id));
+     const modal=get('bookingModal');
+     const announce=()=>{if(isEdit){showToast('Reservation updated successfully.');return;}
+       const nights=Math.round((Date.parse(input.checkOut)-Date.parse(input.checkIn))/86400000);
+       const amount=nights*(saved?.rate??room.rate)+(saved?.extraPersonCharge??input.extraPaise/100)+(saved?.earlyMorningCharge??input.earlyPaise/100);
+       bookingSuccess('Booking Created Successfully','Room '+room.number+' · Booking #'+result.id+'\n'+input.checkIn+' – '+input.checkOut+'\nStay amount (before invoice tax): '+inr(amount),{kind:'booking',subtitle:'Your reservation is confirmed.',actions:[{label:'View Booking',run:()=>bookingSuccessView(Number(result.id))}]});
+     };
+     if(modal.classList.contains('show')){modal.addEventListener('hidden.bs.modal',announce,{once:true});close('bookingModal');}else announce();
      try{rerender();}catch(e){window.dmSupportError(e,'booking.refresh',undefined,'Reservation saved. Refresh to see the booking.');}
      return !!result;
    }catch(e){if(e.userSafe)bookingMessage(e.message);else if(!e.reported)window.dmSupportError(e,'booking.save');return false;}
@@ -96,8 +104,8 @@
   }catch(e){bookingMessage(e.message);return false;}
  }
  saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
- checkIn=id=>command('booking.checkin',{id});
- checkOut=id=>command('booking.checkout',{id});
+ checkIn=id=>command('booking.checkin',{id},()=>{const b=DB.bookings.find(x=>x.id===id),r=DB.rooms.find(x=>x.id===b?.roomId);bookingSuccess('Guest Checked In Successfully','Room '+(r?.number||'—')+' · Booking #'+id,{kind:'checkin',actions:[{label:'View Bookings',run:()=>showPage('bookings')}]});});
+ checkOut=id=>command('booking.checkout',{id},()=>bookingSuccess('Guest Checked Out Successfully','Booking #'+id,{kind:'checkin',subtitle:'The guest has checked out.',actions:[{label:'View Billing',run:()=>showPage('billing')}]}));
  cancelBooking=async id=>{if(await dashmizeDeleteConfirm('Cancel reservation?','This preserves reservation history. Payments require a refund review.'))await command('booking.cancel',{id});};
  deleteBooking=()=>showToast('Posted reservation history cannot be deleted. Cancel an eligible reservation instead.',true);
  bookingBulkAction=()=>showToast('Bulk booking updates are disabled until the transactional bulk API is implemented.',true);
