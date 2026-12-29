@@ -215,6 +215,7 @@
   const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
   window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);
   window.dmBillFile=(operation,id,file)=>privateFile('bill',operation,id,file);
+  window.dmBookingFile=(operation,id,file)=>privateFile('booking',operation,id,file);
   async function resolveIdentity(){
     const s=await auth(client.auth.getSession());if(!s.session)return null;
     const {user}=await auth(client.auth.getUser());if(!user?.email_confirmed_at)throw Error('Email verification required.');

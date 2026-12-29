@@ -81,6 +81,7 @@
    if(!isRoomAvailable(room.id,val('b_checkin'),val('b_checkout'),editingBookingId)){bookingMessage('This room is already reserved for these dates.');return false;}
    if([...document.querySelectorAll('.guest-extra-doc')].some(x=>x.files?.length)){bookingMessage('Guest document uploads are not available yet. Remove the files before saving.');return false;}
    const input={roomId:room.id,guestId:guest.id,checkIn:val('b_checkin'),checkOut:val('b_checkout'),numGuests:int(val('b_numguests'),'guest count'),source:val('b_source')||'Walk-in',sourceRef:val('b_source')==='Walk-in'?'':val('b_sourceBookingId'),extraPaise:paise(val('b_extraPersonCharge')),earlyPaise:paise(val('b_earlyMorningCharge')),additionalGuests:[...document.querySelectorAll('.guest-extra-name')].map(e=>e.value.trim()).filter(Boolean)};
+   if(!editingBookingId&&['Booking.com','Agoda','OYO','MakeMyTrip'].includes(input.source)&&!input.sourceRef.trim()){bookingMessage('Enter the reservation ID.');return false;}
    if(input.numGuests<1||input.numGuests>30||input.additionalGuests.length>input.numGuests-1){bookingMessage('Select between 1 and 30 guests and check the guest details.');return false;}
    const advance=paise(val('b_advanceAmount'));
    if(editingBookingId){input.id=editingBookingId;const original=DB.bookings.find(b=>b.id===editingBookingId);if(advance!==paise(original?.advanceAmount||0)){bookingMessage('Record advances as separate receipts.');return false;}}
