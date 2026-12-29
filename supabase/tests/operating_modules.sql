@@ -22,7 +22,7 @@ begin
  caught:=false;begin perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));exception when raise_exception then caught:=true;end;if not caught then raise exception 'PENDING KITCHEN CHECKOUT NOT BLOCKED';end if;
  foreach x in array array['"preparing"'::jsonb,'"ready"'::jsonb,'"served"'::jsonb] loop perform public.dm_core_command(h,gen_random_uuid(),'fnb.status',jsonb_build_object('id',o->'id','status',x));end loop;
  perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));
- perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('enabled',false,'thresholdPaise',0,'lowBps',0,'highBps',0,'effectiveFrom',d,'effectiveTo',d+365));
+ perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('registration','unregistered','effectiveFrom',d));
  inv:=public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id'));
  if (inv->>'totalPaise')::bigint<>30000 then raise exception 'FNB INVOICE TOTAL WRONG: %',inv;end if;
  o:=public.dm_core_command(h,gen_random_uuid(),'fnb.create',jsonb_build_object('label','Table 1','items',jsonb_build_array(jsonb_build_object('menuId',m->'id','qty',1))));

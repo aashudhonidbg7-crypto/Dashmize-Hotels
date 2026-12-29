@@ -27,7 +27,7 @@ begin
  perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));
  if public.dm_read_register(h,'rooms')->'rows'->0->>'status'<>'cleaning' then raise exception 'CHECKOUT DID NOT RELEASE ROOM';end if;
  caught:=false;begin perform public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id'));exception when raise_exception then caught:=true;end;if not caught then raise exception 'UNCONFIGURED TAX POLICY NOT BLOCKED';end if;
- perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('enabled',false,'thresholdPaise',0,'lowBps',0,'highBps',0,'effectiveFrom',d,'effectiveTo',d+365));
+ perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('registration','unregistered','effectiveFrom',d));
  inv:=public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id','discountPaise',500));
  if (inv->>'totalPaise')::bigint<>19500 or (inv->>'outstandingPaise')::bigint<>17500 then raise exception 'INVOICE MATH FAILED: %',inv;end if;
  caught:=false;begin perform public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id'));exception when raise_exception then caught:=true;end;if not caught then raise exception 'DUPLICATE INVOICE NOT BLOCKED';end if;

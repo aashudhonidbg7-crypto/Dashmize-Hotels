@@ -28,7 +28,7 @@ begin
  caught:=false;begin perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));exception when raise_exception then caught:=true;end;if not caught then raise exception 'PENDING KITCHEN CHECKOUT NOT BLOCKED';end if;
  foreach x in array array['"preparing"'::jsonb,'"ready"'::jsonb,'"served"'::jsonb] loop perform public.dm_core_command(h,gen_random_uuid(),'fnb.status',jsonb_build_object('id',o->'id','status',x));end loop;
  perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));
- perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('enabled',false,'thresholdPaise',0,'lowBps',0,'highBps',0,'effectiveFrom',d,'effectiveTo',d+365));
+ perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('registration','unregistered','effectiveFrom',d));
  ref:=public.dm_invoice_quote(h,(b->>'id')::bigint,0);
  if (ref->>'total')::bigint<>30000 or ref->>'validation' is not null then raise exception 'INVOICE QUOTE FAILED: %',ref;end if;
  inv:=public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id'));

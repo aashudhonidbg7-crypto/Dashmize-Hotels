@@ -72,7 +72,7 @@ async function quote(id){
  try{const q=await window.dmCoreQuery('dm_invoice_quote',{p_hotel:DB_KEY,p_booking:id,p_discount:dec($('bl_discount').value||'0','discount')});if(seq!==billSeq||currentBookingIdForBilling!==id||!$('billBreakdown'))return;currentQuote=q;
   $('fnbList').innerHTML=q.items.length?'<div class="table-responsive"><table class="table table-sm"><thead><tr><th>F&amp;B / KOT item</th><th>Qty</th><th>Amount</th><th>GST</th></tr></thead><tbody>'+q.items.map(l=>'<tr><td>'+safeText(l.item)+'</td><td>'+l.qty+'</td><td>'+money(l.amount)+'</td><td>'+money(l.gst)+'</td></tr>').join('')+'</tbody></table></div>':'<small class="text-muted">No served F&amp;B orders</small>';
   $('billBreakdown').innerHTML=billRows([['Accommodation',money(q.room)],['Additional charges',money(q.extras)],['Discount','− '+money(q.discount)],['Food & beverage',money(q.food)],['Room GST',q.roomTax===null?'Not configured':money(q.roomTax)],['F&B GST',money(q.foodTax)],['Total',q.total===null?'—':money(q.total)],['Advance received',money(q.advance)],['Balance due',q.outstanding===null?'—':money(q.outstanding)]]);
-  $('dmBillValidation').textContent=q.validation||'';$('dmBillTaxConfig').hidden=!q.validation||!/tax policy|GSTIN/i.test(q.validation);submit.disabled=!!q.validation;
+  $('dmBillValidation').textContent=q.validation||'';$('dmBillTaxConfig').hidden=!q.validation||!/tax policy|GSTIN|GST registration/i.test(q.validation);submit.disabled=!!q.validation;
  }catch(e){if(seq===billSeq&&$('dmBillValidation')){$('dmBillValidation').textContent=(e.message||'Unable to load invoice preview.').replace(/^DM_VALIDATION:/,'');if(!/^DM_VALIDATION:/.test(e.message||'')&&!e.userSafe)error(e,'Invoice preview');}}
 }
 openBillingFor=id=>{

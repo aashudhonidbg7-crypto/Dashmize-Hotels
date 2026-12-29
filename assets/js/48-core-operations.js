@@ -13,7 +13,7 @@
  function rerender(){window.dmCoreView(()=>{applyHotelName();const page=document.querySelector('.page.active')?.id;switch(page){case 'page-rooms':renderRooms();break;case 'page-guests':renderGuests();break;case 'page-bookings':renderBookings();break;case 'page-billing':renderBillingQueue();renderInvoiceList();break;default:renderDashboard();}});}
  async function command(action,input,after){
   let result;try{result=await window.dmCoreCommand(action,input);}catch(e){if(!e.reported){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,action);}return null;}
-  try{rerender();if(after)await after(result);showToast('Saved successfully.');}catch(e){window.dmSupportError(e,action,undefined,'Saved successfully. Refresh to see your updated records.');}return result;
+  try{rerender();if(after)await after(result);const messages={'room.create':'Room added successfully.','room.edit':'Room updated successfully.','room.archive':'Room archived successfully.','room.status':'Room status updated successfully.','guest.create':'Guest created successfully.','guest.edit':'Guest updated successfully.','guest.archive':'Guest archived successfully.','booking.cancel':'Booking cancelled successfully.','tax.configure':'GST settings updated successfully.','payment.record':'Payment recorded successfully.','payment.advance':'Advance recorded successfully.'};if(messages[action])showToast(messages[action]);}catch(e){window.dmSupportError(e,action,undefined,'Saved successfully. Refresh to see your updated records.');}return result;
  }
  let formId=0;
  function form(title,fields,run){
@@ -99,7 +99,7 @@
        bookingSuccess('Booking Created Successfully',baseDetail,{kind:'booking',subtitle:'Your reservation is confirmed.',actions:[{label:'View Booking',run:()=>bookingSuccessView(Number(result.id))}]});
        // Never substitute a hard-coded GST rate. Display an estimate only from the configured hotel policy.
        window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY}).then(policy=>{
-         if(!policy||!policy.enabled||input.checkIn<policy.effective_from||addDays(input.checkOut,-1)>policy.effective_to)return;
+         if(!policy||!policy.policy_version||!policy.enabled||input.extraPaise||input.earlyPaise||input.checkIn<policy.effective_from||addDays(input.checkOut,-1)>policy.effective_to)return;
          const ratePaise=Math.round((saved?.rate??room.rate)*100),bps=ratePaise<=policy.threshold_paise?policy.low_bps:policy.high_bps;
          const taxPaise=Math.round(Math.round(amount*100)*bps/10000);
          if(get('dmSuccessDialog')?.open&&get('dmSuccessDetail')?.textContent===baseDetail)get('dmSuccessDetail').textContent=baseDetail+'\nEstimated GST: '+inr(taxPaise/100);
@@ -146,17 +146,17 @@
    const format=document.querySelector('input[name="dmInvoiceFormat"]:checked')?.value||'dashmize';
    Object.assign(DB.settings,{legalName:val('bs_legalname'),gstin:val('bs_gstin').toUpperCase(),email:val('bs_email'),phone:val('bs_phone'),address:val('bs_address'),propertyStateCode:val('bs_propertyState'),invoiceFormat:format,invoiceFormatVersion:2,companyLogo:dmPendingCompanyLogo,invoiceBank:dmReadBankSettings()});
    if(!DB.settings.legalName||!get('bs_email').checkValidity())throw Error('Enter business name and valid email.');
-   saveDB(DB);await window.dmCoreFlush();applyHotelName();close('businessSettingsModal');showToast('Business settings saved to server.');
+   saveDB(DB);await window.dmCoreFlush();applyHotelName();close('businessSettingsModal');showToast('Business settings updated successfully.');
   }catch(e){DB.settings=old;showToast(e.message,true);}
  };
- // Explicit tax policy in Business settings (administrator must supply UAT policy).
+ // GST registration is explicit; statutory room rates are server-managed.
  async function taxConfig(){
   try{
    const p=await window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY});
-   form('UAT room tax policy',[{name:'enabled',label:'Configured tax treatment',options:[['false','No tax (test only)'],['true','Configured local tax']],value:p?String(p.enabled):'false'},{name:'threshold',label:'Nightly rate threshold (₹)',type:'number',step:'0.01',value:p?p.threshold_paise/100:''},{name:'low',label:'Lower rate (%)',type:'number',step:'0.01',value:p?p.low_bps/100:''},{name:'high',label:'Higher rate (%)',type:'number',step:'0.01',value:p?p.high_bps/100:''},{name:'from',label:'Effective from',type:'date',value:p?.effective_from||''},{name:'to',label:'Effective to',type:'date',value:p?.effective_to||''}],async v=>{
-    const r=await command('tax.configure',{enabled:v.enabled==='true',thresholdPaise:paise(v.threshold),lowBps:paise(v.low),highBps:paise(v.high),effectiveFrom:v.from,effectiveTo:v.to});if(!r)return false;
+   form('GST registration & room tax',[{name:'registration',label:'GST registration status',options:[['','Select status'],['regular','Regular GST registered'],['unregistered','Not registered under GST']],value:p?.policy_version?(p.enabled?'regular':'unregistered'):''},{name:'effectiveFrom',label:'Effective date',type:'date',value:p?.policy_version?p.effective_from:todayISO()}],async v=>{
+    const r=await command('tax.configure',{registration:v.registration,effectiveFrom:v.effectiveFrom});if(!r)return false;
    });
-  }catch(e){showToast(e.message,true);}
+  }catch(e){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,'gst.registration');}
  }
  // Customer-facing booking IDs have independent, server-allocated sequences.
  let numberingLoading=false;
@@ -192,7 +192,7 @@
   }catch(e){window.dmSupportError(e,'booking numbering');}finally{numberingLoading=false;}
  }
  const baseBusiness=dmBusinessHub;
- dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('Room tax policy (UAT)',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|room tax policy|automatic invoice delivery/i.test(card.textContent)){card.disabled=true;card.title='Not connected to V2 backend';}
+ dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('GST registration & room tax',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|GST registration & room tax|automatic invoice delivery/i.test(card.textContent)){card.disabled=true;card.title='Integration not yet available';}
   if(currentUser?.role==='Owner'){const card=btn('',bookingNumbering,'dmv-settings-card');card.innerHTML='<i class="bi bi-hash"></i><span><b>Booking ID settings</b><small>Set prefix and automatic numbering</small></span><i class="bi bi-chevron-right"></i>';grid.append(card);}
  }};
  // Block unsupported legacy navigation/actions rather than presenting fake saved results.

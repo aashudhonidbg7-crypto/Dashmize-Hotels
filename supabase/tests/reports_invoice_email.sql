@@ -13,7 +13,7 @@ begin
  b:=public.dm_core_command(h,gen_random_uuid(),'booking.create',jsonb_build_object('roomId',r->'id','guestId',g->'id','checkIn',d,'checkOut',d+2,'numGuests',1));
  perform public.dm_core_command(h,gen_random_uuid(),'booking.checkin',jsonb_build_object('id',b->'id'));
  perform public.dm_core_command(h,gen_random_uuid(),'booking.checkout',jsonb_build_object('id',b->'id'));
- perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('enabled',false,'thresholdPaise',0,'lowBps',0,'highBps',0,'effectiveFrom',d,'effectiveTo',d+365));
+ perform public.dm_core_command(h,gen_random_uuid(),'tax.configure',jsonb_build_object('registration','unregistered','effectiveFrom',d));
  i:=public.dm_core_command(h,gen_random_uuid(),'invoice.issue',jsonb_build_object('bookingId',b->'id'));
  if public.dm_invoice_email_settings(h)->'jobs'->0->>'status'<>'queued' then raise exception 'Invoice not queued';end if;
  j:=public.dm_invoice_email_claim(h,(i->>'id')::bigint);
