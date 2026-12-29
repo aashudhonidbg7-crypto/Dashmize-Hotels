@@ -291,7 +291,7 @@
   doLogin=async()=>{
     if(!client)return dmAuthMessage('loginError','Backend connection is not configured.');
     if(dmLoginInProgress||!dmLoginIdentifierValid())return;
-    dmLoginInProgress=true;const submit=get('dmLoginSubmit');submit.disabled=true;submit.textContent='Signing in…';submit.setAttribute('aria-busy','true');
+    dmLoginInProgress=true;const submit=get('dmLoginSubmit');submit.disabled=true;submit.innerHTML='<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in…';document.documentElement.setAttribute('data-dm-signing-in','');submit.setAttribute('aria-busy','true');
     dmAuthMessage('loginError');
     const email=dmAuthValue('loginUser').trim().toLowerCase();
     try{
@@ -301,7 +301,7 @@
       if(get('dmRememberEmail').checked)localStorage.setItem('dm_remembered_username',email);else localStorage.removeItem('dm_remembered_username');
       get('loginPass').value='';document.documentElement.setAttribute('data-dm-auth-loading','');await boot();
     }catch(e){showLoginError(e,email);}
-    finally{dmLoginInProgress=false;submit.textContent='Log in';submit.removeAttribute('aria-busy');dmSyncLoginFormState(true);}
+    finally{document.documentElement.removeAttribute('data-dm-signing-in');dmLoginInProgress=false;submit.textContent='Log in';submit.removeAttribute('aria-busy');dmSyncLoginFormState(true);}
   };
   doSignup=async()=>dmAuthBusy('dmSignupSubmit','signupError',async()=>{
     if(!client)return dmAuthMessage('signupError','Backend connection is not configured.');

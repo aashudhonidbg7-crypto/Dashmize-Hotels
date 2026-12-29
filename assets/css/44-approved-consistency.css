@@ -1,0 +1,45 @@
+/* Refinements to the approved theme, not a separate visual system. */
+#dmSuccessDialog{width:min(470px,calc(100vw - 28px));border-radius:18px}
+#dmSuccessDialog .dm-success-inner{padding:18px 22px 25px}
+#dmSuccessDialog .dm-success-symbol{width:74px;height:74px;margin:4px auto 12px;box-shadow:0 0 0 6px #f3f7ff}
+#dmSuccessDialog .dm-success-symbol i{width:54px;height:54px;font-size:28px}
+#dmSuccessDialog[data-kind=checkin] .dm-success-symbol i{background:#249e58}
+#dmSuccessDialog h2,#dmSuccessTitle{font-size:20px!important;line-height:1.3}
+#dmSuccessDialog p,#dmSuccessDialog .dm-success-detail{font-size:13px;line-height:1.4}
+#dmSuccessDialog button:not(.dm-success-close){min-height:32px;padding:7px 13px;font-size:13px}
+html[data-dm-signing-in] #loginScreen .dm-auth-loading-pane{display:none!important}
+html[data-dm-signing-in] #loginScreen .dm-auth-content>.dm-auth-pane:not([hidden]){display:block!important}
+#dmOrgPanel{position:fixed!important;inset:0 0 0 auto!important;transform:none!important;width:min(330px,100vw)!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;overflow:auto;z-index:1100}
+#dmAddDialog{width:min(400px,calc(100vw - 24px))!important}
+.dm-org-actionbar{position:absolute!important;top:50%!important;right:28px!important;left:auto!important;bottom:auto!important;transform:translateY(-50%);min-width:116px!important}
+.dm-org-actionbar button{color:#202733!important}
+#userAccessModal .modal-dialog{max-width:min(960px,calc(100vw - 24px))}
+#appShell :is(.dmv-toolbar,.fb-toolbar,.expense-toolbar) .form-control-sm{width:180px;max-width:100%;height:30px;min-height:30px;padding:4px 8px;font-size:12px}
+#appShell :is(.dmv-toolbar,.fb-toolbar,.expense-toolbar) .btn-sm{height:30px;min-height:30px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-size:12px}
+#appShell :is(.dmv-register,.fb-table,.exp-register) th{background:#f7f8fa;font-size:12px;font-weight:500;white-space:nowrap}
+#appShell :is(.dmv-register,.fb-table,.exp-register) :is(td,th){padding:7px 10px;min-height:36px;vertical-align:middle}
+#appShell .dmv-register td{font-size:12px}
+.dmv-register input[type=checkbox]{width:14px;height:14px;appearance:auto;accent-color:#343c97}
+.dm-register-scroll thead{position:sticky;top:0;z-index:2}
+#appShell .dmv-footer>div{display:flex;align-items:center;gap:3px}
+#appShell .dmv-footer select{height:30px;min-width:65px;border:1px solid #dce1e8;border-radius:5px;background:#fff}
+#appShell .dmv-footer button{width:28px;height:28px;padding:0;min-width:28px}
+.dm-columns-popover{position:fixed;z-index:2000;background:white;color:#202733;box-shadow:0 4px 24px #16223d30;border:1px solid #e0e5ec;border-radius:8px;padding:10px;max-height:min(75vh,450px);overflow:auto;min-width:170px}
+.dm-columns-popover label{display:flex;gap:8px;font-size:12px;padding:5px}
+.dm-document-link{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;color:#202733;font:inherit}
+.dm-document-link i{font-size:18px}.dm-document-link:hover span{text-decoration:underline}
+.dm-native-file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;clip-path:inset(50%)}
+.dm-browse-zone{cursor:pointer;position:relative;display:flex!important;flex-direction:column;align-items:center;gap:7px;padding:22px!important;min-height:140px;border:1px dashed #c5c9dc!important;background:#fafbfe!important}
+.dm-browse-zone:focus-within,.dm-browse-zone.dm-dragging{outline:2px solid #3b479e;outline-offset:2px}
+.dm-browse-zone .dm-browse-action{color:#343f98;font-size:13px;font-weight:600}
+.dm-upload-selection{max-height:180px;overflow:auto;font-size:12px;margin-top:8px}
+.dm-upload-selection>div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e8eaf0;padding:4px}
+.dm-upload-selection span{overflow-wrap:anywhere}
+.dm-batch-progress{margin:12px 0;font-size:12px;color:#176936}.dm-batch-progress p{margin:0 0 5px}.dm-batch-progress progress{width:100%;height:6px;accent-color:#239b58}
+.dm-review-nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;border-bottom:1px solid #e3e6ec;padding:0 0 10px;margin:0 0 12px;font-size:12px}
+.dm-exp-shared-register,.dm-exp-upload-register{min-height:0;flex:1;display:flex;flex-direction:column}
+#page-expenses .dmv-money-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dm-insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.dm-insight-grid article{border:1px solid #e0e5ed;padding:14px;border-radius:8px}.dm-insight-grid p{font-size:13px;line-height:1.5;margin:7px 0}
+#userFormModal .modal-dialog{max-width:min(530px,calc(100vw - 24px))}
+#userFormModal .modal-body{max-height:calc(100dvh - 160px);overflow:auto}
+#page-expenses .subtab-body[hidden],#page-expenses [hidden]{display:none!important}

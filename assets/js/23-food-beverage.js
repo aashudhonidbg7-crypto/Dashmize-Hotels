@@ -60,7 +60,7 @@ function fbRender(){
   byId('fbStats').hidden=true;byId('fbStats').innerHTML=stats.map(([k,v,icon,c])=>`<div class="fb-stat ${c}"><i class="bi bi-${icon}"></i><div><small>${k}</small><strong>${v}</strong></div></div>`).join('');
   byId('fbTabs').innerHTML=Object.entries(fbViews).map(([k,v])=>`<button class="${fbView===k?'active':''}" onclick="fbTab('${k}')">${v}</button>`).join('');
   const root=byId('fbContent');
-  byId('fbAddOrder').hidden=!can('fnb','create')||!['orders','kitchen'].includes(fbView);byId('fbUploadTop').hidden=!can('fnb','create')||fbView==='menu';
+  byId('fbAddOrder').hidden=!can('fnb','create');byId('fbUploadTop').hidden=!can('fnb','create');
   if(fbView==='kitchen'){
     const orders=d.orders.filter(o=>Object.hasOwn(fbNext,o.status));
     root.innerHTML='<div class="fb-grid">'+orders.map(o=>`<article class="fb-kot"><div class="d-flex justify-content-between align-items-start"><h5>${safeText(fbNumber(o))}</h5>${fbBadge(o.status)}</div><p class="small text-muted">Room ${safeText(o.room||fbRoom(fbBooking(o.bookingId)))} · ${safeText(o.guest||fbGuest(fbBooking(o.bookingId)))}</p><hr>${o.lines.map(l=>`<div class="d-flex justify-content-between mb-2"><span>${safeText(l.name)} <small class="text-muted">${safeText(l.remarks||'')}</small></span><b>× ${l.qty}</b></div>`).join('')}<hr><div class="d-flex gap-2 align-items-center"><button class="btn btn-sm btn-outline-secondary" onclick="fbTicket('${o.id}')">View KOT</button>${can('fnb','edit')?`<button class="btn btn-sm btn-outline-primary" onclick="fbMove('${o.id}','${fbNext[o.status]}')">${fbMoveLabel(fbNext[o.status])}</button>`:''}</div></article>`).join('')+'</div>';
