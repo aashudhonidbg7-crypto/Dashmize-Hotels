@@ -3,8 +3,8 @@ let dmResourceKind=0,dmResourceDetailId=null,dmResourceDate=dmvToday(),dmRestaur
 const dmResourceNames=['Room Management','Banquet Management','Restaurant Management'];
 function dmResourceInit(){
  const d=dmvData();if(d.resourcesInitialised)return d;
- for(const r of DB.rooms.filter(r=>!dmIsHotelRoom(r))){if(/restaur/i.test(r.type)){let outlet=d.restaurants.find(x=>x.name==='Hotel Restaurant');if(!outlet){outlet={id:dmvId(),name:'Hotel Restaurant',floor:String(r.floor||''),notes:''};d.restaurants.push(outlet)}d.tables.push({id:dmvId(),name:'Table '+r.number,restaurantId:outlet.id,floor:r.floor,capacity:4,active:true,legacyId:r.id});}else d.banquets.push({id:dmvId(),name:'Banquet '+r.number,floor:String(r.floor||''),capacity:100,rate:+r.rate||0,active:true,notes:r.details||'',legacyId:r.id});}
- if(!DB.settings.legalName&&DB.rooms.length&&d.banquets.length===0&&d.restaurants.length===0){d.banquets.push({id:dmvId(),name:'Grand Banquet Hall',floor:'1',capacity:100,rate:25000,active:true,notes:'Demo venue'});let id=dmvId();d.restaurants.push({id,name:'Hotel Restaurant',floor:'Ground',notes:'Demo outlet'});for(let i=1;i<=8;i++)d.tables.push({id:dmvId(),restaurantId:id,name:'Table '+String(i).padStart(2,'0'),capacity:i<=4?4:6,active:true});}
+ for(const r of DB.rooms.filter(r=>!dmIsHotelRoom(r))){if(/restaur/i.test(r.type)){if(d.restaurantMasterConnected)continue;let outlet=d.restaurants.find(x=>x.name==='Hotel Restaurant');if(!outlet){outlet={id:dmvId(),name:'Hotel Restaurant',floor:String(r.floor||''),notes:''};d.restaurants.push(outlet)}d.tables.push({id:dmvId(),name:'Table '+r.number,restaurantId:outlet.id,floor:r.floor,capacity:4,active:true,legacyId:r.id});}else d.banquets.push({id:dmvId(),name:'Banquet '+r.number,floor:String(r.floor||''),capacity:100,rate:+r.rate||0,active:true,notes:r.details||'',legacyId:r.id});}
+ if(!d.restaurantMasterConnected&&!DB.settings.legalName&&DB.rooms.length&&d.banquets.length===0&&d.restaurants.length===0){d.banquets.push({id:dmvId(),name:'Grand Banquet Hall',floor:'1',capacity:100,rate:25000,active:true,notes:'Demo venue'});let id=dmvId();d.restaurants.push({id,name:'Hotel Restaurant',floor:'Ground',notes:'Demo outlet'});for(let i=1;i<=8;i++)d.tables.push({id:dmvId(),restaurantId:id,name:'Table '+String(i).padStart(2,'0'),capacity:i<=4?4:6,active:true});}
  d.resourcesInitialised=true;return d;
 }
 function dmResourceRows(k=dmResourceKind){const d=dmResourceInit();return k===0?DB.rooms.filter(dmIsHotelRoom):k===1?d.banquets:d.tables.filter(x=>!dmRestaurantFilter||x.restaurantId===dmRestaurantFilter);}
@@ -17,7 +17,7 @@ function dmResourceOpen(id){dmResourceDetailId=String(id);dmResourceDetailTab='o
 function dmResourceBack(){dmResourceDetailId=null;renderRooms();}
 function renderRooms(){
  const grid=byId('roomGrid');if(!grid)return;
- const d=dmResourceInit(),k=dmResourceKind,detail=dmResourceDetailId&&dmResBy(k,dmResourceDetailId);
+ const d=dmResourceInit();if(dmRestaurantFilter&&!d.restaurants.some(x=>x.id===dmRestaurantFilter))dmRestaurantFilter='';const k=dmResourceKind,detail=dmResourceDetailId&&dmResBy(k,dmResourceDetailId);
  byId('dmResourceTitle').textContent=dmResourceNames[k];
  byId('dmResourcePrev').hidden=k===0;byId('dmResourceNext').hidden=k===2;
  byId('dmResourceTools').innerHTML=detail?'':k===0?'': '<div class="d-flex gap-2 align-items-center mb-3 flex-wrap"><label class="small text-muted">Availability date <input type="date" class="form-control form-control-sm" value="'+dmResourceDate+'" onchange="dmResourceDate=this.value;renderRooms()"></label>'+(k===2?'<label class="small text-muted">Restaurant <select class="form-select form-select-sm" onchange="dmRestaurantFilter=this.value;renderRooms()"><option value="">All restaurants</option>'+d.restaurants.map(r=>'<option value="'+r.id+'" '+(r.id===dmRestaurantFilter?'selected':'')+'>'+dmvEscape(r.name)+'</option>').join('')+'</select></label>':'')+(can('rooms','create')?'<button class="btn btn-sm btn-primary ms-auto" onclick="dmResEdit('+k+')">+ '+(k===1?'Add Banquet':'Add Table')+'</button>':'')+'</div>';
@@ -32,12 +32,43 @@ function dmResourceMaster(){
  dmRenderResMaster(k);
 }
 function dmRenderResMaster(k){const el=byId('dmResMasterList');if(!el)return;dmvRegister(el,{key:'resources-'+k,rows:k===1?dmvData().banquets:dmvData().tables,columns:[{key:'name',label:'Name'},{key:'capacity',label:'Capacity'},{key:'floor',label:k===1?'Floor':'Restaurant',value:r=>k===1?r.floor:dmvData().restaurants.find(x=>x.id===r.restaurantId)?.name,filter:true},{key:'active',label:'Status',value:r=>r.active===false?'Inactive':'Active',filter:true}],actions:r=>[['Edit',()=>dmResEdit(k,r.id)],['View details',()=>{bootstrap.Modal.getInstance(byId('v2Modal'))?.hide();dmResourceOpen(r.id)}]],selectable:false});}
-function dmResOutlet(id){const d=dmvData(),r=d.restaurants.find(x=>x.id===id);if(!can('rooms',r?'edit':'create'))return;dmvForm(r?'Edit restaurant':'Add restaurant',[{name:'name',label:'Restaurant name',value:r?.name,required:true},{name:'floor',label:'Floor / location',value:r?.floor,required:true},{name:'notes',label:'Notes',type:'textarea',wide:true,value:r?.notes}],v=>{if(d.restaurants.some(x=>x.id!==id&&x.name.toLowerCase()===v.name.trim().toLowerCase()))return 'Restaurant already exists.';let obj={...v,name:v.name.trim()};if(r)Object.assign(r,obj);else d.restaurants.push({...obj,id:dmvId()});dmvLog('Restaurant','Master updated',obj.name);dmvSave();renderRooms();if(byId('dmResMasterList')){bootstrap.Modal.getInstance(byId('v2Modal'))?.hide();}showToast('Restaurant saved.');});}
-function dmResEdit(k,id){const d=dmvData(),r=id?dmResBy(k,id):null;if(!can('rooms',r?'edit':'create'))return;if(k===2&&!d.restaurants.length)return dmResOutlet();
- let fields=[{name:'name',label:k===1?'Banquet name':'Table name / number',value:r?.name,required:true},{name:'capacity',label:k===1?'Guest capacity':'Seats',type:'number',min:1,value:r?.capacity||4,required:true}];
- if(k===1)fields.push({name:'floor',label:'Floor / location',value:r?.floor,required:true},{name:'rate',label:'Slot rate (₹)',type:'number',step:'0.01',min:0,value:r?.rate||0,required:true});else fields.push({name:'restaurantId',label:'Restaurant',options:d.restaurants.map(x=>[x.id,x.name]),value:r?.restaurantId,required:true});
- fields.push({name:'active',label:'Availability setting',options:[['yes','Active'],['no','Inactive']],value:r?.active===false?'no':'yes'},{name:'notes',label:'Facilities / notes',wide:true,type:'textarea',value:r?.notes});
- dmvForm((r?'Edit ':'Add ')+(k===1?'banquet':'table'),fields,v=>{const rows=k===1?d.banquets:d.tables;if(!v.name.trim())return 'Enter a name.';if(rows.some(x=>x.id!==id&&x.name.toLowerCase()===v.name.trim().toLowerCase()&&(k===1||x.restaurantId===v.restaurantId)))return 'Name already in use.';if(v.active==='no'&&r&&dmResReservations(k,id).some(x=>['in_use','confirmed'].includes(x.status)&&x.date>=dmvToday()))return 'Cancel or complete reservations before deactivating.';const data={...v,name:v.name.trim(),capacity:+v.capacity,rate:+v.rate||0,active:v.active==='yes'};if(r)Object.assign(r,data);else rows.push({...data,id:dmvId()});dmvLog(dmResourceNames[k],'Master saved',data.name);dmvSave();renderRooms();dmRenderResMaster(k);showToast('Resource saved.')});
+async function dmResMasterSave(action,input,success){
+ try{
+  if(!window.dmCoreCommand){window.dmSupportError?.(Error('Restaurant service unavailable'),action);return false;}
+  await window.dmCoreCommand(action,input);
+  window.dmCoreView(()=>{renderRooms();if(byId('dmResMasterList')&&byId('v2Modal')?.classList.contains('show'))dmResourceMaster();});
+  showToast(success);
+ }catch(e){if(e.userSafe)return e.message;if(!e.reported)window.dmSupportError?.(e,action);return false;}
+}
+function dmResOutlet(id){
+ const r=dmvData().restaurants.find(x=>x.id===id);if(id&&!r)return;if(!can('rooms',r?'edit':'create'))return;
+ dmvForm(r?'Edit restaurant':'Add restaurant',[{name:'name',label:'Restaurant name',value:r?.name,required:true},{name:'floor',label:'Floor / location',value:r?.floor,required:true},{name:'notes',label:'Notes',type:'textarea',wide:true,value:r?.notes}],v=>{
+  if(!v.name.trim()||!v.floor.trim())return 'Enter restaurant name and location.';
+  if(v.name.trim().length>100||v.floor.trim().length>100||v.notes.length>1000)return 'Name, location or notes are too long.';
+  return dmResMasterSave(r?'restaurant.edit':'restaurant.create',{...(r?{id:r.id}:{}),name:v.name.trim(),floor:v.floor.trim(),notes:v.notes},r?'Restaurant updated successfully.':'Restaurant added successfully.');
+ });
+}
+function dmResEdit(k,id){
+ const d=dmvData(),r=id?dmResBy(k,id):null;if(id&&!r)return;if(!can('rooms',r?'edit':'create'))return;
+ let fields=[{name:'name',label:k===1?'Banquet name':'Table name / number',value:r?.name,required:true},{name:'capacity',label:k===1?'Guest capacity':'Seats',type:'number',min:1,...(k===2?{max:1000}:{}),value:r?.capacity||4,required:true}];
+ if(k===1)fields.push({name:'floor',label:'Floor / location',value:r?.floor,required:true},{name:'rate',label:'Slot rate (₹)',type:'number',step:'0.01',min:0,value:r?.rate||0,required:true});
+ else if(d.restaurants.length)fields.push({name:'restaurantId',label:'Restaurant',options:[['','Select restaurant'],...d.restaurants.map(x=>[x.id,x.name])],value:r?.restaurantId||dmRestaurantFilter||(d.restaurants.length===1?d.restaurants[0].id:''),required:true});
+ else fields.push({name:'restaurantName',label:'Restaurant name',placeholder:'Main Restaurant',required:true},{name:'restaurantFloor',label:'Floor / location',required:true});
+ fields.push({name:'active',label:'Status',options:[['yes','Active'],['no','Inactive']],value:r?.active===false?'no':'yes'},{name:'notes',label:'Notes',wide:true,type:'textarea',value:r?.notes});
+ dmvForm((r?'Edit ':'Add ')+(k===1?'banquet':'table'),fields,v=>{
+  if(!v.name.trim())return 'Enter a name.';
+  if(k===2&&(!Number.isInteger(+v.capacity)||+v.capacity<1||+v.capacity>1000))return 'Enter a valid capacity.';
+  if(v.active==='no'&&r&&dmResReservations(k,id).some(x=>['in_use','confirmed'].includes(x.status)&&x.date>=dmvToday()))return 'Cancel or complete reservations before deactivating.';
+  if(k===2){
+   if(v.name.trim().length>100||v.notes.length>1000)return 'Name or notes are too long.';
+   if(!v.restaurantId&&(!v.restaurantName?.trim()||!v.restaurantFloor?.trim()))return 'Enter restaurant name and location.';
+   if(v.restaurantName?.trim().length>100||v.restaurantFloor?.trim().length>100)return 'Restaurant name or location is too long.';
+   const data={...(r?{id:r.id}:{}),name:v.name.trim(),capacity:+v.capacity,active:v.active==='yes',notes:v.notes,...(v.restaurantId?{restaurantId:v.restaurantId}:{restaurantName:v.restaurantName.trim(),restaurantFloor:v.restaurantFloor.trim()})};
+   return dmResMasterSave(r?'table.edit':'table.create',data,r?'Table updated successfully.':'Table added successfully.');
+  }
+  const rows=d.banquets;if(rows.some(x=>x.id!==id&&x.name.toLowerCase()===v.name.trim().toLowerCase()))return 'Name already in use.';
+  const data={...v,name:v.name.trim(),capacity:+v.capacity,rate:+v.rate||0,active:v.active==='yes'};if(r)Object.assign(r,data);else rows.push({...data,id:dmvId()});dmvLog(dmResourceNames[k],'Master saved',data.name);if(!dmvSave())return false;renderRooms();dmRenderResMaster(k);showToast(r?'Banquet updated successfully.':'Banquet added successfully.');
+ });
 }
 function dmResourceLogs(){const k=dmResourceKind;if(k===0)return roomLogs();const logs=dmvData().activity.filter(x=>x.area===dmResourceNames[k]||k===0&&x.area==='Rooms');previewModal(dmResourceNames[k]+' · Activity Logs',dmvSimpleTable(['Date','Action','Reference','By'],logs.slice().reverse().map(x=>[dmvEscape(fbDate(x.date)),dmvEscape(x.action),dmvEscape(x.ref),dmvEscape(x.by)])));}
 function dmResReserve(k,id){if(!can('rooms','edit')||!can('bookings','create'))return;const r=dmResBy(k,id);if(!r||r.active===false)return showToast('Resource is inactive.',true);dmvForm(k===1?'Reserve banquet':'Reserve table',[{name:'guest',label:'Guest / event name',required:true,wide:true},{name:'phone',label:'Contact number',type:'tel'},{name:'date',label:'Date',type:'date',value:dmResourceDate,min:dmvToday(),required:true},{name:'start',label:'Start time',type:'time',value:'12:00',required:true},{name:'end',label:'End time',type:'time',value:'14:00',required:true},{name:'people',label:'Guests',type:'number',min:1,max:r.capacity,value:Math.min(2,r.capacity),required:true},{name:'rate',label:'Venue charge (₹, before tax)',type:'number',min:0,step:'0.01',value:k===1?r.rate:0,required:true},{name:'status',label:'Status',options:[['confirmed','Booked'],['in_use','In use']]},{name:'notes',label:'Requirements / notes',wide:true,type:'textarea'}],v=>{if(!v.guest.trim()||v.end<=v.start)return 'Enter a guest and valid time range.';if(dmResReservations(k,id).some(a=>a.date===v.date&&['confirmed','in_use'].includes(a.status)&&a.start<v.end&&a.end>v.start))return 'This slot overlaps an existing reservation.';if(v.status==='in_use'&&v.date!==dmvToday())return 'In use is available for today only.';const entry={...v,id:dmvId(),resourceId:r.id,kind:k,rate:+v.rate,people:+v.people,created:new Date().toISOString()};dmvData().reservations.push(entry);dmvLog(dmResourceNames[k],'Reservation created',dmResName(k,r));dmvSave();renderRooms();setTimeout(()=>bookingSuccess('Reservation Confirmed Successfully',dmResName(k,r)+' · '+v.date+' · '+v.start+'–'+v.end,{subtitle:'Reservation saved in this review workspace.'}),50);});}
