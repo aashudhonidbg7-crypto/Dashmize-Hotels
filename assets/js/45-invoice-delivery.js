@@ -28,49 +28,20 @@ function dm26Phone(value){
 function dm26Email(value){
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||'').trim());
 }
-function dm26InvoiceDeliverySettings(){
-  if(!dmvOwner())return showToast('Owner access required.',true);
-  const s=dm26DeliveryPreferences(),connected=!!dm26DeliveryEndpoint();
-  const dialog=dmvForm('Automatic invoice delivery',[
-    {name:'email',label:'Send tax invoice by email',options:[['off','Off'],['on','On — automatically after invoice issue']],value:s.email?'on':'off',wide:true},
-    {name:'senderEmail',label:'Hotel sender email',type:'email',value:s.senderEmail||DB.settings.email||'',wide:true,placeholder:'billing@hotel.example'},
-    {name:'whatsapp',label:'Send tax invoice by WhatsApp',options:[['off','Off'],['on','On — with guest consent']],value:s.whatsapp?'on':'off',wide:true},
-    {name:'senderWhatsApp',label:'Hotel registered WhatsApp Business number',type:'tel',value:s.senderWhatsApp||'',wide:true,placeholder:'+91 98765 43210'}
-  ],v=>{
-    if(v.email==='on'&&!dm26Email(v.senderEmail))return 'Enter the hotel sender email.';
-    if(v.whatsapp==='on'&&!dm26Phone(v.senderWhatsApp))return 'Enter the registered WhatsApp Business number with country code.';
-    const settings=dmvData().settings,previous=settings.invoiceDelivery;
-    settings.invoiceDelivery={email:v.email==='on',whatsapp:v.whatsapp==='on',senderEmail:v.senderEmail.trim(),senderWhatsApp:dm26Phone(v.senderWhatsApp)};
-    if(!dmvSave()){settings.invoiceDelivery=previous;return false;}
-    showToast('Invoice delivery preferences saved.');
-  },{width:'570px'});
-  const body=dialog.querySelector('.dmv-form-grid');
-  const info=document.createElement('div');info.className='wide dm26-delivery-status';
-  info.innerHTML='<b>Delivery connection: '+(connected?'Endpoint configured':'Not connected')+'</b><p class="mb-2 mt-1">A delivery request is created only after checkout and successful invoice generation. '+(connected?'The server must verify the sender and confirm delivery.':'Requests are saved locally until an authenticated email / WhatsApp delivery service is connected.')+'</p>';
-  const jobs=dm26InvoiceDeliveryQueue().slice().reverse().slice(0,10);
-  if(jobs.length)info.insertAdjacentHTML('beforeend',dmvSimpleTable(['Invoice','Channel','Status'],jobs.map(j=>[dmvEscape(j.invoiceNumber),dmvEscape(j.channel),dmvEscape(j.status)])));
-  const pending=jobs.filter(j=>['Awaiting connection','Queued','Delivery unconfirmed','PDF preparation failed'].includes(j.status));
-  if(connected&&pending.length){
-    const retry=document.createElement('button');
-    retry.type='button';retry.className='btn btn-sm btn-outline-primary mt-2';
-    retry.textContent='Submit pending requests';
-    retry.onclick=async()=>{
-      if(!dmvOwner()||!dm26DeliveryEndpoint())return;
-      retry.disabled=true;
-      const org=DB_KEY,originalDB=DB,settings=dm26DeliveryPreferences();
-      for(const job of pending){
-        if(DB!==originalDB||DB_KEY!==org||!currentUser)break;
-        if(job.channel==='Email'&&!settings.email||job.channel==='WhatsApp'&&!settings.whatsapp)continue;
-        const invoice=DB.invoices.find(i=>i.id===job.invoiceId);
-        if(!invoice)continue;
-        job.status='Queued';if(!dmvSave())break;
-        await dm26DispatchInvoiceDelivery([job],invoice,org);
-      }
-      dialog.close();if(DB===originalDB&&DB_KEY===org&&dmvOwner())dm26InvoiceDeliverySettings();
-    };
-    info.append(retry);
-  }
-  body.append(info);
+async function dm26InvoiceDeliverySettings(){
+ if(!dmvOwner())return;
+ const hotel=DB_KEY;
+ try{
+  const settings=await window.dmCoreQuery('dm_invoice_email_settings',{p_hotel:hotel});if(hotel!==DB_KEY)return;
+  const dialog=dmvForm('Automatic invoice delivery',[{name:'email',label:'Email invoice after checkout',options:[['off','Off'],['on','On']],value:settings.enabled?'on':'off',wide:true}],async v=>{
+   await window.dmCoreQuery('dm_set_invoice_email',{p_hotel:hotel,p_enabled:v.email==='on'});showToast('Invoice email settings updated successfully.');
+  },{width:'780px'});
+  const body=dialog.querySelector('.dmv-form-grid'),section=document.createElement('section');section.className='wide';
+  const labels={queued:'Queued',processing:'Processing',accepted:'Accepted by email provider',failed:'Failed',skipped:'Guest email unavailable',uncertain:'Delivery unconfirmed'};
+  section.innerHTML='<p class="small text-muted">Only the issued invoice and a thank-you message are emailed. WhatsApp remains separate.</p>'+dmvSimpleTable(['Invoice','Status','Action'],settings.jobs.map(j=>[dmvEscape(j.invoice_no),dmvEscape(labels[j.status]||j.status),settings.enabled&&['queued','failed'].includes(j.status)&&j.attempts<5?'<button type="button" class="btn btn-sm btn-outline-primary" data-mail="'+Number(j.invoice_id)+'">Send</button>':'—']));
+  section.querySelectorAll('[data-mail]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const result=await window.dmSendInvoiceEmail(hotel,Number(b.dataset.mail));if(result.status==='accepted')showToast('Invoice email accepted by provider.');else if(result.status==='awaiting_configuration')showToast('Email provider is not configured.',true);else showToast(labels[result.status]||'Invoice email not sent.',true);dialog.close();if(DB_KEY===hotel)void dm26InvoiceDeliverySettings();}catch(e){window.dmSupportError(e,'invoice email');}finally{b.disabled=false;}});
+  body.append(section);
+ }catch(e){window.dmSupportError(e,'invoice email settings');}
 }
 
 /* Collect missing contact details only when automatic delivery is enabled.

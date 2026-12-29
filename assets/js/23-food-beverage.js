@@ -34,7 +34,7 @@ function fbBooking(id){return DB.bookings.find(b=>String(b.id)===String(id));}
 function fbNumber(o){return o.number||'KOT-'+o.id.slice(-6).toUpperCase();}
 function fbDate(value){return new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});}
 function fbPersist(){try{saveDB(DB);return true;}catch(e){showToast('Unable to save. Check the cloud connection.',true);return false;}}
-function fbStatus(s){return ({new:'New',preparing:'Preparing',ready:'Ready',served:'Served',cancelled:'Cancelled',review:'Needs review',failed:'Extraction failed',saved:'Saved',processing:'Processing',archived:'Record only'})[s]||s;}
+function fbStatus(s){return ({new:'New',preparing:'Preparing',ready:'Ready',served:'Served',cancelled:'Cancelled',review:'Needs review',failed:'Extraction failed',saved:'Saved',processing:'Processing',archived:'Record only',resource_billed:'Settled',invoiced:'Invoiced',paid:'Paid'})[s]||s;}
 function fbBadge(s){return `<span class="fb-pill ${safeText(s)}">${safeText(fbStatus(s))}</span>`;}
 function fbClose(){bootstrap.Modal.getInstance(byId('v2Modal'))?.hide();}
 function fbAfterClose(fn){const el=byId('v2Modal');if(!el.classList.contains('show'))return fn();el.addEventListener('hidden.bs.modal',fn,{once:true});fbClose();}

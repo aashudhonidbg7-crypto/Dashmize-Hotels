@@ -1,0 +1,41 @@
+-- Synthetic fixture, rolled back entirely.
+begin;
+insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,raw_user_meta_data) values ('bb000000-0000-4000-8000-000000000094','authenticated','authenticated','resource-workflow@example.test',now(),now(),now(),'{"full_name":"Resource Test"}');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','bb000000-0000-4000-8000-000000000094',true);
+do $$
+declare h uuid:=public.dm_create_hotel('Resource test A'); h2 uuid:=public.dm_create_hotel('Resource test B'); t jsonb;b jsonb;r jsonb; menu jsonb; o jsonb; f jsonb; data jsonb; task jsonb; blocked boolean:=false; d date:=(now() at time zone 'Asia/Kolkata')::date; p jsonb;
+begin
+ t:=public.dm_core_command(h,gen_random_uuid(),'table.create','{"name":"T1","capacity":4,"restaurantName":"Main","restaurantFloor":"Ground","active":true,"notes":""}');
+ b:=public.dm_core_command(h,gen_random_uuid(),'banquet.create','{"name":"Hall","floor":"1","capacity":100,"ratePaise":50000,"active":true}');
+ p:=jsonb_build_object('kind',2,'resourceId',t->'id','guest','Synthetic guest','date',d,'start','12:00','end','14:00','people',3,'ratePaise',0,'status','confirmed');
+ r:=public.dm_core_command(h,gen_random_uuid(),'resource.reserve',p);
+ begin perform public.dm_core_command(h,gen_random_uuid(),'resource.reserve',p);exception when raise_exception then blocked:=true;end;
+ if not blocked then raise exception 'Overlap accepted';end if;
+ blocked:=false;
+ begin perform public.dm_core_command(h2,gen_random_uuid(),'resource.reserve',p);exception when raise_exception then blocked:=true;end;
+ if not blocked then raise exception 'Cross hotel accepted';end if;
+ perform public.dm_core_command(h,gen_random_uuid(),'resource.status',jsonb_build_object('id',r->'id','status','in_use'));
+ menu:=public.dm_core_command(h,gen_random_uuid(),'menu.create','{"name":"Tea","category":"Drinks","pricePaise":10000,"taxBps":0}');
+ o:=public.dm_core_command(h,gen_random_uuid(),'fnb.create',jsonb_build_object('bookingId',0,'reservationId',r->'id','items',jsonb_build_array(jsonb_build_object('menuId',menu->'id','qty',2))));
+ blocked:=false;
+ begin perform public.dm_core_command(h,gen_random_uuid(),'resource.bill',jsonb_build_object('id',r->'id','paidPaise',20000,'taxBps',0,'mode','Cash'));exception when raise_exception then blocked:=true;end;
+ if not blocked then raise exception 'Open KOT did not block settlement';end if;
+ perform public.dm_core_command(h,gen_random_uuid(),'fnb.status',jsonb_build_object('id',o->'id','status','preparing'));
+ perform public.dm_core_command(h,gen_random_uuid(),'fnb.status',jsonb_build_object('id',o->'id','status','ready'));
+ perform public.dm_core_command(h,gen_random_uuid(),'fnb.status',jsonb_build_object('id',o->'id','status','served'));
+ blocked:=false;
+ begin perform public.dm_core_command(h,gen_random_uuid(),'fnb.pay',jsonb_build_object('id',o->'id','mode','Cash'));exception when raise_exception then blocked:=true;end;
+ if not blocked then raise exception 'Linked KOT separately paid';end if;
+ f:=public.dm_core_command(h,gen_random_uuid(),'resource.bill',jsonb_build_object('id',r->'id','paidPaise',20000,'taxBps',0,'mode','Cash'));
+ if f->>'totalPaise'<>'20000' then raise exception 'Receipt total wrong';end if;
+ data:=public.dm_get_workspace(h)->'data'->'reviewV22';
+ if data->'reservations'->0->>'status'<>'completed' or data->'resourceBills'->0->>'total'<>'200.0000000000000000' and (data->'resourceBills'->0->>'total')::numeric<>200 then raise exception 'Workspace snapshot wrong';end if;
+ if public.dm_ops_summary(h,d,d)->>'fnbRevenuePaise'<>'20000' then raise exception 'Revenue not included';end if;
+ task:=public.dm_core_command(h,gen_random_uuid(),'resource.task_create',jsonb_build_object('kind',1,'resourceId',b->'id','type','Maintenance','due',d,'notes','Synthetic task'));
+ perform public.dm_core_command(h,gen_random_uuid(),'resource.task_complete',jsonb_build_object('id',task->'id'));
+ if public.dm_get_workspace(h)->'data'->'reviewV22'->'tasks'->0->>'status'<>'Completed' then raise exception 'Task status wrong';end if;
+ raise notice 'PASS resource workflow, linked KOT settlement, revenue, tasks, overlap and isolation';
+end $$;
+set constraints all immediate;
+rollback;

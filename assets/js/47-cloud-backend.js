@@ -200,6 +200,7 @@
           if(!currentUser||currentUser.role!=='Owner')throw Error('Hotel access changed.');
         }catch(e){uncertainCommand=args;throw Error('Operation acknowledged, but refresh failed. Reload to see saved records.');}
       }
+      if(action==='invoice.issue'&&result?.id)void window.dmSendInvoiceEmail(hotelId,Number(result.id)).catch(()=>{});
       return result;
     }catch(e){
       const safe=userError(e);
@@ -209,6 +210,7 @@
     }finally{commandBusy=false;}
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);
+  window.dmSendInvoiceEmail=async(hotelId,invoiceId)=>{const {data,error}=await client.functions.invoke('invoice-email',{body:{hotelId,invoiceId}});if(error)throw error;return data;};
   window.dmCoreFlush=flush;
   const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
   window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);

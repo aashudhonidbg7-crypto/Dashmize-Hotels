@@ -53,7 +53,7 @@ function modal(title,fields,run){
  form.onsubmit=async ev=>{ev.preventDefault();if(busy)return;busy=true;submit.disabled=true;submit.textContent='Saving…';err.textContent='';try{await run(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));d.close();}catch(ex){if(ex.userSafe)err.textContent=ex.message;else reportError(ex);}finally{busy=false;submit.disabled=false;submit.textContent='Save';}};
  d.showModal();return d;
 }
-async function execute(ctx,action,input){const result=await window.dmCoreCommand(action,input,ctx.hotel);if(ctx.refresh)await ctx.refresh();else await draw(ctx);showToast('Saved successfully.');return result;}
+async function execute(ctx,action,input){const result=await window.dmCoreCommand(action,input,ctx.hotel);if(ctx.refresh)await ctx.refresh();else await draw(ctx);const labels={'vendor.create':'Vendor created successfully.','vendor.edit':'Vendor updated successfully.','vendor.bulk':'Vendors added successfully.','vendor.archive':'Vendor archived successfully.','expense.create':'Bill created successfully.','expense.edit':'Bill updated successfully.','expense.submit':'Bill submitted for approval.','expense.approve':'Bill approved successfully.','expense.reject':'Bill rejected.','expense.pay':'Payment recorded successfully.','stock.create':'Stock item added successfully.','stock.edit':'Stock item updated successfully.','stock.bulk':'Stock items added successfully.','stock.move':'Stock movement recorded successfully.','purchase.create':'Purchase request created successfully.','purchase.submit':'Purchase request submitted successfully.','purchase.approve':'Purchase order approved successfully.','purchase.receive':'Goods received successfully.','purchase.cancel':'Purchase order cancelled successfully.','gst.import':'GSTR-2B records imported successfully.','bank.import':'Bank statement imported successfully.','bank.match':'Transaction matched successfully.','bank.unmatch':'Match removed successfully.'};showToast(labels[action]||'Record updated successfully.');return result;}
 function commandForm(ctx,title,fields,action,convert=x=>x){modal(title,fields,async x=>execute(ctx,action,convert(x)));}
 const paymentFields=[S('mode','Payment method',modes,'Cash'),optional(F('reference','Payment reference (required except Cash)'))];
 function simpleAction(ctx,action,row,label){return b(label,async()=>{if(!await dashmizeDeleteConfirm(label+'?','This will update the server record.'))return;await execute(ctx,action,{id:row.id});});}
@@ -86,13 +86,48 @@ function parseCSV(text){
  const rows=[];let row=[],field='',quoted=false,after=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;after=true;}}else field+=c;}else if(c===','||c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);field='';after=false;if(c!==','){if(row.some(v=>v.trim()))rows.push(row);row=[];}}else if(c==='"'&&!field&&!after)quoted=true;else {if(after)throw valid('Invalid CSV quoting.');field+=c;}}if(quoted)throw valid('Unclosed CSV quote.');row.push(field);if(row.some(v=>v.trim()))rows.push(row);return rows;
 }
 function importRows(ctx,reg){
- const header=reg==='gst'?['gstin','invoiceRef','invoiceDate','taxable','CGST','SGST','IGST']:['bankLabel','transactionDate','reference','direction','amount','description'];
- const d=modal(reg==='gst'?'Import GSTR-2B rows':'Import bank statement rows',[F('csv','Paste CSV with header (amounts in rupees; dates YYYY-MM-DD)',header.join(',')+'\n','textarea')],async v=>{
-  const rows=parseCSV(v.csv.trim());if(rows.shift()?.map(x=>x.trim()).join(',')!==header.join(','))throw valid('Use exactly the displayed CSV header.');
-  if(!rows.length||rows.length>40||rows.some(r=>r.length!==header.length))throw valid('Enter 1–40 data rows with all required columns.');
-  const payload=rows.map(r=>reg==='gst'?{gstin:r[0].trim(),invoiceRef:r[1].trim(),invoiceDate:r[2].trim(),taxablePaise:dec(r[3]),cgstPaise:dec(r[4]),sgstPaise:dec(r[5]),igstPaise:dec(r[6])}:{bankLabel:r[0].trim(),transactionDate:r[1].trim(),reference:r[2].trim(),direction:r[3].trim().toLowerCase(),amountPaise:dec(r[4]),description:r[5].trim()});
-  if(!await dashmizeDeleteConfirm('Import records?','Import '+payload.length+' rows?'))throw valid('Import cancelled.');await execute(ctx,reg+'.import',{rows:payload});
- });const f=d.querySelector('form'),label=e('label','Upload CSV','dm-ops-field mb-2'),file=e('input','','form-control');file.type='file';file.accept='.csv,text/csv';label.append(file);f.querySelector('.dm-ops-fields').prepend(label);file.onchange=async()=>{const selected=file.files[0];if(!selected)return;if(selected.size>1000000){showToast('CSV must be smaller than 1 MB.',true);return;}f.querySelector('textarea').value=(await selected.text()).replace(/^\uFEFF/,'');};
+ const gst=reg==='gst',headers=gst?['Supplier GSTIN','Invoice number','Invoice date','Taxable value','CGST','SGST','IGST']:['Transaction date','Reference','Direction','Amount','Description'];
+ const aliases=gst?[['supplier gstin','vendor gstin','gstin','ctin'],['invoice number','invoice no','invoice no.','invoiceref','inum'],['invoice date','invoicedate','date','dt'],['taxable value','taxable','taxable amount','txval'],['cgst','central tax'],['sgst','state tax','state/ut tax'],['igst','integrated tax']]:[['transaction date','transactiondate','date','value date'],['reference','transaction reference','utr','ref no'],['direction','transaction type','type','dr/cr'],['amount','transaction amount'],['description','narration','particulars']];
+ let source=[],payload=[],generation=0;
+ const d=modal(gst?'Upload GSTR-2B invoices':'Upload bank statement',gst?[]:[F('bank','Bank account / label')],async v=>{
+  if(!payload.length)throw valid('Choose a valid file and review the rows first.');
+  const rows=gst?payload:payload.map(r=>({...r,bankLabel:v.bank.trim()}));if(!gst&&(!v.bank.trim()||v.bank.length>80))throw valid('Enter a bank account label.');
+  if(!await dashmizeDeleteConfirm('Import records?','Import '+rows.length+' reviewed rows?'))throw valid('Import cancelled.');
+  let processed=0,imported=0;try{for(let i=0;i<rows.length;i+=40){const result=await window.dmCoreCommand(reg+'.import',{rows:rows.slice(i,i+40)},ctx.hotel);processed+=rows.slice(i,i+40).length;imported+=result.imported||0;}}
+  catch(ex){if(ctx.refresh)await ctx.refresh();if(processed)throw valid(processed+' rows processed; remaining rows not confirmed. Re-upload the file after correcting the error. Duplicate unchanged rows are ignored.');throw ex;}
+  if(ctx.refresh)await ctx.refresh();else await draw(ctx);showToast(imported+' '+(gst?'GST invoice':'bank statement')+' records imported successfully.');
+ });
+ const form=d.querySelector('form'),body=form.querySelector('.dm-ops-fields'),submit=form.querySelector('button[type=submit]');
+ submit.textContent='Import';submit.disabled=true;
+ const zone=e('label','','dm-ops-field wide border rounded p-3 text-center');zone.style.gridColumn='1 / -1';zone.append(e('strong',gst?'Drop GSTR-2B invoice file here':'Drop bank statement here'),e('small',gst?'CSV or Excel (.xlsx) · Invoice rows only':'CSV or Excel (.xlsx) · Map statement columns','text-muted d-block my-2'));
+ const file=e('input','','form-control');file.type='file';file.accept='.csv,.xlsx';zone.append(file);
+ const template=b('Download template',()=>{fbSaveBlob(new Blob([headers.join(',')+'\n'],{type:'text/csv'}),(gst?'GSTR2B_Invoice':'Bank_Statement')+'_Template.csv');},'btn btn-outline-primary btn-sm');
+ const preview=e('div','','wide');preview.style.gridColumn='1 / -1';const mapping=e('div','','wide dmv-form-grid');mapping.style.gridColumn='1 / -1';
+ body.append(zone,template,mapping,preview);
+ const norm=x=>String(x??'').trim().toLowerCase(),str=x=>String(x??'').trim(),moneyval=x=>dec(str(x).replace(/[₹,\s]/g,''));let fields=[];
+ function validate(){
+  payload=[];submit.disabled=true;preview.replaceChildren();
+  try{
+   if(!source.length||fields.some(x=>x.value===''))throw valid('Map every required column.');
+   const indexes=fields.map(f=>Number(f.value));if(new Set(indexes).size!==indexes.length)throw valid('Each field must map to a different column.');
+   payload=source.map((r,i)=>{const x=indexes.map(j=>r[j]);const date=g2bParseDate(x[gst?2:0]);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw valid('Check the date on data row '+(i+1)+'.');if(gst){const gstin=str(x[0]).toUpperCase(),invoiceRef=str(x[1]);if(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(gstin)||!invoiceRef)throw valid('Check GSTIN / invoice number on row '+(i+1)+'.');return {gstin,invoiceRef,invoiceDate:date,taxablePaise:moneyval(x[3]),cgstPaise:moneyval(x[4]),sgstPaise:moneyval(x[5]),igstPaise:moneyval(x[6])};}const ref=str(x[1]),dir=norm(x[2]),direction=['cr','credit','c'].includes(dir)?'credit':['dr','debit','d'].includes(dir)?'debit':'';if(!ref||!direction)throw valid('Check reference and debit / credit on row '+(i+1)+'.');const amountPaise=moneyval(x[3]);if(amountPaise<=0)throw valid('Enter a positive amount on row '+(i+1)+'.');return {transactionDate:date,reference:ref,direction,amountPaise,description:str(x[4])};});
+   preview.append(e('strong',payload.length+' rows ready to import'),e('p','Preview of first '+Math.min(10,payload.length)+' rows','small text-muted'));
+   const table=e('table','','table table-sm');const tr=e('tr');for(const h of headers)tr.append(e('th',h));table.append(tr);for(const r of source.slice(0,10)){const row=e('tr');for(const j of indexes)row.append(e('td',str(r[j])));table.append(row);}const scroll=e('div','','table-responsive');scroll.append(table);preview.append(scroll);submit.disabled=false;
+  }catch(ex){payload=[];preview.append(e('p',ex.message||'Check the rows.','text-danger small'));}
+ }
+ async function read(f){
+  const seq=++generation;payload=[];source=[];submit.disabled=true;preview.replaceChildren();mapping.replaceChildren();
+  if(!f)return;
+  try{
+   if(f.size>5*1024*1024)throw valid('Choose a file up to 5 MB.');
+   let rows;if(/\.csv$/i.test(f.name))rows=parseCSV((await f.text()).replace(/^\uFEFF/,''));else if(/\.xlsx$/i.test(f.name)){await window.dmLoadExcel();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());const ws=wb.worksheets[0];if(!ws)throw valid('Workbook has no sheet.');rows=[];ws.eachRow({includeEmpty:false},r=>{if(rows.length<5002)rows.push(r.values.slice(1).map(g2bCellVal));});}else throw valid('Choose CSV or XLSX.');
+   if(seq!==generation)return;if(rows.length<2||rows.length>5001)throw valid('Choose a file containing 1–5,000 data rows.');
+   const hs=rows.shift().map(str);source=rows.filter(r=>r.some(v=>str(v)));fields=[];
+   for(const [i,h] of headers.entries()){const label=e('label',h,'dm-ops-field'),select=e('select','','form-select form-select-sm');const opt=e('option','Select column');opt.value='';select.append(opt);hs.forEach((name,j)=>{if(!name)return;const o=e('option',name);o.value=String(j);select.append(o);});const match=hs.findIndex(name=>aliases[i].includes(norm(name)));if(match>=0)select.value=String(match);label.append(select);fields.push(select);select.onchange=validate;mapping.append(label);}
+   validate();
+  }catch(ex){if(seq===generation)preview.append(e('p',ex.message||'Unable to read file.','text-danger small'));}
+ }
+ file.onchange=()=>void read(file.files[0]);zone.ondragover=ev=>{ev.preventDefault();zone.classList.add('border-primary');};zone.ondragleave=()=>zone.classList.remove('border-primary');zone.ondrop=ev=>{ev.preventDefault();zone.classList.remove('border-primary');if(ev.dataTransfer.files[0]){file.files=ev.dataTransfer.files;void read(file.files[0]);}};
 }
 function actions(ctx,reg,row){
  const mod=regMod(reg),yes=a=>allowed(ctx,mod,a),arr=[];
