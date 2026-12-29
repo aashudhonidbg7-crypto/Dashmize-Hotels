@@ -69,7 +69,26 @@ async function expenseForm(ctx,row,purchase,upload){
  const fields=[S('vendorId','Vendor',upload?[['','Select vendor'],...choices(vendors)]:choices(vendors),vendorId),F('invoiceRef','Supplier invoice number',row?.invoice_ref||x.invoiceRef||''),F('invoiceDate','Invoice date',row?.invoice_date||(/^\d{4}-\d{2}-\d{2}$/.test(x.invoiceDate||'')?x.invoiceDate:upload?'':day()),'date'),F('category','Expense category',row?.category||'Supplies'),optional(F('description','Description',row?.description||String(x.description||info||'').slice(0,500))),M('taxable','Amount before GST (₹)',row?row.taxable_paise/100:purchase?purchase.total_paise/100:upload?amt(x.taxable):0),M('cgst','CGST (₹)',row?row.cgst_paise/100:upload?amt(x.cgst):0),M('sgst','SGST (₹)',row?row.sgst_paise/100:upload?amt(x.sgst):0),M('igst','IGST (₹)',row?row.igst_paise/100:upload?amt(x.igst):0)];
  if(upload?.source==='procurement')fields.splice(1,0,S('purchaseId','Received purchase order (optional)',[['0','No linked PO'],...billable.map(r=>[String(r.id),'PO-'+r.id+' · '+r.vendor_name+' · '+r.item_name])],'0'));
  const d=commandForm(ctx,row?'Edit vendor bill':upload?'Review bill details':'New vendor bill',fields,row?'expense.edit':upload?'expense.review':'expense.create',v=>({...row&&{id:row.id},...upload&&{uploadId:upload.id},vendorId:int(v.vendorId),purchaseId:v.purchaseId?int(v.purchaseId):purchase?.id||row?.purchase_id||0,invoiceRef:v.invoiceRef,invoiceDate:v.invoiceDate,category:v.category,description:v.description,taxablePaise:dec(v.taxable),cgstPaise:dec(v.cgst),sgstPaise:dec(v.sgst),igstPaise:dec(v.igst)}),{next:upload?.nextReview});
- if(upload?.extraction){const note=e('p','AI suggestions only — verify the vendor, invoice number, totals and every line against the original. Enter 0 for GST amounts not charged.','small text-muted');d.querySelector('.dm-ops-fields').prepend(note);if(x.vendor||x.gstin){const details=e('p','Detected supplier: '+(x.vendor||'Unknown')+' · GSTIN: '+(x.gstin||'Not detected')+(x.total!=null?' · Total: '+money(Math.round(x.total*100)):''),'small');note.after(details);}}
+ if(upload?.extraction){
+  const fieldsContainer=d.querySelector('.dm-ops-fields');
+  const note=e('p','AI suggestions only — compare against the original. Enter 0 for GST amounts not charged.','small text-muted mb-0');
+  const details=e('p','Detected supplier: '+(x.vendor||'Unknown')+' · GSTIN: '+(x.gstin||'Not detected')+(x.total!=null?' · Total: '+money(Math.round(x.total*100)):''),'small mb-0');fieldsContainer.prepend(note,details);
+  if(Array.isArray(x.items)&&x.items.length){
+   const panel=e('details','','dm-bill-lines'),summary=e('summary','Detected line items ('+x.items.length+(x.truncated?'+':'')+')');
+   const table=e('table','','dm-bill-extract-grid'),head=e('thead'),hr=e('tr');
+   for(const title of ['Item','HSN / SAC','Qty','Unit','Rate','Taxable','GST %'])hr.append(e('th',title));
+   head.append(hr);table.append(head);
+   const body=e('tbody');
+   for(const item of x.items){const row=e('tr');for(const value of [item.description,item.hsn,item.quantity,item.unit,item.unitPrice==null?null:money(Math.round(item.unitPrice*100)),item.taxable==null?null:money(Math.round(item.taxable*100)),item.gstRate==null?null:item.gstRate+'%'])row.append(e('td',value==null?'—':String(value)));body.append(row);}
+   table.append(body);const scroller=e('div','','dm-bill-lines-scroll');scroller.append(table);panel.append(summary,scroller);details.after(panel);
+   panel.append(e('p','Verify line items against the original. The draft saves the confirmed bill totals and description; it does not create stock movements.','small text-muted mb-0'));
+   if(x.truncated)panel.append(e('p','Only the first 200 detected lines are shown. Review the complete original document.','small text-muted mb-0'));
+  }
+ }
+ if(upload?.previewBlob){
+  const original=e('details','','dm-bill-lines'),title=e('summary','View original document'),pane=e('div');original.append(title,pane);d.querySelector('.dm-ops-fields').prepend(original);
+  original.addEventListener('toggle',()=>{if(original.open&&!pane.childElementCount)void window.dmViewDocument(pane,upload.previewBlob,upload.file_name);});
+ }
  if(upload?.source==='procurement')d.querySelector('.dm-ops-fields').prepend(e('p','Link a received PO if applicable. Saving creates a bill draft only, not another goods receipt.','small text-muted'));
  return d;
 }

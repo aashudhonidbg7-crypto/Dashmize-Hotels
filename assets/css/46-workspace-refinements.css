@@ -47,3 +47,12 @@
 .dm-minimal-image{position:absolute;left:50%;top:50%;object-fit:contain;max-width:none!important;max-height:none!important}
 @media(max-width:480px){.dm-person-fields{grid-template-columns:1fr}}
 #v2Modal .booking-toolbar[hidden]{display:none!important}
+
+.dm-bill-lines{border:1px solid #e1e6ed;border-radius:6px;padding:9px 10px;min-width:0}
+.dm-bill-lines summary{font-weight:500;color:#34439b;cursor:pointer}
+.dm-bill-lines[open] summary{margin-bottom:8px}
+.dm-bill-lines-scroll{overflow:auto;max-height:250px;scrollbar-width:thin}
+.dm-bill-extract-grid{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+.dm-bill-extract-grid :is(td,th){padding:7px 8px;text-align:left;border:1px solid #edf0f3}
+.dm-bill-extract-grid th{position:sticky;top:0;background:#f7f8fa;font-weight:500}
+.dm-bill-extract-grid td:nth-child(n+5),.dm-bill-extract-grid th:nth-child(n+5){text-align:right;font-variant-numeric:tabular-nums}

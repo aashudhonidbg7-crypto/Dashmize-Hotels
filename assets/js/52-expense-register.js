@@ -73,13 +73,19 @@ async function review(u,uploads=loaded?.uploads||[],refresh=()=>open(true),sourc
  previewModal('Review bill','<div id="dmBillReviewNav" class="dm-review-nav"></div><div id="dmBillFilePreview" class="mb-3"></div><p id="dmBillExtractStatus" class="small text-muted" role="status"></p>');
  const bar=$('dmBillReviewNav'),go=v=>review(v,uploads,refresh,source),previous=button('‹',()=>go(queue[index-1])),next=button('›',()=>go(queue[index+1]));previous.disabled=index<=0;next.disabled=index>=queue.length-1;
  bar.append(previous,node('span','Documents '+(index+1)+' of '+queue.length),next);
- const form=(extraction=null)=>fbAfterClose(()=>h.expenseForm({...ctx(),refresh:async()=>{loadTime=0;await refresh();}},null,null,{...u,source:u.source||source,extraction,nextReview:queue[index+1]?()=>go(queue[index+1]):null}).catch(e=>failure(e,'Review supplier bill')));
+ const form=(extraction=null)=>fbAfterClose(()=>h.expenseForm({...ctx(),refresh:async()=>{loadTime=0;await refresh();}},null,null,{...u,source:u.source||source,extraction,previewBlob:blob,nextReview:queue[index+1]?()=>go(queue[index+1]):null}).catch(e=>failure(e,'Review supplier bill')));
  bar.append(button('Edit',()=>form()),button('Delete',async()=>{await discardBills([u],refresh);fbClose();},'btn btn-sm btn-outline-danger'));
+ const feedback=$('dmBillExtractStatus');
  const extract=button('Extract with AI',async()=>{if(extract.disabled)return;extract.disabled=true;extract.innerHTML='<span class="spinner-border spinner-border-sm"></span> Extracting…';const feedback=$('dmBillExtractStatus');try{
-   if(!await dmReviewConfirm('Send this supplier invoice to the configured AI service to extract bill details? Review all extracted values before saving.'))return;
+   if(!await dmReviewConfirm('Send this supplier invoice to OpenAI to extract bill details? Review all extracted values before saving.'))return;
+   if(DB_KEY!==hotel||!feedback.isConnected)return;
    const result=await window.dmExtractSupplierBill(hotel,u.id);if(DB_KEY!==hotel||!feedback.isConnected)return;form(result);
  }catch(e){if(feedback.isConnected)feedback.textContent=e.message||'AI extraction unavailable. You can review the bill manually.';}finally{if(extract.isConnected){extract.disabled=false;extract.textContent='Extract with AI';}}},'btn btn-sm btn-primary');
- if(window.dmAiSupplierExtractionEnabled){bar.append(extract);}else{$('dmBillExtractStatus').textContent='AI extraction setup pending. Review and edit manually.';}
+ extract.disabled=true;bar.append(extract);feedback.textContent='Checking AI extraction availability…';
+ void window.dmSupplierExtractionStatus(hotel,u.id).then(configured=>{
+  if(DB_KEY!==hotel||!feedback.isConnected)return;
+  extract.disabled=!configured;feedback.textContent=configured?'':'AI extraction needs an OpenAI API key in Supabase. Manual review remains available.';
+ }).catch(e=>{if(feedback.isConnected)feedback.textContent=e.message||'AI extraction is unavailable. Manual review remains available.';});
  await window.dmViewDocument($('dmBillFilePreview'),blob,u.file_name);
 }
 })();

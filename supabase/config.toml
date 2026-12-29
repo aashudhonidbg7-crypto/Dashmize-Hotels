@@ -35,3 +35,7 @@ verify_jwt = false
 [functions.invoice-email]
 # The function validates the caller with Auth.getUser and scoped RPCs before sending.
 verify_jwt = false
+
+[functions.extract-supplier-bill]
+# Explicit Auth.getUser verifies the bearer token, then owner-scoped RPC and private storage authorize each invoice.
+verify_jwt = false

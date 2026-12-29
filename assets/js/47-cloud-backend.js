@@ -216,9 +216,15 @@
   const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
   window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);
   window.dmBillFile=(operation,id,file)=>privateFile('bill',operation,id,file);
-  window.dmExtractSupplierBill=async(hotel,id)=>{
-    const {data,error}=await client.functions.invoke('extract-supplier-bill',{body:{hotelId:hotel,id}});
+  async function supplierExtraction(action,hotel,id){
+    if(!ready||!active||DB_KEY!==hotel)throw Object.assign(Error('Open the correct hotel workspace.'),{userSafe:true});
+    const {data,error}=await client.functions.invoke('extract-supplier-bill',{body:{hotelId:hotel,id,action}});
     if(error){let message='AI extraction is unavailable. Continue with manual review.';try{const details=await error.context.json();if(details?.error)message=details.error;}catch{}throw Object.assign(Error(message),{userSafe:true});}
+    return data;
+  }
+  window.dmSupplierExtractionStatus=async(hotel,id)=>Boolean((await supplierExtraction('status',hotel,id))?.configured);
+  window.dmExtractSupplierBill=async(hotel,id)=>{
+    const data=await supplierExtraction('extract',hotel,id);
     if(!data?.values)throw Object.assign(Error(data?.error||'No extraction returned.'),{userSafe:true});return data.values;
   };
   window.dmBookingFile=(operation,id,file)=>privateFile('booking',operation,id,file);
