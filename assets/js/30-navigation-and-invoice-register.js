@@ -83,7 +83,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')dmInvoiceCloseFilter
 document.addEventListener('scroll',e=>{if(!e.target.closest?.('.dm-invoice-filter-menu'))dmInvoiceCloseFilter();},true);
 window.addEventListener('resize',dmInvoiceCloseFilter);
 
-let dmInvContext='',dmInvSelected=new Set(),dmInvPage=0,dmInvSize=25,dmInvQuery='',dmInvStatus=new Set(),dmInvMode=new Set();
+let dmInvContext='',dmInvSelected=new Set(),dmInvPage=0,dmInvSize=50,dmInvQuery='',dmInvStatus=new Set(),dmInvMode=new Set();
 function dmInvoiceContext(){
  const key=DB_KEY+'|'+(currentUser?.username||'');
  if(dmInvContext===key)return;if(dmInvContext&&byId('dmBillingDetail')){byId('dmBillingDetail').hidden=true;byId('dmBillingHome').hidden=false;byId('billingPanel').innerHTML='';dmBillSelected=null;}dmInvContext=key;dmInvSelected.clear();dmInvPage=0;dmInvQuery='';dmInvStatus.clear();dmInvMode.clear();invoiceDateFilter.start='';invoiceDateFilter.end='';
@@ -114,7 +114,7 @@ function dmRenderInvoiceRegister(){
  }).join('')||'<tr><td colspan="8" class="text-center text-muted py-4">No invoices for this range.</td></tr>';
  const all=byId('dmInvAll');all.checked=page.length>0&&page.every(i=>dmInvSelected.has(i.id));all.indeterminate=page.some(i=>dmInvSelected.has(i.id))&&!all.checked;all.disabled=!page.length;
  byId('dmInvSelection').innerHTML=dmInvSelected.size?'<span>'+dmInvSelected.size+' selected</span><button class="btn btn-sm btn-outline-primary" onclick="dmExportInvoiceRegister(true)">Export selected</button><button id="dmBulkInvoiceDownload" class="btn btn-sm btn-primary" onclick="dmBulkDownloadInvoices()"><i class="bi bi-download"></i> Download invoices</button><button class="btn btn-sm btn-link" onclick="dmInvSelected.clear();dmRenderInvoiceRegister()">Clear</button>':'';
- byId('dmInvFooter').innerHTML='<label>Rows per page <select onchange="dmInvSize=+this.value;dmInvPage=0;dmRenderInvoiceRegister()">'+[10,25,50,100].map(n=>'<option '+(n===dmInvSize?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div>'+(rows.length?dmInvPage*dmInvSize+1:0)+'–'+Math.min(rows.length,(dmInvPage+1)*dmInvSize)+' of '+rows.length+' <button class="btn btn-sm" aria-label="Previous page" '+(!dmInvPage?'disabled':'')+' onclick="dmInvPage--;dmRenderInvoiceRegister()">‹</button><button class="btn btn-sm" aria-label="Next page" '+((dmInvPage+1)*dmInvSize>=rows.length?'disabled':'')+' onclick="dmInvPage++;dmRenderInvoiceRegister()">›</button></div>';
+ byId('dmInvFooter').innerHTML='<label>Rows per page <select onchange="dmInvSize=+this.value;dmInvPage=0;dmRenderInvoiceRegister()">'+[50,100,300,500].map(n=>'<option '+(n===dmInvSize?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div>'+rows.length+' records'+' <button class="btn btn-sm" aria-label="Previous page" '+(!dmInvPage?'disabled':'')+' onclick="dmInvPage--;dmRenderInvoiceRegister()"><i class="bi bi-chevron-left"></i></button><button class="btn btn-sm" aria-label="Next page" '+((dmInvPage+1)*dmInvSize>=rows.length?'disabled':'')+' onclick="dmInvPage++;dmRenderInvoiceRegister()"><i class="bi bi-chevron-right"></i></button></div>';
 }
 function dmInvoiceSelect(id,v){v?dmInvSelected.add(id):dmInvSelected.delete(id);dmRenderInvoiceRegister();}
 function dmInvoiceSelectPage(v){dmInvoiceCurrentPage().forEach(i=>v?dmInvSelected.add(i.id):dmInvSelected.delete(i.id));dmRenderInvoiceRegister();}

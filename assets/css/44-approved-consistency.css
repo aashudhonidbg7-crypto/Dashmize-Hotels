@@ -84,3 +84,52 @@ input:disabled+.dm-inline-file-zone{opacity:.55;cursor:not-allowed}
 .dm-user-action-menu button{color:#242b36;background:white;border:0;text-align:left;font-size:13px;padding:9px 12px;white-space:nowrap;border-radius:4px}
 .dm-user-action-menu button:hover,.dm-user-action-menu button:focus-visible{background:#f2f3f7}
 .dm-pending-invites{border-top:1px solid #e7e9ed;padding:10px 8px}
+
+/* One clean grid and compact footer, independent of module and dataset size. */
+:is(#appShell,#v2Modal) :is(.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap) table,
+#appShell :is(#page-bookings,#page-guests) table{
+  border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums
+}
+:is(#appShell,#v2Modal) :is(.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap) :is(th,td),
+#appShell :is(#page-bookings,#page-guests) table :is(th,td){
+  border-right:1px solid #edf0f3!important;border-bottom:1px solid #e9edf1!important;padding:8px 11px!important;vertical-align:middle;font-size:12px
+}
+:is(#appShell,#v2Modal) :is(.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap) th,
+#appShell :is(#page-bookings,#page-guests) table th{
+  background:#f6f7f9!important;color:#606c7b;font-weight:500;white-space:nowrap;position:sticky;top:0;z-index:3
+}
+#appShell .dm-register-scroll thead{position:static}
+.dm-data-grid td{white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.dm-data-grid :is(th,td).dm-grid-select{position:sticky;left:0;min-width:36px;width:36px;max-width:36px;padding:0!important;text-align:center;background:#fff;z-index:2}
+.dm-data-grid :is(th,td).dm-grid-identifier{position:sticky;left:0;background:#fff;z-index:1}
+.dm-data-grid:has(.dm-grid-select) .dm-grid-identifier{left:36px}
+.dm-data-grid :is(th,td).dm-grid-actions{position:sticky;right:0;background:#fff;min-width:60px;width:60px;text-align:center;z-index:2;box-shadow:-3px 0 5px #23334a08}
+.dm-data-grid thead :is(.dm-grid-select,.dm-grid-identifier,.dm-grid-actions){z-index:5}
+.dm-data-grid .dm-grid-number{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dm-data-grid td:focus-within,.dm-data-grid td:hover{background:#f5f7fc}
+.dm-data-grid .dm-grid-actions button{border:0;background:transparent;color:#26313f;padding:4px}
+:is(#appShell,#v2Modal) :is(.dmv-register,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.exp-register,#page-bookings,#page-guests) input[type=checkbox]{
+  width:15px;height:15px;appearance:auto;accent-color:#343c97;vertical-align:middle;margin:0
+}
+:is(#appShell,#v2Modal) :is(.dmv-footer,.guest-footer,.fb-footer,.dm-inv-footer,.expense-footer,.booking-footer,.dm-police-footer,.booking-file-footer,.dm-reco-footer,.dm-ops-pager){
+  display:flex!important;align-items:center;justify-content:space-between;gap:7px;min-height:35px!important;flex:0 0 auto!important;padding:5px 0!important;margin-top:auto!important;font-size:12px;color:#526074
+}
+:is(#appShell,#v2Modal) :is(.dmv-footer,.guest-footer,.fb-footer,.dm-inv-footer,.expense-footer,.booking-footer,.dm-police-footer,.booking-file-footer,.dm-reco-footer,.dm-ops-pager) select{
+  min-width:52px!important;width:auto!important;height:25px!important;min-height:25px!important;padding:1px 4px!important;font-size:12px;line-height:1.2
+}
+:is(#appShell,#v2Modal) :is(.dmv-footer,.guest-footer,.fb-footer,.dm-inv-footer,.expense-footer,.booking-footer,.dm-police-footer,.booking-file-footer,.dm-reco-footer,.dm-ops-pager) button{
+  width:24px!important;min-width:24px!important;min-height:23px!important;height:23px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#343c97;padding:0!important;margin:0!important
+}
+:is(#appShell,#v2Modal) :is(.dmv-footer,.guest-footer,.fb-footer,.dm-inv-footer,.expense-footer,.booking-footer,.dm-police-footer,.booking-file-footer,.dm-reco-footer,.dm-ops-pager) button:disabled{color:#a4acb8!important;opacity:.6}
+#appShell :is(#guestRange,#bookingRange){margin-left:auto}
+#appShell .dmv-report-register{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#appShell #dmReportWorkspace:not([hidden]){overflow:hidden}
+#appShell .dmv-report-register>.dmv-register{flex:1;min-height:0}
+#appShell #dmReportWorkspace>.filter-bar{flex:0 0 auto}
+#appShell #dmReportWorkspace>p{flex:0 0 auto}
+#appShell :is(.dmv-toolbar,.fb-toolbar,.expense-toolbar,.booking-register-toolbar) :is(.form-control-sm,.btn-sm){height:28px;min-height:28px;font-size:12px}
+#appShell .dmv-fill{overflow:hidden}
+#appShell .dmv-fill>.dmv-register{min-height:0}
+.dm-ops-shared-grid{display:flex;flex-direction:column;min-height:0;flex:1}
+.dm-ops-shared-grid>.dmv-register{flex:1}
+#appShell #page-fnb .fb-footer{min-height:35px!important;flex:0 0 auto!important;padding:5px 0!important}

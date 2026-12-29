@@ -117,7 +117,7 @@ renderReport=function(){
   });
   const snapshot=JSON.stringify([DB_KEY,...lastReportRows]);
   if(!dmPoliceState||dmPoliceState.snapshot!==snapshot){
-    dmPoliceState={snapshot,rows:lastReportRows.map((values,i)=>({id:keys[i]||String(i),values})),headers:[...lastReportHeaders],selected:new Set(),excluded:new Set(),size:10,page:0};
+    dmPoliceState={snapshot,rows:lastReportRows.map((values,i)=>({id:keys[i]||String(i),values})),headers:[...lastReportHeaders],selected:new Set(),excluded:new Set(),size:50,page:0};
   }
   dmPoliceRender();
 };
@@ -133,7 +133,7 @@ function dmPoliceRender(){
   out.innerHTML='<div class="dm-police-toolbar">'+(s.selected.size?'<span>'+s.selected.size+' selected</span><button id="dmPoliceActions" class="btn btn-sm btn-outline-secondary">Actions <i class="bi bi-chevron-down"></i></button><button id="dmPoliceClear" class="btn btn-sm btn-link">Clear</button>':'')+(s.excluded.size?'<button id="dmPoliceRestore" class="btn btn-sm btn-link">Restore '+s.excluded.size+' hidden records</button>':'')+'</div>'+
     '<div class="dm-police-table"><table><thead><tr><th><input type="checkbox" id="dmPoliceAll" aria-label="Select page" '+(page.length&&page.every(r=>s.selected.has(r.id))?'checked':'')+'></th>'+s.headers.map(h=>'<th>'+rcEsc(h)+'</th>').join('')+'</tr></thead><tbody>'+
     (page.map(r=>'<tr><td><input type="checkbox" data-police-id="'+rcEsc(r.id)+'" aria-label="Select report row" '+(s.selected.has(r.id)?'checked':'')+'></td>'+r.values.map(v=>'<td>'+rcEsc(v)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+(s.headers.length+1)+'" class="text-center text-muted py-4">No records found.</td></tr>')+
-    '</tbody></table></div><div class="dm-police-footer"><label>Rows per page: <select id="dmPoliceSize">'+[10,25,50,100].map(n=>'<option '+(n===s.size?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div><span>'+ (rows.length?s.page*s.size+1:0)+'–'+Math.min(rows.length,(s.page+1)*s.size)+' of '+rows.length+'</span>'+pbtn('first','«',s.page===0)+pbtn('previous','‹',s.page===0)+pbtn('next','›',s.page===max)+pbtn('last','»',s.page===max)+'</div></div>';
+    '</tbody></table></div><div class="dm-police-footer"><label>Rows per page: <select id="dmPoliceSize">'+[50,100,300,500].map(n=>'<option '+(n===s.size?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div><span>'+ rows.length+' records'+'</span>'+pbtn('previous','<i class="bi bi-chevron-left"></i>',s.page===0)+pbtn('next','<i class="bi bi-chevron-right"></i>',s.page===max)+'</div></div>';
   byId('dmPoliceAll').onchange=e=>{page.forEach(r=>e.target.checked?s.selected.add(r.id):s.selected.delete(r.id));dmPoliceRender();};
   out.querySelectorAll('[data-police-id]').forEach(b=>b.onchange=()=>{b.checked?s.selected.add(b.dataset.policeId):s.selected.delete(b.dataset.policeId);dmPoliceRender();});
   byId('dmPoliceSize').onchange=e=>{s.size=+e.target.value;s.page=0;dmPoliceRender();};

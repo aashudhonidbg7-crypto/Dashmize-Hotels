@@ -33,7 +33,7 @@ function dmExpenseCheckboxMenu(button, options, selected, apply){
 
 /* Vendor master — scoped selection, multi-select status filter, pagination,
    and safe individual/bulk deletion without affecting expense history. */
-let dmVendorPage=0,dmVendorSize=25,dmVendorQuery='',dmVendorStatus=new Set(),dmVendorScope='';
+let dmVendorPage=0,dmVendorSize=50,dmVendorQuery='',dmVendorStatus=new Set(),dmVendorScope='';
 const dmVendorSelection=new Set();
 function dmVendorScopeKey(){return String(DB_KEY)+'|'+currentOrgId()+'|'+(currentUser?.username||'');}
 function dmVendorEnsureScope(){
@@ -65,7 +65,7 @@ function dmVendorMarkPage(on){
   const org=getOrg();dmVendorVisibleRows().filter(v=>dmVendorCanDelete(v,org)).forEach(v=>on?dmVendorSelection.add(v.id):dmVendorSelection.delete(v.id));renderVendorsList();
 }
 function dmVendorSetPage(page){dmVendorPage=Math.max(0,Number(page)||0);renderVendorsList();}
-function dmVendorSetSize(size){if([10,25,50,100].includes(Number(size))){dmVendorSize=Number(size);dmVendorPage=0;renderVendorsList();}}
+function dmVendorSetSize(size){if([50,100,300,500].includes(Number(size))){dmVendorSize=Number(size);dmVendorPage=0;renderVendorsList();}}
 function dmVendorMenu(button,id){
   const org=getOrg(),v=org.vendors.find(x=>x.id===id);if(!v||v.isSystem)return;
   const actions=[];
@@ -114,5 +114,5 @@ renderVendorsList=function(){
     return `<tr><td><input type="checkbox" title="${safeText(notice)}" aria-label="Select ${safeText(v.name)}" ${eligible?'':'disabled'} ${dmVendorSelection.has(v.id)?'checked':''} onchange="dmVendorMark(${v.id},this.checked)"></td><td>${safeText(v.name)}${v.isSystem?' <span class="badge bg-secondary">System</span>':''}</td><td>${safeText(v.company||'—')}</td><td>${safeText(v.gstin||'—')}</td><td>${safeText(v.mobile||'—')}</td><td>${inr(total)}</td><td>${safeText(last)}</td><td><span class="exp-badge ${v.status==='Active'?'exp-approved':'exp-draft'}">${safeText(v.status)}</span></td><td>${!v.isSystem&&(canEdit||canDelete)?`<button type="button" class="fb-dots" aria-label="Actions for ${safeText(v.name)}" onclick="dmVendorMenu(this,${v.id})">⋮</button>`:'<span class="text-muted">—</span>'}</td></tr>`;
   }).join('')||'<tr><td colspan="9" class="text-center text-muted py-4">No vendors found.</td></tr>';
   const start=dmVendorPage*dmVendorSize;
-  byId('dmVendorFooter').innerHTML=`<label>Rows per page <select aria-label="Rows per page" onchange="dmVendorSetSize(this.value)">${[10,25,50,100].map(n=>`<option ${n===dmVendorSize?'selected':''}>${n}</option>`).join('')}</select></label><div class="dm-vendor-paging"><span>${rows.length?start+1:0}–${Math.min(start+dmVendorSize,rows.length)} of ${rows.length}</span><button class="btn btn-sm" aria-label="Previous page" ${dmVendorPage===0?'disabled':''} onclick="dmVendorSetPage(dmVendorPage-1)">‹</button><span>Page <select aria-label="Page number" onchange="dmVendorSetPage(+this.value-1)">${Array.from({length:pages},(_,i)=>`<option value="${i+1}" ${i===dmVendorPage?'selected':''}>${i+1}</option>`).join('')}</select> of ${pages}</span><button class="btn btn-sm" aria-label="Next page" ${dmVendorPage+1>=pages?'disabled':''} onclick="dmVendorSetPage(dmVendorPage+1)">›</button></div>`;
+  byId('dmVendorFooter').innerHTML=`<label>Rows per page <select aria-label="Rows per page" onchange="dmVendorSetSize(this.value)">${[50,100,300,500].map(n=>`<option ${n===dmVendorSize?'selected':''}>${n}</option>`).join('')}</select></label><div class="dm-vendor-paging"><span>${rows.length} records</span><button class="btn btn-sm" aria-label="Previous page" ${dmVendorPage===0?'disabled':''} onclick="dmVendorSetPage(dmVendorPage-1)"><i class="bi bi-chevron-left"></i></button><span>Page <select aria-label="Page number" onchange="dmVendorSetPage(+this.value-1)">${Array.from({length:pages},(_,i)=>`<option value="${i+1}" ${i===dmVendorPage?'selected':''}>${i+1}</option>`).join('')}</select> of ${pages}</span><button class="btn btn-sm" aria-label="Next page" ${dmVendorPage+1>=pages?'disabled':''} onclick="dmVendorSetPage(dmVendorPage+1)"><i class="bi bi-chevron-right"></i></button></div>`;
 };

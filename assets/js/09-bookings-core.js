@@ -198,7 +198,7 @@ function renderBookings() {
   const size = Number(document.getElementById('bookingSize').value);
   bookingPage = Math.max(0,Math.min(bookingPage,Math.ceil(list.length/size)-1));
   const start = bookingPage*size;
-  document.getElementById('bookingRange').textContent = list.length ? `${start+1}–${Math.min(start+size,list.length)} of ${list.length}` : '0 records';
+  document.getElementById('bookingRange').textContent = list.length+' records';
   document.getElementById('bookingPrev').disabled=bookingPage===0;
   document.getElementById('bookingNext').disabled=start+size>=list.length;
   const visible=list.slice().reverse().slice(start,start+size); bookingVisible=visible.map(b=>b.id); bookingRenderHeader();

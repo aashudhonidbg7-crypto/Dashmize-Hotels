@@ -64,7 +64,7 @@ saveExpenseApprovalSettings=function(){
   dmOldApprovalSettings();
 };
 /* Bill uploads — same independent tabs and document register as booking uploads. */
-let dmUploadTab='all',dmUploadQuery='',dmUploadStatus=new Set(),dmUploadPage=0,dmUploadSize=100,dmUploadBusy=false,dmUploadError='';
+let dmUploadTab='all',dmUploadQuery='',dmUploadStatus=new Set(),dmUploadPage=0,dmUploadSize=50,dmUploadBusy=false,dmUploadError='';
 const dmUploadSelection=new Set();
 function dmUploadRows() {
   return expUploads().slice().reverse().filter(u=>
@@ -96,7 +96,7 @@ function dmRenderUploads(){
     <div class="panel exp-register"><table><thead><tr><th><input type="checkbox" aria-label="Select unsaved uploads" ${page.some(u=>u.status!=='saved')&&page.filter(u=>u.status!=='saved').every(u=>dmUploadSelection.has(u.id))?'checked':''} ${expCan('create')?'':'disabled'} onchange="dmSelectUploadPage(this.checked)"></th><th>File</th><th>Size</th><th>Uploaded by</th><th>Uploaded at</th><th>Status <button class="btn btn-sm p-0 ms-1" aria-label="Filter status" onclick="dmUploadFilterMenu(this)"><i class="bi bi-funnel"></i></button></th><th>Actions</th></tr></thead><tbody>
     ${page.map(u=>`<tr><td><input type="checkbox" ${u.status==='saved'||!expCan('create')?'disabled':''} ${dmUploadSelection.has(u.id)?'checked':''} onchange="dmSelectUpload('${u.id}',this.checked)" aria-label="Select upload"></td><td><button class="btn btn-link p-0" onclick="${dmUploadTab==='review'&&expCan('create')?'expReviewUpload':'expUploadView'}('${u.id}')"><i class="bi bi-file-earmark me-2"></i>${safeText(u.name)}</button></td><td>${Math.ceil(u.size/1024)} KB</td><td>${safeText(u.byName||u.by)}</td><td>${safeText(new Date(u.time).toLocaleString('en-IN'))}</td><td><span class="badge ${u.status==='saved'?'text-bg-success':u.status==='failed'?'text-bg-danger':'text-bg-light'}">${expUploadStatus(u)}</span></td><td><button class="fb-dots" aria-label="File actions" onclick="dmUploadRowMenu(this,'${u.id}')">⋮</button></td></tr>`).join('')||'<tr><td colspan="7" class="text-center text-muted py-4">No documents found</td></tr>'}
     </tbody></table></div>
-    <div class="fb-footer"><label>Rows per page <select onchange="dmUploadSize=+this.value;dmUploadPage=0;dmRenderUploads()">${[10,25,50,100].map(n=>`<option ${n===dmUploadSize?'selected':''}>${n}</option>`).join('')}</select></label><span>${rows.length?dmUploadPage*dmUploadSize+1:0}–${Math.min(rows.length,(dmUploadPage+1)*dmUploadSize)} of ${rows.length} <button class="btn btn-sm" ${dmUploadPage===0?'disabled':''} onclick="dmUploadPage--;dmRenderUploads()">‹</button><button class="btn btn-sm" ${(dmUploadPage+1)*dmUploadSize>=rows.length?'disabled':''} onclick="dmUploadPage++;dmRenderUploads()">›</button></span></div>`;
+    <div class="fb-footer"><label>Rows per page <select onchange="dmUploadSize=+this.value;dmUploadPage=0;dmRenderUploads()">${[50,100,300,500].map(n=>`<option ${n===dmUploadSize?'selected':''}>${n}</option>`).join('')}</select></label><span>${rows.length} records <button class="btn btn-sm" ${dmUploadPage===0?'disabled':''} onclick="dmUploadPage--;dmRenderUploads()"><i class="bi bi-chevron-left"></i></button><button class="btn btn-sm" ${(dmUploadPage+1)*dmUploadSize>=rows.length?'disabled':''} onclick="dmUploadPage++;dmRenderUploads()"><i class="bi bi-chevron-right"></i></button></span></div>`;
 }
 function dmSelectUpload(id,on){on?dmUploadSelection.add(id):dmUploadSelection.delete(id);dmRenderUploads();}
 function dmSelectUploadPage(on){dmUploadRows().slice(dmUploadPage*dmUploadSize,(dmUploadPage+1)*dmUploadSize).filter(u=>u.status!=='saved').forEach(u=>on?dmUploadSelection.add(u.id):dmUploadSelection.delete(u.id));dmRenderUploads();}
@@ -403,7 +403,7 @@ printInvoice=async function(id){
 
 async function dmMakeInvoicePDF(invoice){const pages=await dmInvoiceDocument(invoice,dmSelectedInvoiceFormat());try{return dmCanvasPDF(pages);}finally{for(const page of pages){page.width=1;page.height=1;}}}
 /* Expense pagination and nested vendor master dialog. */
-let dmPendingPage=0,dmPendingSize=100;
+let dmPendingPage=0,dmPendingSize=50;
 const dmPendingBase=renderPendingApproval;
 renderPendingApproval=function(){
   dmPendingBase();
@@ -413,7 +413,7 @@ renderPendingApproval=function(){
   dmPendingPage=Math.min(dmPendingPage,Math.max(0,Math.ceil(list.length/dmPendingSize)-1));
   const start=dmPendingPage*dmPendingSize,end=Math.min(list.length,start+dmPendingSize);
   if(list.length)Array.from(byId('pendingApprovalBody').querySelectorAll('tr')).forEach((r,i)=>r.hidden=i<start||i>=end);
-  footer.innerHTML=`<label>Rows per page <select onchange="dmPendingSize=+this.value;dmPendingPage=0;renderPendingApproval()">${[10,25,50,100].map(n=>`<option ${n===dmPendingSize?'selected':''}>${n}</option>`).join('')}</select></label><span>${list.length?start+1:0}–${end} of ${list.length} <button class="btn btn-sm" ${start===0?'disabled':''} onclick="dmPendingPage--;renderPendingApproval()">‹</button><button class="btn btn-sm" ${end>=list.length?'disabled':''} onclick="dmPendingPage++;renderPendingApproval()">›</button></span>`;
+  footer.innerHTML=`<label>Rows per page <select onchange="dmPendingSize=+this.value;dmPendingPage=0;renderPendingApproval()">${[50,100,300,500].map(n=>`<option ${n===dmPendingSize?'selected':''}>${n}</option>`).join('')}</select></label><span>${list.length} records <button class="btn btn-sm" ${start===0?'disabled':''} onclick="dmPendingPage--;renderPendingApproval()"><i class="bi bi-chevron-left"></i></button><button class="btn btn-sm" ${end>=list.length?'disabled':''} onclick="dmPendingPage++;renderPendingApproval()"><i class="bi bi-chevron-right"></i></button></span>`;
 };
 const dmVendorOpen=openVendorModal,dmVendorSave=saveVendor;
 openVendorModal=function(id,selectAfter){

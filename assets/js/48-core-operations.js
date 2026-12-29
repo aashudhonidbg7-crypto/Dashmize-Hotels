@@ -15,6 +15,7 @@
   let result;try{result=await window.dmCoreCommand(action,input);}catch(e){if(!e.reported){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,action);}return null;}
   try{rerender();if(after)await after(result);const messages={'room.create':'Room added successfully.','room.edit':'Room updated successfully.','room.archive':'Room archived successfully.','room.status':'Room status updated successfully.','guest.create':'Guest created successfully.','guest.edit':'Guest updated successfully.','guest.archive':'Guest archived successfully.','booking.cancel':'Booking cancelled successfully.','tax.configure':'GST settings updated successfully.','payment.record':'Payment recorded successfully.','payment.advance':'Advance recorded successfully.'};if(messages[action])showToast(messages[action]);}catch(e){window.dmSupportError(e,action,undefined,'Saved successfully. Refresh to see your updated records.');}return result;
  }
+ async function busyButton(button,run){if(!button)return run();if(button.disabled)return;const original=button.innerHTML;button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving…';try{return await run();}finally{button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=original;}}
  let formId=0;
  function form(title,fields,run){
   const d=document.createElement('dialog');d.className='dm-add-dialog';d.style.maxWidth='min(95vw,540px)';d.style.width='540px';
@@ -27,20 +28,20 @@
    input.value=field.value??'';label.append(input);f.append(label);fieldsByName[field.name]=input;
   }
   const submit=txt('button','Save','btn btn-primary me-2');submit.type='submit';f.append(errors,submit,btn('Cancel',()=>d.close(),'btn btn-outline-secondary'));d.append(f);document.body.append(d);
-  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;errors.textContent='';try{const result=await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));if(result!==false)d.close();}catch(err){if(err.userSafe)errors.textContent=err.message;else if(!err.reported)window.dmSupportError(err,'operation');}finally{submit.disabled=false;}});
+  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();if(submit.disabled)return;const original=submit.innerHTML;submit.disabled=true;submit.setAttribute('aria-busy','true');submit.innerHTML='<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving…';errors.textContent='';try{const result=await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));if(result!==false)d.close();}catch(err){if(err.userSafe)errors.textContent=err.message;else if(!err.reported)window.dmSupportError(err,'operation');}finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.innerHTML=original;}});
   d.showModal();
  }
  // Existing room, guest and booking forms keep all visible styling.
- saveRoom=()=>{try{
+ saveRoom=async()=>{const button=get('roomModal')?.querySelector('[onclick^="saveRoom("]');if(button?.disabled)return;try{
   const id=val('r_edit_id'),input={number:val('r_number'),type:val('r_type'),ratePaise:paise(val('r_rate')),floor:int(val('r_floor')||1,'floor'),details:val('r_details')};if(id)input.id=int(id,'room ID');
-  void command(id?'room.edit':'room.create',input,()=>{renderRoomMaster();close('roomModal');});
+  await busyButton(button,()=>command(id?'room.edit':'room.create',input,()=>{renderRoomMaster();close('roomModal');}));
  }catch(e){showToast(e.message,true);}};
  deleteRoom=async id=>{if(await dashmizeDeleteConfirm('Archive room?','Room history will be retained.'))await command('room.archive',{id},renderRoomMaster);};
  changeRoomStatus=status=>{if(status==='occupied')return showToast('Check in a reservation to mark its room occupied.',true);void command('room.status',{id:statusRoomId,status},()=>{renderRoomMaster();close('statusModal');});};
- saveGuest=()=>{try{
+ saveGuest=async()=>{const button=get('guestModal')?.querySelector('[onclick^="saveGuest("]');if(button?.disabled)return;try{
   if(get('guestDocument')?.files?.length)throw Error('Identity file uploads are disabled in V2 UAT. Do not upload real IDs.');
   const id=val('g_edit_id');const input={name:val('g_name'),mobile:val('g_mobile'),email:val('g_email'),address:val('g_address'),city:val('g_city'),state:val('g_state'),district:val('g_district'),idType:val('g_idtype'),idLast4:val('g_idnum').replace(/[^A-Za-z0-9]/g,'').slice(-4),gstin:val('g_gstin')};if(id)input.id=int(id,'guest ID');
-  void command(id?'guest.edit':'guest.create',input,result=>{if(returnToBooking)get('b_guest').dataset.newGuest=String(result.id);close('guestModal');});
+  await busyButton(button,()=>command(id?'guest.edit':'guest.create',input,result=>{if(returnToBooking)get('b_guest').dataset.newGuest=String(result.id);close('guestModal');}));
  }catch(e){showToast(e.message,true);}};
  deleteGuest=async id=>{if(await dashmizeDeleteConfirm('Archive guest?','Guest booking history will be retained.'))await command('guest.archive',{id});};
  const modes=[['Cash','Cash'],['UPI','UPI'],['Net Banking','Net Banking'],['Card','Card']];

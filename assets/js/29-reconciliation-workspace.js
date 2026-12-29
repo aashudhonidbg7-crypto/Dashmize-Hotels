@@ -11,7 +11,7 @@ const rcGSTIN=()=>rcKey(DB.settings.gstin||'');
 let rcMode='gst',rcContext='',rcStates={},rcMapping=null;
 function rcState(){
  if(rcContext!==rcOrg()){rcContext=rcOrg();rcStates={};rcMode='gst';}
- if(!rcStates[rcMode]){const d=new Date(),parts=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',timeZone:'Asia/Kolkata'}).formatToParts(d),month=parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;rcStates[rcMode]={from:month,to:month,gstin:rcGSTIN(),account:'',left:null,right:null,rows:null,manual:[],view:'summary',search:'',statuses:new Set(),parties:new Set(),selected:new Set(),page:0,size:100,tol:1,days:2,runDate:'',feedback:''};}
+ if(!rcStates[rcMode]){const d=new Date(),parts=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',timeZone:'Asia/Kolkata'}).formatToParts(d),month=parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;rcStates[rcMode]={from:month,to:month,gstin:rcGSTIN(),account:'',left:null,right:null,rows:null,manual:[],view:'summary',search:'',statuses:new Set(),parties:new Set(),selected:new Set(),page:0,size:50,tol:1,days:2,runDate:'',feedback:''};}
  return rcStates[rcMode];
 }
 function rcDialog(id,title,sub,body,foot){
@@ -52,9 +52,9 @@ function rcRenderResults(){
  '<div class="dm-reco-note">'+rcEsc(s.left.name)+' · '+s.left.rows.length+' records &nbsp; | &nbsp; '+rcEsc(s.right.name)+' · '+s.right.rows.length+' records &nbsp; | &nbsp; Tolerance '+inr(s.tol)+(rcMode==='gst'?' · Matching is not an ITC eligibility determination.':rcMode==='bank'?' · Only incoming non-cash receipts are in scope.':' · E-invoice matching does not generate or cancel IRNs.')+(s.left.warning?' · '+rcEsc(s.left.warning):'')+(s.right.warning?' · '+rcEsc(s.right.warning):'')+'</div>'+
  '<div class="dm-reco-filterbar"><div><input class="form-control form-control-sm" id="rcSearch" placeholder="Search records..." value="'+rcEsc(s.search)+'" oninput="rcSearch(this.value)" aria-label="Search reconciliation records">'+rcButton('Status <i class="bi bi-funnel"></i>','rcFilters(\'status\')')+rcButton(c.party+' <i class="bi bi-funnel"></i>','rcFilters(\'party\')')+((s.statuses.size||s.parties.size||s.search)?rcButton('Clear filters','rcClear()'):'')+'</div><div>'+(s.selected.size&&detail?'<span>'+s.selected.size+' selected</span>'+rcButton('Review selected','rcManual()',true,!rcCan('run'))+(rcCan('export')?rcButton('Export selected','rcExport(true)'):''):'')+'</div></div>'+
  (detail?rcDetailTable(filtered):rcGroupTable(filtered,view))+
- '<div class="dm-reco-footer"><div>Rows per page: <select aria-label="Rows per page" onchange="rcPageSize(this.value)">'+[25,50,100,250].map(n=>'<option '+(s.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div id="rcPager"></div></div>';
+ '<div class="dm-reco-footer"><div>Rows per page: <select aria-label="Rows per page" onchange="rcPageSize(this.value)">'+[50,100,300,500].map(n=>'<option '+(s.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div id="rcPager"></div></div>';
  const total=detail?filtered.length:rcGroups(filtered,view).length,max=Math.max(0,Math.ceil(total/s.size)-1);s.page=Math.min(s.page,max);
- rcEl('rcPager').innerHTML=(total?s.page*s.size+1:0)+'–'+Math.min(total,(s.page+1)*s.size)+' of '+total+' '+rcButton('‹','rcPage(-1)',false,s.page===0)+rcButton('›','rcPage(1)',false,s.page>=max);
+ rcEl('rcPager').innerHTML=total+' records'+' '+rcButton('‹','rcPage(-1)',false,s.page===0)+rcButton('›','rcPage(1)',false,s.page>=max);
 }
 function rcView(view){const s=rcState();s.view=view;s.page=0;s.selected.clear();rcRenderResults();}
 function rcParty(row){return [...row.left,...row.right].map(r=>r.gstin||r.party||r.reference||'Unspecified').filter(Boolean).join(' / ');}
@@ -200,7 +200,7 @@ function rcHistory(){
  if(!rcCan('viewhistory'))return;const runs=getOrg().recoRuns||[];
  rcDialog('dmRecoDetail','Reconciliation history','Saved snapshots for this organisation',runs.length?'<div class="dm-reco-tablewrap"><table class="dm-reco-table"><thead><tr><th>Reconciliation</th><th>Scope</th><th>Saved by</th><th>Saved at</th><th>Action</th></tr></thead><tbody>'+runs.map(r=>'<tr><td>'+rcEsc(RC_MODES[r.mode]?.title)+'</td><td>'+rcEsc(r.data.gstin||r.data.account)+' · '+rcEsc(r.data.from)+' to '+rcEsc(r.data.to)+'</td><td>'+rcEsc(r.by)+'</td><td>'+rcEsc(new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+'</td><td>'+rcButton('Open','rcOpenRun(this.dataset.id)').replace(' onclick=',' data-id="'+rcEsc(r.id)+'" onclick=')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="text-muted">No saved reconciliations.</p>',rcButton('Close',"rcEl('dmRecoDetail').close()"));
 }
-async function rcOpenRun(id){if(!rcCan('viewhistory')||!rcCan('view'))return;const r=(getOrg().recoRuns||[]).find(x=>x.id===id);if(!r)return;if(rcState().rows&&!(await dmReviewConfirm('Open saved snapshot? Unsaved changes in this view may be replaced.')))return;rcMode=r.mode;rcStates[rcMode]={...JSON.parse(JSON.stringify(r.data)),view:'summary',search:'',statuses:new Set(),parties:new Set(),selected:new Set(),page:0,size:100};rcEl('dmRecoDetail').close();rcRecalculate();}
+async function rcOpenRun(id){if(!rcCan('viewhistory')||!rcCan('view'))return;const r=(getOrg().recoRuns||[]).find(x=>x.id===id);if(!r)return;if(rcState().rows&&!(await dmReviewConfirm('Open saved snapshot? Unsaved changes in this view may be replaced.')))return;rcMode=r.mode;rcStates[rcMode]={...JSON.parse(JSON.stringify(r.data)),view:'summary',search:'',statuses:new Set(),parties:new Set(),selected:new Set(),page:0,size:50};rcEl('dmRecoDetail').close();rcRecalculate();}
 /* ============================================================
    RECONCILIATION 05 — authenticated server adapter
    Never store GST passwords, API secrets, or OTPs in this file.
