@@ -70,3 +70,17 @@ html[data-dm-signing-in] #loginScreen .dm-auth-content>.dm-auth-pane:not([hidden
 .dm-inline-file-zone.dm-dragging{outline:2px solid #34449d}
 
 input:disabled+.dm-inline-file-zone{opacity:.55;cursor:not-allowed}
+
+/* Compact User Access register; menu remains in the active modal. */
+#userAccessModal .modal-dialog{max-width:min(880px,calc(100vw - 24px))}
+#userAccessModal .modal-body table{font-size:13px;width:100%;border-collapse:collapse}
+#userAccessModal .modal-body th,#userAccessModal .modal-body td{border-bottom:1px solid #e8eaf0;border-right:1px solid #edf0f4;padding:9px 12px;vertical-align:middle}
+#userAccessModal .modal-body th{background:#f7f8fa;font-weight:500;color:#606b7a;white-space:nowrap}
+#userAccessModal .modal-body th:last-child,#userAccessModal .modal-body td:last-child{border-right:0;text-align:center;width:66px}
+#userAccessModal .dm-user-actions{display:table-cell!important}
+.dm-user-more{border:0;border-radius:4px;background:transparent;color:#26313f;padding:5px 8px}
+.dm-user-more:hover,.dm-user-more:focus-visible{background:#eef0f7}
+.dm-user-action-menu{position:absolute;z-index:1080;min-width:155px;display:grid;background:white;box-shadow:0 4px 18px #24355d1f;border:1px solid #e3e5eb;border-radius:7px;padding:4px}
+.dm-user-action-menu button{color:#242b36;background:white;border:0;text-align:left;font-size:13px;padding:9px 12px;white-space:nowrap;border-radius:4px}
+.dm-user-action-menu button:hover,.dm-user-action-menu button:focus-visible{background:#f2f3f7}
+.dm-pending-invites{border-top:1px solid #e7e9ed;padding:10px 8px}

@@ -15,7 +15,7 @@ function show(page){
  sessionStorage.setItem('dm_staff_page:'+staff.hotel.id,page);host.scrollTop=0;
 }
 showPage=show;
-window.dmOpenStaffWorkspace=(hotel,profile,rpc,hotels,choose,logout)=>{
+window.dmOpenStaffWorkspace=(hotel,profile,rpc,hotels,choose,logout,pendingInvitations,acceptInvitation)=>{
  staff={hotel,profile,rpc,logout};document.documentElement.removeAttribute('data-dm-staff');
  $('loginScreen').style.display='none';$('appShell').style.display='block';
  const main=document.querySelector('#appShell .main'),p=document.createElement('div');p.className='page';p.id='dmStaffPage';$('dmStaffPage')?.remove();main.append(p);
@@ -29,7 +29,7 @@ window.dmOpenStaffWorkspace=(hotel,profile,rpc,hotels,choose,logout)=>{
  for(const [key,icon] of [['inventory','boxes'],['procurement','cart'],['paymentManagement','credit-card']])if(permits(key)){
    const link=document.createElement('div');link.className='nav-link';link.dataset.page=key;link.innerHTML='<i class="bi bi-'+icon+'"></i><span class="dm-nav-label">'+names[key]+'</span>';link.onclick=()=>show(key);nav.insertBefore(link,nav.querySelector('.sidebar-footer'));
  }
- $('dmOrgButton').onclick=()=>{const d=document.createElement('dialog');d.className='dm-add-dialog';const title=document.createElement('h5');title.textContent='Choose hotel';d.append(title);for(const item of hotels){const b=document.createElement('button');b.className='btn btn-outline-primary d-block w-100 my-2';b.textContent=item.name+' · '+item.role;b.onclick=()=>choose(item.id);d.append(b);}const close=document.createElement('button');close.className='btn btn-light mt-2';close.textContent='Close';close.onclick=()=>d.close();d.append(close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();};
+ $('dmOrgButton').onclick=()=>{const d=document.createElement('dialog');d.className='dm-add-dialog';const title=document.createElement('h5');title.textContent='Choose hotel';d.append(title);for(const item of hotels){const b=document.createElement('button');b.className='btn btn-outline-primary d-block w-100 my-2';b.textContent=item.name+' · '+item.role;b.onclick=()=>choose(item.id);d.append(b);}const close=document.createElement('button');close.className='btn btn-light mt-2';close.textContent='Close';close.onclick=()=>d.close();d.append(close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();if(pendingInvitations)pendingInvitations().then(invites=>{if(!d.open||!invites.length)return;const label=document.createElement('small');label.textContent='Pending invitations';label.className='text-muted d-block mt-3';close.before(label);for(const inv of invites){const b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm d-block w-100 my-2';b.textContent='Join '+inv.hotel+' · '+inv.role;b.onclick=()=>{d.close();acceptInvitation(inv);};close.before(b);}}).catch(()=>{});};
  const saved=sessionStorage.getItem('dm_staff_page:'+hotel.id),first=Object.keys(names).find(permits);
  if(saved&&permits(resolve(saved)))show(saved);else if(first)show(first==='gstReconciliation'?'reconciliation':first);else {p.classList.add('active');p.textContent='No modules assigned. Contact your hotel owner.';}
 };

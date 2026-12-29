@@ -151,7 +151,7 @@
   function showMember(hotel){
     if(window.dmOpenStaffWorkspace){
       history.replaceState(null,'',new URL('./',document.baseURI).pathname);
-      window.dmOpenStaffWorkspace(hotel,identity.profile,rpc,hotels,choose,doLogout);return;
+      window.dmOpenStaffWorkspace(hotel,identity.profile,rpc,hotels,choose,doLogout,async()=>{await refresh();return identity.invitations||[];},acceptPendingInvitation);return;
     }
     const p=panel(hotel.name,'Select a module to manage your hotel.');document.documentElement.setAttribute('data-dm-staff','');history.replaceState(null,'',new URL('./',document.baseURI).pathname);
     if(window.dmCoreStaffPanel){window.dmCoreStaffPanel(p,hotel,rpc,()=>staffChooseHotel(),doLogout);p.append(button('Edit profile',()=>dmProfileOpen(),'btn btn-outline-secondary mt-2'));return;}
@@ -168,7 +168,8 @@
   }
   function showNoWorkspace(){
     const pendingInvitation=!!identity?.invitations?.length;
-    const p=panel('No active hotel access',pendingInvitation?'Open your invitation email to accept the invitation.':'Kindly contact our support team.');
+    const p=panel(pendingInvitation?'Your invitations':'No active hotel access',pendingInvitation?'Accept a hotel invitation using your verified account.':'Kindly contact our support team.');
+    if(pendingInvitation)for(const inv of identity.invitations)p.append(button('Join '+inv.hotel+' · '+inv.role,()=>openInviteSetup(inv,false),'btn btn-outline-primary d-block w-100 mb-2'));
     p.append(button('Sign out',doLogout,'btn btn-outline-secondary'));
   }
   // Core commands are server transactions. Do not report success before an acknowledged RPC.
@@ -388,6 +389,22 @@
     try{await auth(client.auth.signInWithOAuth({provider:provider==='microsoft'?'azure':'google',options:{redirectTo:redirect(),...(provider==='microsoft'?{scopes:'email'}:{})}}));}catch(e){dmAuthMessage('loginError',e.message);}
   };
   doLogout=async()=>{try{await flush();if(client)await auth(client.auth.signOut());sessionStorage.removeItem('dm_cloud_hotel');hidePortal();location.assign(redirect());}catch(e){status(e.message,true);}};
+  async function acceptPendingInvitation(inv){
+    if(!await dmReviewConfirm('Accept invitation to '+inv.hotel+' as '+inv.role+'?'))return;
+    try{
+      await flush();await refresh();
+      if(!identity.invitations.some(i=>i.id===inv.id))return showToast('Invitation is no longer available.',true);
+      const id=await rpc('dm_accept_invite',{p_invite:inv.id});await refresh();
+      if(!hotels.some(h=>h.id===id))throw Error('Access could not be confirmed.');
+      rememberHotel(id);location.reload();
+    }catch(e){window.dmSupportError(e,'Accept invitation');}
+  }
+  const renderOrganisationBase=typeof dmRenderOrgs==='function'?dmRenderOrgs:null;
+  if(renderOrganisationBase)dmRenderOrgs=()=>{
+    renderOrganisationBase();const list=get('dmOrgList'),account=identity?.profile?.id;
+    if(!list||!account)return;
+    refresh().then(()=>{if(identity?.profile?.id!==account||get('dmOrgPanel')?.hidden)return;list.querySelector('.dm-pending-invites')?.remove();if(!identity.invitations?.length)return;const section=el('div','','dm-pending-invites');section.append(el('small','Pending invitations','text-muted'));for(const inv of identity.invitations)section.append(button('Join '+inv.hotel+' · '+inv.role,()=>acceptPendingInvitation(inv),'btn btn-sm btn-outline-primary d-block w-100 my-1'));list.append(section);}).catch(()=>{});
+  };
   dmRegistry=()=>hotels.map(h=>({key:h.id,name:h.id===DB_KEY?DB.settings.legalName:h.name}));
   dmSwitchOrg=async key=>{try{if(key===DB_KEY)return dmToggleOrg(false);if(!hotels.some(h=>h.id===key))throw Error('No hotel access.');await choose(key);}catch(e){status(e.message,true);}};
   dmSaveOrganisation=async event=>{event.preventDefault();try{await flush();const name=get('dmNewOrgName').value.trim();if(!name)return;const id=await rpc('dm_create_hotel',{p_name:name});await choose(id);}catch(e){status(e.message,true);}};
@@ -404,17 +421,22 @@
       fail(error);
     }return data;
   };
+  window.dmInvitationProviderStatus=async()=>{
+    if(!dmMayManage())return null;
+    const {data,error}=await client.functions.invoke('invite-hotel-user',{body:{action:'status',hotelId:DB_KEY}});
+    if(error)throw error;return data;
+  };
   dmRetryInvitation=async username=>{const u=DB.users.find(x=>x.username===username);if(!u)return;try{const result=await dmSendInvitation(u);await refreshUsers();showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}catch(e){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,'user invitation');}};
   saveUser=async()=>{
     if(!dmMayManage()||dmUserSaveBusy)return;
-    dmUserSaveBusy=true;get('dmSaveUser').disabled=true;get('u_error').textContent='';
+    dmUserSaveBusy=true;const saveButton=get('dmSaveUser'),oldLabel=saveButton.textContent;saveButton.disabled=true;saveButton.innerHTML='<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>'+ (get('u_edit_username').value?'Saving…':'Sending…');get('u_error').textContent='';
     try{
       const edit=get('u_edit_username').value,role=get('u_role').value,jobRole=get('u_designation').value,name=get('u_name').value.trim(),username=get('u_username').value.trim().toLowerCase(),permissions=role==='Owner'?{}:collectPermissionsFromForm();
       if(edit){const u=DB.users.find(x=>x.username===edit);if(u?.invitationId){await rpc('dm_update_pending_invite',{p_hotel:DB_KEY,p_invite:u.invitationId,p_name:name,p_role:role,p_designation:jobRole,p_permissions:permissions});}else if(u?.userId){await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:role,p_designation:jobRole,p_permissions:permissions,p_active:u.accessStatus==='active'});}else throw Error('Member not found.');showToast('Access updated.');}
       else {if(!name||!emailValid(username)){const error=new Error('Enter a name and valid email.');error.userSafe=true;throw error;}const result=await dmSendInvitation({username,name,role,jobRole,permissions});showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}
       await refreshUsers();bootstrap.Modal.getInstance(get('userFormModal'))?.hide();
     }catch(e){if(e.userSafe)get('u_error').textContent=e.message;else if(e.code==='22023')get('u_error').textContent='Check the member details and permissions.';else window.dmSupportError(e,'user access');}
-    finally{dmUserSaveBusy=false;get('dmSaveUser').disabled=false;}
+    finally{dmUserSaveBusy=false;saveButton.disabled=false;saveButton.textContent=oldLabel;}
   };
   dmToggleUser=async username=>{const u=DB.users.find(x=>x.username===username);if(!u||!dmMayManage())return;try{
     if(u.invitationId){if(!await dashmizeDeleteConfirm('Revoke invitation?','The recipient will no longer be able to accept this invitation.'))return;await rpc('dm_revoke_invite',{p_hotel:DB_KEY,p_invite:u.invitationId});}

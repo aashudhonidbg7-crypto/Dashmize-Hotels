@@ -26,6 +26,12 @@ Deno.serve(async (req) => {
     const caller=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
     const {data:identity,error:identityError}=await caller.auth.getUser(authorization.slice(7));
     if(identityError||!identity.user?.email_confirmed_at)return json({error:"Verified account required"},401,origin);
+    // Owner-only configuration check; it never creates an invitation or sends mail.
+    if(data.action==="status"){
+      const {data:profile,error}=await caller.rpc("dm_bootstrap");
+      if(error||!profile?.hotels?.some((h:{id:string,role:string})=>h.id===data.hotelId&&h.role==="Owner"))return json({error:"Owner access required"},403,origin);
+      return json({configured:!!resendKey,provider:"Resend"},200,origin);
+    }
     const {data:invite,error:permissionError}=await caller.rpc("dm_prepare_invite",{
       p_hotel:data.hotelId,p_email:data.email,p_name:data.name,p_role:data.role,p_designation:data.designation,p_permissions:data.permissions??{}
     });
@@ -36,7 +42,8 @@ Deno.serve(async (req) => {
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     // Generate a one-time Auth token without sending through the generic signup/OTP template.
     // Both new and existing addresses receive the same dedicated invitation email.
-    let sent=false;
+    let sent=false,reason=resendKey?"delivery_failed":"email_not_configured";
+    if(!resendKey)console.warn("Invitation email configuration missing");
     if(resendKey){
       try{
         let kind:"invite"|"magiclink"="invite";
@@ -63,14 +70,14 @@ Deno.serve(async (req) => {
           });
           sent=response.ok;
           // Never log tokens, recipient addresses or provider response bodies.
-          if(!sent)console.warn("Invitation delivery rejected, HTTP",response.status);
-        }else console.warn("Invitation token generation failed",link.error?.code??"missing_token");
-      }catch{console.warn("Invitation dispatch failed");}
+          if(!sent){reason=response.status===401?"provider_auth_failed":response.status===403?"sender_or_permission_rejected":"provider_rejected";console.warn("Invitation delivery rejected, HTTP",response.status);}
+        }else{reason="token_generation_failed";console.warn("Invitation token generation failed",link.error?.code??"missing_token");}
+      }catch{reason="delivery_unconfirmed";console.warn("Invitation dispatch failed");}
     }
     const status=sent?"sent":"failed";
     const {error:statusError}=await admin.rpc("dm_invite_delivery",{p_invite:invite.id,p_status:status});
     if(statusError)return json({invitationId:invite.id,deliveryStatus:"unconfirmed",message:"Invitation recorded; delivery status could not be saved."},202,origin);
-    if(!sent)return json({invitationId:invite.id,deliveryStatus:"failed",message:"Invitation saved, but email could not be sent. Kindly contact our support team or retry delivery."},202,origin);
+    if(!sent)return json({invitationId:invite.id,deliveryStatus:"failed",reason,message:reason==="email_not_configured"?"Invitation saved. Email delivery is not configured; the recipient can sign in with their verified account to accept.":"Invitation saved, but email could not be sent. The recipient can sign in with their verified account to accept."},202,origin);
     return json({invitationId:invite.id,deliveryStatus:"sent",message:"Invitation email sent."},200,origin);
   }catch{return json({error:"Unable to complete invitation request"},400,origin);}
 });

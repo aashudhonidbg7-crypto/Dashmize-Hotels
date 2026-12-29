@@ -1,8 +1,8 @@
 /* A dependency-free VM harness for cloud adapter logic. Does not simulate a real browser or database. */
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,fs.existsSync(path.join(__dirname,'../frontend'))?'../frontend/assets/js/47-cloud-backend.js':'../assets/js/47-cloud-backend.js'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'../frontend/assets/js/47-cloud-backend.js'),'utf8');
 const stores=()=>{const s=new Map;return {getItem:k=>s.get(k)||null,setItem:(k,v)=>s.set(k,v),removeItem:k=>s.delete(k)};};
-const elements=new Map,events={};const el=()=>({style:{},hidden:false,value:'',checked:false,listeners:{},append(){},replaceChildren(){},remove(){},addEventListener(type,cb){this.listeners[type]=cb;},setAttribute(){},removeAttribute(){},showModal(){this.open=true;},close(){this.open=false;}});
+const elements=new Map,events={};const el=()=>({style:{},hidden:false,value:'',checked:false,listeners:{},children:[],append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},remove(){},addEventListener(type,cb){this.listeners[type]=cb;},setAttribute(){},removeAttribute(){},showModal(){this.open=true;},close(){this.open=false;}});
 const get=id=>{if(!elements.has(id))elements.set(id,el());return elements.get(id);};
 const owner={id:'user-1',email:'test@example.test',email_confirmed_at:'yes',user_metadata:{hotel_name:'Test Hotel'}};
 const hotel={id:'hotel-1',role:'Owner',name:'Test Hotel'};
@@ -13,6 +13,8 @@ let session=null, saved=null, conflict=false, revision=0, rooms=[], commandCalls
 const client={auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user:owner}}),signInWithPassword:async({password})=>password==='TestPass1!'?(session={user:owner},{data:{session}}):password==='Unverified1!'?({error:{message:'Email not confirmed',code:'email_not_confirmed'}}):({error:{message:'Invalid login',code:'invalid_credentials'}}),signUp:async()=>{signups++;return {data:{session:null,user:owner}}},resend:async()=>{resends++;return {data:{}}},verifyOtp:async({token_hash,token})=>{verifications++;return (token_hash==='valid'||token==='123456')?(session={user:owner},{data:{session,user:owner}}):{error:{code:'otp_expired',message:'Expired'}}},resetPasswordForEmail:async()=>({data:{}}),updateUser:async()=>{resets++;return {data:{user:owner}}},signOut:async()=>{session=null;return {data:{}}},onAuthStateChange(){},},rpc:async(name,args)=>{
  if(name==='dm_bootstrap')return {data:{profile:{id:owner.id},hotels:mockHotels??(provisionCalls?[hotel]:[]),invitations:mockInvitations}};
  if(name==='dm_provision_first_hotel'){assert.equal(args.p_name,hotel.name);assert.equal(++provisionCalls,1);return {data:hotel.id};}
+ if(name==='dm_accept_invite'){assert.ok(mockInvitations.some(i=>i.id===args.p_invite));const invite=mockInvitations.find(i=>i.id===args.p_invite);mockInvitations=[];mockHotels=[{id:invite.hotelId,role:invite.role,name:invite.hotel}];return {data:invite.hotelId};}
+ if(name==='dm_update_profile_field')return {data:null};
  if(name==='dm_get_workspace')return {data:{revision,data:{settings:{legalName:(mockHotels??[hotel]).find(h=>h.id===args.p_hotel)?.name??hotel.name},rooms:JSON.parse(JSON.stringify(rooms))},users:[member]}};
  if(name==='dm_save_core_settings'){await new Promise(r=>setTimeout(r,5));if(conflict)return {error:{message:'Workspace revision conflict'}};assert.equal(args.p_revision,revision);saved=args.p_settings;return {data:{revision:++revision}};}
  if(name==='dm_core_command'){
@@ -83,7 +85,17 @@ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
  test=await linkContext('');test.localStorage.setItem('dm_last_hotel:'+owner.id,hotel2.id);await login(test);assert.equal(test.DB_KEY,hotel2.id);
  await test.dmSwitchOrg(hotel.id);assert.equal(test.localStorage.getItem('dm_last_hotel:'+owner.id),hotel.id);
  test=await linkContext('');test.localStorage.setItem('dm_last_hotel:'+owner.id,'removed-hotel');test.sessionStorage.setItem('dm_last_hotel:'+owner.id,'removed-hotel');await login(test);assert.equal(test.DB_KEY,hotel.id);
+ assert.equal(provisionCalls,beforeProvision);
+ // Verified account with no membership can accept a pending invitation without relying on email.
+ mockHotels=[];mockInvitations=[{id:'invite-accept',hotel:'Inviting Hotel',hotelId:'hotel-invited',role:'Owner'}];
+ test=await linkContext('');const parent=el();get('loginFormBox').parentElement=parent;
+ await login(test);assert.equal(test.currentUser,null);
+ const panel=parent.children.at(-1),join=panel.children.find(x=>x.textContent==='Join Inviting Hotel · Owner');
+ assert.ok(join);await join.onclick();assert.equal(lastPane,'invite');assert.equal(get('dmInvitePassword').required,false);
+ get('dmInviteName').value='Test User';await get('dmInviteAcceptForm').listeners.submit({preventDefault:noop});await new Promise(r=>setTimeout(r,10));
+ assert.equal(mockInvitations.length,0);assert.equal(test.DB_KEY,'hotel-invited');assert.equal(test.currentUser.userId,owner.id);
  assert.equal(provisionCalls,beforeProvision);mockHotels=null;mockInvitations=[];
+ console.log('PASS: verified account accepts pending invitation without email, no automatic hotel creation or acceptance.');
  console.log('PASS: multi-hotel login, pending invitation does not block login, remembered hotel, explicit switch and stale preference fallback.');
  console.log('PASS: signup OTP, resend cooldown, incorrect OTP, owner provisioning before confirmation, password reset OTP, legacy links, and login (mock Auth/RPC).');
  console.log('PASS: login guard, first hotel auto-provisioning and owner hydration, legacy core and preview write rejection, lost-response retry with same key, server rejection, settings-only save and conflict pause (mock Auth/RPC).');
