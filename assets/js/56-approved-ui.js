@@ -3,20 +3,6 @@ function dmDocumentLink(name,action){
  const ext=String(name).split('.').pop().toLowerCase(),icon=ext==='pdf'?'file-earmark-pdf':['png','jpg','jpeg','webp'].includes(ext)?'file-earmark-image':'file-earmark-text',color=ext==='pdf'?'text-danger':['xls','xlsx','csv'].includes(ext)?'text-success':'text-primary';
  return '<button type="button" class="dm-document-link" onclick="'+dmvEscape(action)+'"><i class="bi bi-'+icon+' '+color+'" aria-hidden="true"></i><span>'+dmvEscape(name)+'</span></button>';
 }
-function dmBindUploadZone(input,limit=20){
- if(!input||input.dataset.dmBound)return;
- const zone=input.closest('.fb-upload-zone')||input.parentElement;input.dataset.dmBound='1';zone.classList.add('dm-browse-zone');input.classList.add('dm-native-file');
- const browse=document.createElement('span');browse.className='dm-browse-action';browse.textContent='or browse files →';
- const caption=zone.querySelector('strong');if(caption){caption.textContent='Drag your documents here';caption.after(browse);}else zone.append(browse);
- const list=document.createElement('div');list.className='dm-upload-selection';zone.after(list);
- function draw(){list.replaceChildren();const files=[...input.files];if(!files.length)return;const summary=document.createElement('small');summary.textContent=files.length+' file(s) selected';list.append(summary);for(const [i,f] of files.entries()){const row=document.createElement('div'),name=document.createElement('span'),remove=document.createElement('button');name.textContent=f.name+' · '+Math.ceil(f.size/1024)+' KB';remove.type='button';remove.className='btn btn-sm';remove.textContent='×';remove.setAttribute('aria-label','Remove '+f.name);remove.onclick=()=>{const dt=new DataTransfer();[...input.files].forEach((x,n)=>{if(i!==n)dt.items.add(x)});input.files=dt.files;draw();};row.append(name,remove);list.append(row);}}
- function check(){if(input.files.length>limit){input.value='';showToast('Select no more than '+limit+' files.',true);}draw();}
- input.addEventListener('change',check);zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dm-dragging')});zone.addEventListener('dragleave',()=>zone.classList.remove('dm-dragging'));zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('dm-dragging');if(e.dataTransfer?.files.length){input.files=e.dataTransfer.files;check();}});
-}
-function dmBatchProgress(form,total){
- form.querySelector('.dm-batch-progress')?.remove();const wrap=document.createElement('div');wrap.className='dm-batch-progress';const text=document.createElement('p'),track=document.createElement('progress');track.max=total;track.value=0;track.setAttribute('aria-label','Documents uploaded');wrap.append(text,track);form.append(wrap);
- function update(done){track.value=done;text.textContent=done+' / '+total+' documents uploaded · '+Math.floor(done*100/total)+'%';}update(0);return update;
-}
 async function fbOpenPrivateFile(kind,id,name,download=false){
  const blob=await (kind==='bill'?window.dmBillFile('get',id):window.dmKotFile('get',id));if(download){fbSaveBlob(blob,name);return;}
  const url=URL.createObjectURL(blob);previewModal(name,'<div id="dmPrivatePreview"></div>');const obj=document.createElement(blob.type==='application/pdf'?'iframe':'img');obj.src=url;obj.title=name;obj.style.cssText='width:100%;height:55vh;object-fit:contain;border:0';byId('dmPrivatePreview').append(obj);byId('v2Modal').addEventListener('hidden.bs.modal',()=>URL.revokeObjectURL(url),{once:true});
@@ -42,7 +28,7 @@ const dmApprovedKotOpen=fbUploadOpen;
 fbUploadOpen=id=>{dmApprovedKotOpen(id);const select=byId('fbUpBooking');if(!select)return;const ref=byId('fbUpReference');if(ref)ref.closest('label').hidden=true;select.closest('label').className='col-12';select.replaceChildren(new Option('Select room / table',''));
  const rooms=document.createElement('optgroup');rooms.label='Occupied rooms';DB.bookings.filter(b=>b.status==='checked_in').forEach(b=>rooms.append(new Option(fbRoom(b)+' · '+fbGuest(b),String(b.id))));if(rooms.children.length)select.append(rooms);
  const tables=document.createElement('optgroup');tables.label='Occupied restaurant tables';dmvData().reservations.filter(r=>r.kind===2&&r.status==='in_use'&&r.date===dmvToday()).forEach(r=>tables.append(new Option((dmResBy(r.kind,r.resourceId)?.name||'Table')+' · '+r.guest,'res:'+r.id)));if(tables.children.length)select.append(tables);
- if(id)select.value=String(id);dmBindUploadZone(byId('fbUpFiles'),20);
+ if(id)select.value=String(id);window.dmSetupKotUpload();
 };
 const dmApprovedReview=fbReview;
 fbReview=id=>{dmApprovedReview(id);const form=byId('fbBooking')?.closest('form');if(!form)return;const queue=fbData().uploads.filter(u=>u.status==='review'),i=queue.findIndex(u=>u.id===id);if(i<0)return;const bar=document.createElement('div');bar.className='dm-review-nav';const previous=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');previous.type=next.type='button';previous.className=next.className='btn btn-sm btn-outline-secondary';previous.innerHTML='<i class="bi bi-chevron-left"></i>';next.innerHTML='<i class="bi bi-chevron-right"></i>';previous.disabled=i===0;next.disabled=i===queue.length-1;label.textContent='Documents '+(i+1)+' of '+queue.length;const go=async n=>{if(await dashmizeDeleteConfirm('Open another document?','Unsaved changes to this review will be lost.'))fbReview(queue[n].id);};previous.onclick=()=>go(i-1);next.onclick=()=>go(i+1);bar.append(previous,label,next);form.prepend(bar);};

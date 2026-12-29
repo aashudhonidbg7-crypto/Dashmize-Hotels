@@ -21,30 +21,17 @@ openBulkBooking=(bulk=false)=>{
  review=null;bookingUploads.set(uploadKey(),[]);originalOpen(bulk);
  const drop=$('bookingDrop');if(!drop)return;
  drop.querySelector('span').textContent='PDF, JPG, PNG or WEBP · Up to 10 MB each';
- drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('border-primary');});
- drop.addEventListener('dragleave',()=>drop.classList.remove('border-primary'));
- drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('border-primary');void bookingFiles(e.dataTransfer.files);});
+ const input=drop.querySelector('input');
+ const start=window.dmMountDocumentUpload({input,zone:drop,original:drop.closest('.booking-upload'),limit:20,
+  hotel:()=>DB_KEY,canStart:()=>!busy&&can('bookings','create'),context:()=>bookingBulkMode,setBusy:v=>{busy=v;},
+  put:(id,file)=>window.dmBookingFile('put',id,file),
+  register:(hotel,bulk,id,file,type)=>window.dmCoreQuery('dm_booking_upload_register',{p_hotel:hotel,p_id:id,p_name:file.name,p_size:file.size,p_type:type,p_bulk:bulk}),
+  exists:async(hotel,id)=>(await window.dmCoreQuery('dm_booking_uploads',{p_hotel:hotel})).some(r=>r.id===id),
+  refresh,done:(_,hotel)=>{if(DB_KEY===hotel)bookingTab('queue');else fbClose();}
+ });
+ bookingFiles=files=>start([...files]);
  $('bookingUploadList').textContent='Loading…';
  refresh().catch(e=>{if($('bookingUploadList'))$('bookingUploadList').textContent='Unable to load documents.';fail(e,'booking.documents.list');});
-};
-bookingFiles=async files=>{
- if(busy||!files.length)return;
- const list=[...files],hotel=DB_KEY,bulk=bookingBulkMode;
- if(list.length>20||list.some(f=>!erpValidDocument(f)||f.name.length>255))return showToast('Choose up to 20 valid PDF or image files, 10 MB each.',true);
- busy=true;const input=$('bookingDrop')?.querySelector('input');if(input)input.disabled=true;
- const saved=[];
- try{
-  for(const f of list){
-   if(DB_KEY!==hotel)throw invalid('Workspace changed. Reopen the upload list.');
-   const id=crypto.randomUUID(),type=fileType(f),file=f.type===type?f:new File([f],f.name,{type});
-   await window.dmBookingFile('put',id,file);
-   await window.dmCoreQuery('dm_booking_upload_register',{p_hotel:hotel,p_id:id,p_name:f.name,p_size:f.size,p_type:type,p_bulk:bulk});saved.push({id,name:f.name});
-  }
-  if(DB_KEY!==hotel)return;
-  await refresh(hotel);
-  bookingSuccess('File Uploaded Successfully',saved.map(f=>f.name).join('\n'),{kind:'upload',actions:[{label:'View File',run:()=>{const n=uploadList().findIndex(r=>r.id===saved[0].id);if(n>=0)bookingViewFile(n);}},{label:'Upload More',run:()=>{const el=$('bookingDrop')?.querySelector('input');if(el){el.value='';el.click();}}}]});
- }catch(e){if(DB_KEY===hotel)await refresh(hotel).catch(()=>{});fail(e,'booking.documents.upload');}
- finally{busy=false;if(input){input.disabled=false;input.value='';}}
 };
 bookingViewFile=async i=>{
  const record=uploadList()[i],hotel=DB_KEY;if(!record)return;
