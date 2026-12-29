@@ -30,7 +30,7 @@
       const e=make('input','','form-control');e.id='dmAccount-'+key;e.type=type;e.value=value;e.required=required;e.autocomplete=type==='password'?(key==='old'?'current-password':'new-password'):key==='mobile'?'tel':key==='email'?'email':'name';
       wrap.htmlFor=e.id;wrap.append(e);body.append(wrap);controls[key]=e;return e;
     };
-    if(field==='name'){input(field,'Full name','text',profile.name).maxLength=160;}
+    if(field==='name'){const [first,last]=dmSplitPersonName(profile.name);input('first','First name','text',first).maxLength=25;input('last','Last name','text',last,false).maxLength=35;controls.first.autocomplete='given-name';controls.last.autocomplete='family-name';}
     if(field==='mobile'){input(field,'Phone number','tel',profile.mobile||'',false).maxLength=25;body.append(make('p','Used as a contact number; SMS verification is not enabled.','text-muted small'));}
     if(field==='email'){input(field,'New email address','email',profile.email).maxLength=254;input('old','Current password','password');body.append(make('p','Your new email must be verified before it becomes active.','text-muted small'));}
     if(field==='password'){
@@ -47,7 +47,7 @@
       if(field==='email'&&controls.email.value.trim().toLowerCase()===profile.email.toLowerCase()){error.textContent='Enter a different email address.';return;}
       save.disabled=true;save.textContent='Saving…';
       try{
-        const result=await window.dmAccountUpdate(field,field==='password'?controls[field].value:controls[field].value.trim(),controls.old?.value||'');
+        const result=await window.dmAccountUpdate(field,field==='name'?dmPersonName(controls.first.value,controls.last.value):field==='password'?controls[field].value:controls[field].value.trim(),controls.old?.value||'');
         overview();const notice=make('p',result,'dm-account-notice');notice.setAttribute('role','status');dlg.querySelector('.dm-account-body').prepend(notice);
       }catch(e){if(e.userSafe)error.textContent=e.message;else window.dmSupportError(e,'profile update');}
       finally{save.disabled=false;save.textContent='Save changes';}

@@ -5,7 +5,7 @@ function dmDocumentLink(name,action){
 }
 async function fbOpenPrivateFile(kind,id,name,download=false){
  const blob=await (kind==='bill'?window.dmBillFile('get',id):window.dmKotFile('get',id));if(download){fbSaveBlob(blob,name);return;}
- const url=URL.createObjectURL(blob);previewModal(name,'<div id="dmPrivatePreview"></div>');const obj=document.createElement(blob.type==='application/pdf'?'iframe':'img');obj.src=url;obj.title=name;obj.style.cssText='width:100%;height:55vh;object-fit:contain;border:0';byId('dmPrivatePreview').append(obj);byId('v2Modal').addEventListener('hidden.bs.modal',()=>URL.revokeObjectURL(url),{once:true});
+ previewModal(name,'<div id="dmPrivatePreview"></div>');await window.dmViewDocument(byId('dmPrivatePreview'),blob,name);
 }
 const dmApprovedFnbRender=fbRender;
 fbRender=()=>{

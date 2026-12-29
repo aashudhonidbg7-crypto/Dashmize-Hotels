@@ -1,5 +1,5 @@
 /* F&B 01 — data model, permissions and folio. Records are scoped to the active hotel. */
-const fbViews = {orders:'All Orders', kitchen:'Kitchen Orders (KOT)', review:'Needs Review', uploads:'KOT Uploads', menu:'Menu Master'};
+const fbViews = {orders:'All Orders', kitchen:'KOT', review:'Needs Review', uploads:'KOT Uploads', menu:'Menu Master'};
 const fbNext = {new:'preparing', preparing:'ready', ready:'served'};
 let fbView='orders', fbPage=0, fbSize=50, fbQuery='', fbDraft=[], fbUploadId=null, fbFilterBooking=null;
 const fbSelected = new Set();
@@ -345,14 +345,7 @@ async function fbGetBlob(u){
   return fbFileStore('get',u.id);
 }
 let fbPreviewURLs=[];
-async function fbShowFile(u,container){
-  try{
-    const blob=await fbGetBlob(u);if(!blob||!container.isConnected)throw Error('Unavailable');
-    const url=URL.createObjectURL(blob);fbPreviewURLs.push(url);container.replaceChildren();
-    const el=document.createElement(blob.type==='application/pdf'?'iframe':'img');
-    el.className='fb-file-preview';el.title=u.name;el.alt=u.name;el.src=url+(blob.type==='application/pdf'?'#toolbar=0':'');container.append(el);
-  }catch(e){if(container.isConnected)container.textContent='Document preview unavailable.';}
-}
+async function fbShowFile(u,container){try{const blob=await fbGetBlob(u);if(blob&&container.isConnected)await window.dmViewDocument(container,blob,u.name);}catch{if(container.isConnected)container.textContent='Document preview unavailable.';}}
 byId('v2Modal').addEventListener('hidden.bs.modal',()=>{fbPreviewURLs.forEach(URL.revokeObjectURL);fbPreviewURLs=[];});
 function fbFile(id){
   if(!(can('fnb','view')||can('guests','view')))return;

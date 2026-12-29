@@ -216,6 +216,11 @@
   const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
   window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);
   window.dmBillFile=(operation,id,file)=>privateFile('bill',operation,id,file);
+  window.dmExtractSupplierBill=async(hotel,id)=>{
+    const {data,error}=await client.functions.invoke('extract-supplier-bill',{body:{hotelId:hotel,id}});
+    if(error){let message='AI extraction is unavailable. Continue with manual review.';try{const details=await error.context.json();if(details?.error)message=details.error;}catch{}throw Object.assign(Error(message),{userSafe:true});}
+    if(!data?.values)throw Object.assign(Error(data?.error||'No extraction returned.'),{userSafe:true});return data.values;
+  };
   window.dmBookingFile=(operation,id,file)=>privateFile('booking',operation,id,file);
   async function resolveIdentity(){
     const s=await auth(client.auth.getSession());if(!s.session)return null;
@@ -318,11 +323,11 @@
   }));
   doSignup=async()=>dmAuthBusy('dmSignupSubmit','signupError',async()=>{
     if(!client)return dmAuthMessage('signupError','Backend connection is not configured.');
-    const name=dmAuthValue('su_name').trim(),hotel=dmAuthValue('su_legalname').trim(),email=dmAuthValue('su_email').trim().toLowerCase(),password=dmAuthValue('su_pass');
-    if(!name||!hotel||!emailValid(email))return dmAuthMessage('signupError','Enter your name, hotel and valid email.');
+    const first=dmAuthValue('su_name').trim(),last=dmAuthValue('su_lastname').trim();let name;try{name=dmPersonName(first,last);}catch(e){return dmAuthMessage('signupError',e.message);}const hotel=dmAuthValue('su_legalname').trim(),email=dmAuthValue('su_email').trim().toLowerCase(),password=dmAuthValue('su_pass');
+    if(!name||!hotel||hotel.length>150||!emailValid(email))return dmAuthMessage('signupError','Enter your name, hotel and valid email.');
     if(!dmPasswordPolicy(password)||password!==dmAuthValue('su_pass2'))return dmAuthMessage('signupError',dmPasswordHint+' Passwords must match.');
     try{
-      const result=await auth(client.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,hotel_name:hotel}}}));
+      const result=await auth(client.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,first_name:first,last_name:last,hotel_name:hotel}}}));
       if(result.session){await client.auth.signOut();throw Error('Email confirmation must be enabled in Supabase before deployment.');}
       showCheckEmail(email,'signup',true);
     }catch(e){
@@ -445,7 +450,7 @@
     if(!dmMayManage()||dmUserSaveBusy)return;
     dmUserSaveBusy=true;const saveButton=get('dmSaveUser'),oldLabel=saveButton.textContent;saveButton.disabled=true;saveButton.innerHTML='<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>'+ (get('u_edit_username').value?'Saving…':'Sending…');get('u_error').textContent='';
     try{
-      const edit=get('u_edit_username').value,role=get('u_role').value,jobRole=get('u_designation').value,name=get('u_name').value.trim(),username=get('u_username').value.trim().toLowerCase(),permissions=role==='Owner'?{}:collectPermissionsFromForm();
+      const edit=get('u_edit_username').value,role=get('u_role').value,jobRole=get('u_designation').value,name=get('u_name').disabled?DB.users.find(x=>x.username===edit)?.name||'':dmPersonName(get('u_name').value,get('u_lastname').value),username=get('u_username').value.trim().toLowerCase(),permissions=role==='Owner'?{}:collectPermissionsFromForm();
       if(edit){const u=DB.users.find(x=>x.username===edit);if(u?.invitationId){await rpc('dm_update_pending_invite',{p_hotel:DB_KEY,p_invite:u.invitationId,p_name:name,p_role:role,p_designation:jobRole,p_permissions:permissions});}else if(u?.userId){await rpc('dm_update_member',{p_hotel:DB_KEY,p_user:u.userId,p_role:role,p_designation:jobRole,p_permissions:permissions,p_active:u.accessStatus==='active'});}else throw Error('Member not found.');showToast('Access updated.');}
       else {if(!name||!emailValid(username)){const error=new Error('Enter a name and valid email.');error.userSafe=true;throw error;}const result=await dmSendInvitation({username,name,role,jobRole,permissions});showToast(result.message,!['sent','available'].includes(result.deliveryStatus));}
       await refreshUsers();bootstrap.Modal.getInstance(get('userFormModal'))?.hide();
@@ -556,7 +561,7 @@
     clearOnboarding();inviteSetup=true;acceptingInvite=inv;setStage('invitation');
     sessionStorage.setItem('dm_invitation_setup',JSON.stringify({id:inv.id,needsPassword}));
     dmShowAuthPane('invite');get('dmInviteAcceptText').textContent='Join '+inv.hotel+' as '+inv.role+'.';
-    get('dmInviteName').value=identity?.profile?.name||'';
+    const [first,last]=dmSplitPersonName(identity?.profile?.name||'');get('dmInviteName').value=first;get('dmInviteLast').value=last;
     get('dmInvitePassword').value='';get('dmInviteConfirm').value='';
     get('dmInvitePassword').required=needsPassword;get('dmInviteConfirm').required=needsPassword;
     get('dmInvitePasswordHint').textContent=needsPassword?'At least 8 characters, uppercase, lowercase, number and special character.':'Leave blank to keep your existing password. Changing it affects your Dashmize account.';
@@ -565,7 +570,7 @@
   get('dmInviteAcceptForm').addEventListener('submit',event=>{
     event.preventDefault();if(!inviteSetup||!acceptingInvite)return;
     void dmAuthBusy('dmInviteAcceptSubmit','dmInviteError',async()=>{
-      const name=dmAuthValue('dmInviteName').trim(),p=dmAuthValue('dmInvitePassword'),confirmPass=dmAuthValue('dmInviteConfirm');
+      let name;try{name=dmPersonName(dmAuthValue('dmInviteName'),dmAuthValue('dmInviteLast'));}catch(e){return dmAuthMessage('dmInviteError',e.message);}const p=dmAuthValue('dmInvitePassword'),confirmPass=dmAuthValue('dmInviteConfirm');
       if(!name||name.length>160)return dmAuthMessage('dmInviteError','Enter your full name.');
       if((get('dmInvitePassword').required||p||confirmPass)&&(!dmPasswordPolicy(p)||p!==confirmPass))return dmAuthMessage('dmInviteError',dmPasswordHint+' Passwords must match.');
       try{

@@ -7,13 +7,13 @@ const typeOf=f=>f.type||(/\.pdf$/i.test(f.name)?'application/pdf':/\.png$/i.test
 const normalize=f=>f.type?f:new File([f],f.name,{type:typeOf(f)});
 const valid=f=>erpValidDocument(f)&&f.name.length<=255;
 async function runBatch(files,options){
- const result={uploaded:0,failed:[],unconfirmed:[],processed:0};
+ const result={uploaded:0,duplicates:0,failed:[],unconfirmed:[],processed:0};
  for(const file of files){
   if(!options.active()){result.failed.push({name:file.name,reason:'Workspace changed; file not sent.'});}
   else if(!valid(file)){result.failed.push({name:file.name,reason:'Unsupported file, invalid name or file exceeds 10 MB.'});}
   else{
    const id=crypto.randomUUID();
-   try{await options.put(id,normalize(file));if(!options.active())throw Error('Workspace changed');await options.register(id,file,typeOf(file));result.uploaded++;}
+   try{await options.put(id,normalize(file));if(!options.active())throw Error('Workspace changed');const registered=await options.register(id,file,typeOf(file));if(registered?.duplicate){result.duplicates++;await options.removeDuplicate?.(id).catch(()=>{});}else result.uploaded++;}
    catch(e){
     // A timed-out registration might already have committed. Resolve by ID before
     // counting failure; do not issue a second registration or delete the object.
@@ -61,19 +61,19 @@ window.dmMountDocumentUpload=function(o){
   illustration.innerHTML='<i class="bi bi-file-earmark-text dm-upload-source" aria-hidden="true"></i><span class="dm-upload-dots" aria-hidden="true">· · ·</span><i class="bi bi-cloud-arrow-up dm-upload-destination" aria-hidden="true"></i>';
   const footer=make('div','dm-upload-counts'),count=make('div','dm-upload-count'),failed=make('span','dm-upload-failed'),percent=make('span','dm-upload-percent'),track=make('progress','dm-upload-track');
   track.max=files.length;track.value=0;track.setAttribute('aria-label','Documents processed');footer.append(count,failed,percent);card.append(illustration,footer,track);screen.append(card);body.append(screen);
-  const paint=(r,total)=>{count.replaceChildren(make('strong','',r.uploaded),make('span','',' / '+total+' documents uploaded'));failed.textContent=r.failed.length+' failed'+(r.unconfirmed.length?' · '+r.unconfirmed.length+' unconfirmed':'');percent.textContent=Math.floor(r.processed*100/total)+'%';track.value=r.processed;};
-  paint({uploaded:0,failed:[],unconfirmed:[],processed:0},files.length);
-  let result={uploaded:0,failed:[],unconfirmed:[],processed:0};
+  const paint=(r,total)=>{count.replaceChildren(make('strong','',r.uploaded),make('span','',' / '+total+' documents uploaded'));failed.textContent=(r.duplicates?r.duplicates+' already uploaded · ':'')+r.failed.length+' failed'+(r.unconfirmed.length?' · '+r.unconfirmed.length+' unconfirmed':'');percent.textContent=Math.floor(r.processed*100/total)+'%';track.value=r.processed;};
+  paint({uploaded:0,duplicates:0,failed:[],unconfirmed:[],processed:0},files.length);
+  let result={uploaded:0,duplicates:0,failed:[],unconfirmed:[],processed:0};
   try{
-   result=await runBatch(files,{active:()=>o.hotel()===hotel,put:o.put,register:(id,f,type)=>o.register(hotel,context,id,f,type),exists:id=>o.exists(hotel,id),progress:paint});
+   result=await runBatch(files,{active:()=>o.hotel()===hotel,put:o.put,register:(id,f,type)=>o.register(hotel,context,id,f,type),exists:id=>o.exists(hotel,id),removeDuplicate:o.removeDuplicate,progress:paint});
    if(o.hotel()===hotel)try{await o.refresh?.(hotel);}catch{screen.append(make('p','dm-upload-note','Upload completed. Refresh the register to see updated entries.'));}
   }catch{result.unconfirmed.push({name:'Upload session',reason:'Check upload history before trying again.'});}finally{busy=false;o.setBusy?.(false);}
   if(!screen?.isConnected)return;
-  const clean=result.uploaded===files.length;
+  const clean=result.uploaded+result.duplicates===files.length;
   screen.classList.remove('is-transferring');
-  title.textContent=clean?result.uploaded+' Upload'+(result.uploaded===1?'':'s')+' Successful':result.uploaded?'Upload completed with issues':'No uploads confirmed';
+  title.textContent=clean?(result.duplicates?'Documents checked':result.uploaded+' Upload'+(result.uploaded===1?'':'s')+' Successful'):result.uploaded?'Upload completed with issues':'No uploads confirmed';
   illustration.querySelector('.dm-upload-destination').className='bi '+(clean?'bi-check-circle-fill':'bi-exclamation-circle')+' dm-upload-destination '+(clean?'dm-upload-complete':'dm-upload-warning');
-  screen.append(make('p','dm-upload-ack',clean?'All documents saved. Open Needs Review to verify the documents.':result.uploaded?'Confirmed documents are available in the register. Check the remaining items below.':'No document was confirmed. Check upload history before retrying.'));
+  screen.append(make('p','dm-upload-ack',clean?(result.duplicates?'New documents saved; duplicate files already exist in the shared register.':'All documents saved. Open Needs Review to verify the documents.'):result.uploaded?'Confirmed documents are available in the register. Check the remaining items below.':'No document was confirmed. Check upload history before retrying.'));
   if(result.failed.length||result.unconfirmed.length){const list=make('ul','dm-upload-errors');for(const x of [...result.failed,...result.unconfirmed])list.append(make('li','',x.name+' — '+x.reason));screen.append(list);}
   const actions=make('div','dm-upload-actions'),more=make('button','btn btn-outline-secondary','Upload More'),done=make('button','btn btn-primary','Done');
   more.type=done.type='button';more.disabled=o.hotel()!==hotel;more.onclick=()=>{restore();input.focus();};done.onclick=()=>{restore();o.done?.(result,hotel);};

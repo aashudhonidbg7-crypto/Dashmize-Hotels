@@ -108,16 +108,19 @@ function migrateDB(db) {
 }
 let DB = loadDB();
 
+function dmSplitPersonName(name){const parts=String(name||'').trim().split(/\s+/);return [parts.shift()||'',parts.join(' ')];}
+function dmPersonName(first,last){const a=String(first||'').trim(),b=String(last||'').trim();if(!a||a.length>25||b.length>35)throw Object.assign(Error('Enter a first name (up to 25 characters) and optional last name (up to 35 characters).'),{userSafe:true});return [a,b].filter(Boolean).join(' ');}
+function dmRibbonName(el,name,max){if(!el)return;const v=String(name||'');el.title=v;el.textContent=Array.from(v).length>max?Array.from(v).slice(0,max-1).join('')+'…':v;}
 function applyHotelName() {
   const name = DB.settings.legalName || 'Your Hotel';
   document.getElementById('pageTitle').textContent = currentUser ? name + ' — Dashmize Hotels' : document.documentElement.dataset.pageTitle || 'Dashmize Hotels | Hotel Management Software';
-  document.getElementById('dmOrgName').textContent = name;
+  dmRibbonName(document.getElementById('dmOrgName'),name,22);
 }
 function applyUserMenu() {
   if (!currentUser) return;
   const initials = currentUser.name.split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase();
   document.getElementById('userMenuAvatar').textContent = initials;
-  document.getElementById('userMenuName').textContent = currentUser.name;
+  dmRibbonName(document.getElementById('userMenuName'),dmSplitPersonName(currentUser.name)[0],15);document.getElementById('userMenuName').title=currentUser.name;
   document.getElementById('udName').textContent = currentUser.name;
   document.getElementById('udEmail').textContent = currentUser.username;
   if (typeof dmNoticeRender === 'function') dmNoticeRender(false);
@@ -307,7 +310,7 @@ function openInviteForm() {
   document.getElementById('u_edit_username').value = '';
   document.getElementById('u_username').value = '';
   document.getElementById('u_username').disabled = false;
-  document.getElementById('u_name').value = '';
+  document.getElementById('u_name').value = '';document.getElementById('u_lastname').value='';
   document.getElementById('u_designation').value = 'Receptionist';
   document.getElementById('u_password').value = '';
   document.getElementById('u_error').textContent = '';
@@ -321,7 +324,7 @@ function openEditUserForm(username) {
   document.getElementById('u_edit_username').value = username;
   document.getElementById('u_username').value = u.username;
   document.getElementById('u_username').disabled = true;
-  document.getElementById('u_name').value = u.name;
+  const [first,last]=dmSplitPersonName(u.name);document.getElementById('u_name').value=first;document.getElementById('u_lastname').value=last;
   document.getElementById('u_designation').value = u.jobRole || 'Receptionist';
   document.getElementById('u_password').value = '';
   document.getElementById('u_error').textContent = '';

@@ -119,23 +119,7 @@ function dmStockBulkRow(){
     tr.innerHTML=['SKU','Item name','Category','Unit','Cost','Reorder level'].map((label,i)=>'<td><input class="form-control form-control-sm" aria-label="'+label+'" aria-required="true" placeholder="'+label+'" '+(i>=4?'type="number" min="0" step=".01"':'maxlength="120"')+'></td>').join('')+'<td><button type="button" class="btn btn-sm" title="Remove row" onclick="this.closest(\'tr\').remove()"><i class="bi bi-trash"></i></button></td>';
 }
 // Keep PDF native viewing available offline; enhanced image controls work locally.
-fbShowFile=async function(u,container){
-    try{
-        const blob=await fbGetBlob(u);if(!blob||!container.isConnected)throw Error('Unavailable');
-        const url=URL.createObjectURL(blob);fbPreviewURLs.push(url);container.replaceChildren();
-        const pdf=blob.type==='application/pdf';
-        if(pdf){
-            const frame=document.createElement('iframe');frame.className='dm-pdf-preview';frame.src=url;frame.title=u.name;
-            container.append(frame);return;
-        }
-        let scale=1,rotation=0;
-        const toolbar=document.createElement('div');toolbar.className='booking-toolbar';
-        toolbar.innerHTML='<button type="button" disabled aria-label="Previous page"><i class="bi bi-chevron-left"></i></button><span>1 / 1</span><button type="button" disabled aria-label="Next page"><i class="bi bi-chevron-right"></i></button><button type="button" data-transform="minus" aria-label="Zoom out">−</button><button type="button" data-transform="plus" aria-label="Zoom in">+</button><button type="button" data-transform="rotate" aria-label="Rotate">↻</button>';
-        const viewport=document.createElement('div');viewport.className='dm-document-viewport';
-        const img=document.createElement('img');img.src=url;img.alt=u.name;img.className='dm-document-image';viewport.append(img);container.append(toolbar,viewport);
-        toolbar.querySelectorAll('[data-transform]').forEach(b=>b.onclick=()=>{if(b.dataset.transform==='rotate')rotation=(rotation+90)%360;else scale=Math.min(3,Math.max(.4,scale+(b.dataset.transform==='plus'?.15:-.15)));img.style.transform='rotate('+rotation+'deg)';img.style.width=scale*100+'%';});
-    }catch(e){if(container.isConnected)container.textContent='Document preview unavailable.';}
-};
+fbShowFile=async function(u,container){try{const blob=await fbGetBlob(u);if(blob&&container.isConnected)await window.dmViewDocument(container,blob,u.name);}catch{if(container.isConnected)container.textContent='Document preview unavailable.';}};
 
 // Reconciliation: read-only period registers from existing receipts and invoices.
 const dmRecoReviewRender=rcRender;

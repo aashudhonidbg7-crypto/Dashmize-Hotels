@@ -31,14 +31,14 @@ const initial=()=>({settings:{legalName:''},organizations:{},rooms:[],guests:[],
 const ctx={console:{...console,error:()=>{}},URL,URLSearchParams,setTimeout:(fn,ms)=>{const t=setTimeout(fn,ms);t.unref();return t;},crypto:require('node:crypto').webcrypto,document:{getElementById:get,createElement:el,body:el(),baseURI:'https://hotel.example.test/',documentElement:{dataset:{authPage:'home'},setAttribute:noop,removeAttribute:noop}},location:{search:'',pathname:'/',assign:noop,reload:noop},history:{replaceState:noop},localStorage:stores(),sessionStorage:stores(),confirm:()=>false,prompt:()=>null,DB:initial(),DB_KEY:'',currentUser:null,roomSnapshot:[],dmAuthPanes:{login:'loginFormBox'},dmLoginInProgress:false,dmUserSaveBusy:false,dmAuthValue:id=>get(id).value,dmAuthEl:get,dmUserIsActive:()=>true,loadDB:initial,migrateDB:db=>db,dmEnterPortal:u=>{ctx.currentUser=u;},initApp:noop,dmBindAuth:noop,dmSyncLoginFormState:noop,dmAuthMessage:(id,msg)=>get(id).textContent=msg,dmAuthBusy:async(a,b,fn)=>fn(),dmPasswordPolicy:()=>true,dmPasswordHint:'policy',dmShowAuthPane:name=>{lastPane=name;},clearTimeout,
  DASHMIZE_CONFIG:{supabaseUrl:'https://example.test',supabasePublishableKey:'mock'},supabase:{createClient:()=>client},addEventListener:(name,cb)=>events[name]=cb,showToast:noop};
 for(const k of ['dmLoginIdentifierValid','doLogin','doSignup','forgotStep1','forgotStep2','dmStartSocial','doLogout','dmRegistry','dmSwitchOrg','dmSaveOrganisation','dmRenameOrg','dmDeleteOrg','currentOrgId','dmSendInvitation','dmRetryInvitation','saveUser','dmToggleUser','dmProfileSave','dmProfileRecovery','fbFileStore','dmRenderGuestDocs','dmNotices','dmNoticeSave'])ctx[k]=noop;
-ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
+ctx.window=ctx;vm.createContext(ctx);const core=fs.readFileSync(path.join(__dirname,'../frontend/assets/js/02-core-auth-state.js'),'utf8');vm.runInContext(core.slice(core.indexOf('function dmSplitPersonName'),core.indexOf('function dmRibbonName')),ctx);vm.runInContext(src,ctx);
 (async()=>{
  get('loginUser').value='owner';assert.equal(ctx.dmLoginIdentifierValid(),false);
  get('loginUser').value=owner.email;get('loginPass').value='wrong';await ctx.doLogin();assert.equal(get('loginError').textContent,'Incorrect email or password. Check your details or reset your password.');assert.equal(ctx.currentUser,null);
  get('loginPass').value='Unverified1!';await ctx.doLogin();assert.equal(lastPane,'checkEmail');assert.equal(get('dmCheckEmailAddress').textContent,owner.email);
  await get('dmResendVerification').listeners.click();assert.equal(resends,1);
  get('dmCheckEmailContinue').listeners.click();assert.equal(lastPane,'login');
- get('su_legalname').value='Test Hotel';get('su_name').value='Test User';get('su_email').value=owner.email;get('su_pass').value='TestPass1!';get('su_pass2').value='TestPass1!';await ctx.doSignup();assert.equal(signups,1);assert.equal(lastPane,'checkEmail');assert.equal(JSON.parse(ctx.sessionStorage.getItem('dm_pending_verification')).email,owner.email);
+ get('su_legalname').value='Test Hotel';get('su_name').value='Test';get('su_lastname').value='User';get('su_email').value=owner.email;get('su_pass').value='TestPass1!';get('su_pass2').value='TestPass1!';await ctx.doSignup();assert.equal(signups,1);assert.equal(lastPane,'checkEmail');assert.equal(JSON.parse(ctx.sessionStorage.getItem('dm_pending_verification')).email,owner.email);
  get('dmCheckEmailContinue').listeners.click();assert.equal(ctx.sessionStorage.getItem('dm_pending_verification'),null);
  get('loginPass').value='TestPass1!';await ctx.doLogin();assert.equal(ctx.currentUser.userId,owner.id);assert.equal(ctx.DB_KEY,hotel.id);assert.equal(provisionCalls,1);
  ctx.DB.rooms.push({id:999,number:'Injected'});
@@ -58,7 +58,7 @@ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
    c.window=c;vm.createContext(c);vm.runInContext(src,c);await events.DOMContentLoaded();return c;
  }
  let test=await linkContext('');
- get('su_legalname').value=hotel.name;get('su_name').value='Test User';get('su_email').value=owner.email;get('su_pass').value='TestPass1!';get('su_pass2').value='TestPass1!';
+ get('su_legalname').value=hotel.name;get('su_name').value='Test';get('su_lastname').value='User';get('su_email').value=owner.email;get('su_pass').value='TestPass1!';get('su_pass2').value='TestPass1!';
  await test.doSignup();assert.equal(lastPane,'checkEmail');assert.equal(get('dmResendVerification').disabled,true);
  get('dmEmailOtp').value='999999';await get('dmOtpForm').listeners.submit({preventDefault:noop});await new Promise(r=>setTimeout(r,5));
  assert.equal(get('dmCheckEmailMessage').textContent,'Incorrect or expired code.');assert.equal(test.currentUser,null);

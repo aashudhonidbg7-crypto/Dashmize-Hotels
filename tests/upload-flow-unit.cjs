@@ -13,6 +13,7 @@ const run=context.window.dmRunUploadBatch,make=name=>({name,type:'application/pd
  const stopped=await run([make('one.pdf'),make('two.pdf')],{active:()=>active,put:async()=>{active=false;},register:async()=>{throw Error('must not register')},exists:async()=>{throw Error('must not query')},progress:()=>{}});
  assert.equal(stopped.uploaded,0);assert.equal(stopped.unconfirmed.length,1);assert.equal(stopped.failed.length,1);
  for(const path of ['51-restored-workspaces.js','52-expense-register.js','55-live-booking-documents.js']){const source=fs.readFileSync(__dirname+'/../frontend/assets/js/'+path,'utf8');assert.match(source,/dmMountDocumentUpload/);assert.doesNotMatch(source,/dmBatchProgress\(/);}
- for(const path of ['index.html','login/index.html','signup/index.html'])assert.match(fs.readFileSync(__dirname+'/../frontend/'+path,'utf8'),/57-upload-flow\.js\?v=20261229-workflow2/);
+ for(const path of ['index.html','login/index.html','signup/index.html'])assert.match(fs.readFileSync(__dirname+'/../frontend/'+path,'utf8'),/57-upload-flow\.js\?v=20261230-1/);
+ const duplicates=await run([make('same.pdf')],{active:()=>true,put:async()=>{},register:async()=>({duplicate:true}),removeDuplicate:async()=>{},exists:async()=>false,progress:()=>{}});assert.equal(duplicates.uploaded,0);assert.equal(duplicates.duplicates,1);assert.equal(duplicates.processed,1);
  console.log('PASS: automatic upload batch, real acknowledgements, lost response recovery, invalid/failed/unconfirmed files, workspace change and common module wiring.');
 })().catch(e=>{console.error(e);process.exitCode=1});

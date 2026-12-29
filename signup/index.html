@@ -223,6 +223,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/43-operating-modules.css?v=20261228-ops1">
 <link rel="stylesheet" href="assets/css/44-approved-consistency.css?v=20261229-grid1">
 <link rel="stylesheet" href="assets/css/45-grid-and-workflow.css?v=20261229-workflow2">
+<link rel="stylesheet" href="assets/css/46-workspace-refinements.css?v=20261230-1">
 </head>
 <body>
 <div id="dmResumeScreen" role="status" aria-live="polite"><div class="dm-resume-spinner" aria-hidden="true"></div><span>Loading...</span><button id="dmResumeRetry" class="btn btn-outline-primary" hidden onclick="location.reload()">Retry</button></div>
@@ -289,7 +290,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <button type="button" class="dm-auth-social" data-provider="microsoft" aria-label="Continue with Microsoft"><span class="dm-auth-ms" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Continue with Microsoft</span></button>
         </div>
         <p class="dm-auth-switch">Don't have an account? <button type="button" class="dm-auth-link" data-auth-view="signup">Create an Account</button></p>
-        <p class="dm-auth-verification-link"><button type="button" class="dm-auth-link" data-auth-view="checkEmail">Resend verification email</button></p>
       </section>
       <section id="signupFormBox" class="dm-auth-pane">
         <button type="button" class="dm-auth-back" data-auth-view="login">‹ Back to sign in</button>
@@ -298,9 +298,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <form id="dmSignupForm" class="dm-auth-form" autocomplete="on">
           <div id="signupError" class="dm-auth-message" role="alert" hidden></div>
           <label for="su_legalname">Hotel / business name <span class="dm-required">*</span></label>
-          <input id="su_legalname" autocomplete="organization" required maxlength="160">
-          <label for="su_name">Full name <span class="dm-required">*</span></label>
-          <input id="su_name" autocomplete="name" required maxlength="100">
+          <input id="su_legalname" autocomplete="organization" required maxlength="150">
+          <div class="dm-person-fields"><div><label for="su_name">First name <span class="dm-required">*</span></label><input id="su_name" autocomplete="given-name" required maxlength="25"></div><div><label for="su_lastname">Last name</label><input id="su_lastname" autocomplete="family-name" maxlength="35"></div></div>
           <label for="su_email">Email <span class="dm-required">*</span></label>
           <input id="su_email" name="email" type="email" autocomplete="email" required maxlength="160">
           <label for="su_pass">Password <span class="dm-required">*</span></label>
@@ -390,7 +389,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <h2>Accept your invitation</h2><p class="dm-auth-subtitle" id="dmInviteAcceptText">Review your invitation to join Dashmize.</p>
 <div id="dmInviteError" class="dm-auth-message" role="alert" hidden></div>
 <form id="dmInviteAcceptForm" class="dm-auth-form" hidden>
-<label for="dmInviteName">Full name <span class="dm-required">*</span></label><input id="dmInviteName" type="text" required maxlength="160" autocomplete="name">
+<div class="dm-person-fields"><div><label for="dmInviteName">First name <span class="dm-required">*</span></label><input id="dmInviteName" type="text" required maxlength="25" autocomplete="given-name"></div><div><label for="dmInviteLast">Last name</label><input id="dmInviteLast" maxlength="35" autocomplete="family-name"></div></div>
 <label for="dmInvitePassword">Create password <span class="dm-required">*</span></label>
 <input id="dmInvitePassword" type="password" required minlength="8" autocomplete="new-password">
 <p id="dmInvitePasswordHint" class="dm-auth-hint">At least 8 characters, uppercase, lowercase, number and special character.</p>
@@ -836,8 +835,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <input type="hidden" id="u_edit_username">
     <label class="form-label">Email / Username</label>
     <input id="u_username" class="form-control mb-2" placeholder="name@example.com">
-    <label class="form-label">Full Name <span class="required-star">*</span></label>
-    <input id="u_name" class="form-control mb-3">
+    <div class="dm-person-fields mb-3"><div><label class="form-label" for="u_name">First name <span class="required-star">*</span></label><input id="u_name" maxlength="25" autocomplete="given-name" class="form-control"></div><div><label class="form-label" for="u_lastname">Last name</label><input id="u_lastname" maxlength="35" autocomplete="family-name" class="form-control"></div></div>
     <label class="form-label">Designation (used for expense approval routing)</label>
     <select id="u_designation" class="form-select mb-3">
       <option>Receptionist</option><option>Accountant</option><option>Manager</option>
@@ -1057,7 +1055,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/vendor/chart.umd.min.js"></script>
-<script src="assets/js/02-core-auth-state.js?v=20261228-account1"></script>
+<script src="assets/js/02-core-auth-state.js?v=20261230-1"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js?v=20261228-auth3"></script>
 <script src="assets/js/04-expenses-core.js?v=20261228-auth3"></script>
 <script src="assets/js/05-permissions.js?v=20261228-otp4"></script>
@@ -1070,7 +1068,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/12-gst-reconciliation-core.js?v=20261228-restore2"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
-<script src="assets/js/13-shared-ui-utils.js?v=20261228-auth3"></script>
+<script src="assets/js/13-shared-ui-utils.js?v=20261230-1"></script>
 <script src="assets/js/14-operations-workspaces.js?v=20261229-grid1"></script>
 
 <script src="assets/js/15-organisation-switcher.js?v=20261228-auth3"></script>
@@ -1105,7 +1103,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <!-- FOOD & BEVERAGE | module styles and controller -->
 
-<script src="assets/js/23-food-beverage.js?v=20261229-grid1"></script>
+<script src="assets/js/23-food-beverage.js?v=20261230-1"></script>
 <!-- Dashmize V3 — module styles and controllers -->
 
 
@@ -1153,7 +1151,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/35-bulk-invoice-and-vendors.js?v=20261228-auth3"></script>
 
-<script src="assets/js/36-user-access.js?v=20261229-access1"></script>
+<script src="assets/js/36-user-access.js?v=20261230-1"></script>
 
 
 <script src="assets/js/37-review-foundation.js?v=20261229-workflow2"></script>
@@ -1162,7 +1160,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/40-finance-night-audit.js?v=20261228-auth3"></script>
 <script src="assets/js/41-workflow-integration.js?v=20261229-upload1"></script>
 
-<script src="assets/js/42-final-review.js?v=20261229-grid1"></script>
+<script src="assets/js/42-final-review.js?v=20261230-1"></script>
 
 <script src="assets/js/43-reconciliation-police-review.js?v=20261229-grid1"></script>
 
@@ -1172,17 +1170,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="assets/js/47-cloud-backend.js?v=20261229-workflow2"></script>
+<script src="assets/js/47-cloud-backend.js?v=20261230-1"></script>
 <script src="assets/js/48-core-operations.js?v=20261229-foodgst1"></script>
-<script src="assets/js/49-account-polish.js?v=20261228-account1"></script>
-<script src="assets/js/50-operating-modules.js?v=20261229-workflow2"></script>
+<script src="assets/js/49-account-polish.js?v=20261230-1"></script>
+<script src="assets/js/50-operating-modules.js?v=20261230-1"></script>
 <script src="assets/js/51-restored-workspaces.js?v=20261229-foodgst1"></script>
-<script src="assets/js/52-expense-register.js?v=20261229-grid1"></script>
-<script src="assets/js/53-staff-workspace.js?v=20261229-access1"></script>
-<script src="assets/js/54-native-registers.js?v=20261229-grid1"></script>
-<script src="assets/js/55-live-booking-documents.js?v=20261229-upload1"></script>
-<script src="assets/js/56-approved-ui.js?v=20261229-foodgst1"></script>
-<script src="assets/js/57-upload-flow.js?v=20261229-workflow2"></script>
+<script src="assets/js/52-expense-register.js?v=20261230-1"></script>
+<script src="assets/js/53-staff-workspace.js?v=20261230-1"></script>
+<script src="assets/js/54-native-registers.js?v=20261230-1"></script>
+<script src="assets/js/55-live-booking-documents.js?v=20261230-1"></script>
+<script src="assets/js/56-approved-ui.js?v=20261230-1"></script>
+<script src="assets/js/57-upload-flow.js?v=20261230-1"></script>
 <script src="assets/js/58-grid-and-workflow.js?v=20261229-workflow2"></script>
+<script src="assets/js/59-document-viewer.js?v=20261230-1"></script>
 </body>
 </html>

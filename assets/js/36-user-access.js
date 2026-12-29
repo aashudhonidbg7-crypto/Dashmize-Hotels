@@ -76,8 +76,8 @@ function dmOpenAccessEditor(open){
     list.dataset.returnToList='1';list.addEventListener('hidden.bs.modal',launch,{once:true});bootstrap.Modal.getInstance(list)?.hide();
   }else launch();
 }
-openInviteForm=function(){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenInviteBase14();byId('u_name').disabled=false;byId('dmSaveUser').textContent='Send invitation';});};
-openEditUserForm=function(username){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenEditUserBase14(username);byId('u_name').disabled=!!DB.users.find(u=>u.username===username)?.userId;byId('dmSaveUser').textContent='Save access';});};
+openInviteForm=function(){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenInviteBase14();byId('u_name').disabled=byId('u_lastname').disabled=false;byId('dmSaveUser').textContent='Send invitation';});};
+openEditUserForm=function(username){if(!dmMayManage())return;dmOpenAccessEditor(()=>{dmOpenEditUserBase14(username);byId('u_name').disabled=byId('u_lastname').disabled=!!DB.users.find(u=>u.username===username)?.userId;byId('dmSaveUser').textContent='Save access';});};
 
 
 byId('userAccessModal')?.addEventListener('shown.bs.modal',async()=>{

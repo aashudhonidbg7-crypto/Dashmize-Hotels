@@ -1,0 +1,49 @@
+/* Workspace refinements; leave approved grid/checkbox styling unchanged. */
+#appShell #dmBillingHome .dm-billing-tabs{
+ display:flex!important;grid-template-columns:none!important;gap:14px!important;
+ background:transparent!important;border:0!important;border-radius:0!important;
+ padding:0!important;margin:0 0 12px!important;border-bottom:1px solid #e1e5ec!important
+}
+#appShell #dmBillingHome .dm-billing-tabs button{
+ background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;
+ border-radius:0!important;box-shadow:none!important;min-height:33px!important;
+ padding:9px 12px!important;font-weight:500!important;justify-content:flex-start
+}
+#appShell #dmBillingHome .dm-billing-tabs button.active{color:#1264e9!important;border-bottom-color:#1264e9!important}
+#appShell #page-expenses #expenseSummary{display:none!important;margin:0!important}
+#appShell #page-expenses.active{gap:0!important}
+#appShell #page-expenses .exp-tabs{margin-bottom:12px!important}
+#appShell #page-expenses :is(.subtab-body,#expTab-uploads):not([hidden]){
+ flex:1;display:flex!important;flex-direction:column;gap:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;overflow:hidden!important
+}
+#appShell #page-expenses :is(.dm-exp-shared-register,.dm-exp-upload-register){
+ display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden
+}
+#appShell :is(#page-expenses,#page-procurement,#page-inventory,#page-billing) .dmv-register{min-height:0;overflow:hidden}
+#appShell :is(#page-expenses,#page-procurement,#page-inventory,#page-billing) .dmv-toolbar{flex-shrink:0}
+#appShell :is(#page-expenses,#page-procurement,#page-inventory,#page-billing) .dm-register-scroll thead{position:sticky!important;top:0;z-index:5}
+#appShell :is(#page-procurement,#page-inventory) .dm-register-heading{flex-shrink:0;margin-bottom:8px}
+#appShell #dmReportWorkspace .dm-register-scroll{overflow:auto!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+#appShell #dmReportWorkspace .dm-register-scroll::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#appShell #dmReportWorkspace .dm-register-scroll table{display:table!important;width:max-content!important;min-width:100%!important;overflow:visible!important;max-height:none!important}
+#appShell #dmReportWorkspace .dm-register-scroll thead{display:table-header-group!important;position:sticky!important;top:0;z-index:5}
+#appShell #dmReportWorkspace .dm-register-scroll tbody{display:table-row-group!important;overflow:visible!important;height:auto!important;max-height:none!important}
+#appShell #dmReportWorkspace .dm-register-scroll tr{display:table-row!important}
+#appShell #dmReportWorkspace .dm-register-scroll :is(td,th){display:table-cell!important}
+#appShell #dmReportWorkspace .dm-register-scroll :is(table,tbody,thead)::-webkit-scrollbar{display:none!important;height:0!important}
+.dm-person-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dm-person-fields>div{min-width:0}
+.dm-person-fields input{width:100%;min-width:0}
+#appShell #dmOrgName{display:inline-block;max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appShell #userMenuName{max-width:15ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-minimal-preview-toolbar{display:flex;justify-content:center;align-items:center;gap:8px;background:#f7f8fa;border:1px solid #e1e5ec;border-radius:6px 6px 0 0;padding:4px;flex-shrink:0}
+.dm-minimal-preview-toolbar>button{color:#34439b;width:32px;height:30px;background:transparent;border:0}
+.dm-minimal-preview-toolbar>button:hover{background:#e8ecf5}
+.dm-minimal-preview-viewport{min-height:200px;height:min(58vh,620px);overflow:auto;background:#edf0f3;padding:10px;text-align:center;box-sizing:border-box}
+.dm-pdf-page{margin:0 auto 12px;width:max-content;min-width:50%;max-width:none;display:block;background:white}
+.dm-pdf-canvas{display:block;margin:0 auto;max-width:none!important}
+.dm-preview-image-wrap{position:relative;display:block;margin:auto}
+.dm-minimal-image{position:absolute;left:50%;top:50%;object-fit:contain;max-width:none!important;max-height:none!important}
+@media(max-width:480px){.dm-person-fields{grid-template-columns:1fr}}
+#v2Modal .booking-toolbar[hidden]{display:none!important}

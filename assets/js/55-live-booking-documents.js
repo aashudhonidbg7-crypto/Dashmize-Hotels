@@ -64,14 +64,7 @@ reviewBookingUpload=async i=>{
  }catch(e){fail(e,'booking.documents.review');}finally{busy=false;}
 };
 // Browser-native PDF viewer; never sends a guest's file to an external extraction service.
-bookingPreview=()=>{
- const file=registerFiles[0],pane=$('bookingPreview');if(!file||!pane)return;
- if(registerURL)URL.revokeObjectURL(registerURL);registerURL=URL.createObjectURL(file);bookingPdf=null;bookingZoom=1;bookingRotation=0;pane.replaceChildren();
- const toolbar=pane.previousElementSibling;
- if(file.type==='application/pdf'){
-  if(toolbar)toolbar.hidden=true;const frame=document.createElement('iframe');frame.title='Document preview';frame.src=registerURL;frame.style.cssText='width:100%;height:65vh;border:0';pane.append(frame);
- }else{if(toolbar)toolbar.hidden=false;const img=document.createElement('img');img.src=registerURL;img.alt='Document preview';pane.append(img);$('bookingPdfPage').textContent='1 / 1';}
-};
+bookingPreview=()=>{const file=registerFiles[0],pane=$('bookingPreview');if(!file||!pane)return;if(registerURL)URL.revokeObjectURL(registerURL);registerURL=null;bookingPdf=null;const toolbar=pane.previousElementSibling;if(toolbar)toolbar.hidden=true;void window.dmViewDocument(pane,file,file.name);};
 const baseRow=addBulkRow;
 addBulkRow=data=>{
  if(!review)return;

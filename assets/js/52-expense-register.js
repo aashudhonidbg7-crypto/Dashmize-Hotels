@@ -36,38 +36,50 @@ const previousTab=showExpTab;showExpTab=tab=>{if(currentUser?.role!=='Owner'||!t
 openCreateBill=()=>h.expenseForm(ctx()).catch(e=>failure(e,'Create bill'));
 openVendorModal=()=>h.vendorForm(ctx());
 dmBulkVendorOpen=()=>{const d=h.modal('Add Bulk Vendors',[{key:'csv',label:'Vendor,Company,GSTIN,Email,Mobile',type:'textarea',value:'Vendor,Company,GSTIN,Email,Mobile\n'}],async v=>{const rows=h.parseCSV(v.csv.trim().replace(/^\uFEFF/,''));if(rows.shift()?.map(x=>x.trim()).join(',')!=='Vendor,Company,GSTIN,Email,Mobile'||!rows.length||rows.length>100||rows.some(r=>r.length!==5||!r[0].trim()))throw validation('Use the CSV template with 1–100 vendor rows.');await window.dmCoreCommand('vendor.bulk',{rows:rows.map(([name,company,gstin,email,phone])=>({name:name.trim(),company:company.trim(),gstin:gstin.trim(),email:email.trim(),phone:phone.trim()}))});await open(true);showToast(rows.length+' vendors added.');});const label=node('label','Bulk upload CSV','dm-ops-field'),file=node('input','','form-control');file.type='file';file.accept='.csv,text/csv';label.append(file);d.querySelector('.dm-ops-fields').prepend(label,button('Download template',()=>fbSaveBlob(new Blob(['Vendor,Company,GSTIN,Email,Mobile\n'],{type:'text/csv'}),'Vendor_Master_Template.csv')));file.onchange=async()=>{const selected=file.files[0];if(!selected||selected.size>1e6)return showToast('Choose a CSV file up to 1 MB.',true);d.querySelector('textarea').value=(await selected.text()).replace(/^\uFEFF/,'');};};
-openBillUpload=()=>{
+function supplierUpload(source='expenses',onRefresh=null,onDone=null){
  if(!can('expenses','create'))return;
  previewModal('Upload Bills','<form id="dmExpenseUploadForm"><label class="fb-upload-zone"><i class="bi bi-cloud-arrow-up"></i><strong>Upload supplier invoices</strong><small class="d-block text-muted">PDF, JPG, PNG, WEBP · Up to 10 MB each</small><input id="dmExpenseFiles" multiple type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></form>');
  const input=$('dmExpenseFiles'),form=input.closest('form');form.onsubmit=e=>e.preventDefault();
  window.dmMountDocumentUpload({input,zone:input.closest('.fb-upload-zone'),original:form,limit:670,
   hotel:()=>DB_KEY,setBusy:v=>{busy=v;},put:(id,file)=>window.dmBillFile('put',id,file),
-  register:(hotel,context,id,file)=>window.dmCoreQuery('dm_bill_upload_register',{p_hotel:hotel,p_id:id,p_name:file.name}),
+  register:async(hotel,context,id,file)=>{const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(n=>n.toString(16).padStart(2,'0')).join('');return window.dmCoreQuery('dm_supplier_bill_register',{p_hotel:hotel,p_id:id,p_name:file.name,p_source:source,p_hash:hash});},
+  removeDuplicate:id=>window.dmBillFile('delete',id),
   exists:async(hotel,id)=>(await window.dmCoreQuery('dm_bill_uploads',{p_hotel:hotel})).some(r=>r.id===id),
-  refresh:()=>open(true),done:(_,hotel)=>{fbAfterClose(()=>{if(DB_KEY===hotel)showExpTab('review');});}
+  refresh:async()=>{await open(true);await onRefresh?.();},done:(_,hotel)=>{fbAfterClose(()=>{if(DB_KEY===hotel){if(onDone)onDone();else showExpTab('review');}});}
  });
-};
+}
+openBillUpload=()=>supplierUpload();
+window.dmOpenSupplierUpload=supplierUpload;
 
 function renderUploads(){
  const pane=$('expTab-uploads');let target=pane.querySelector('.dm-exp-upload-register');if(!target){target=node('div','','dm-exp-upload-register');pane.append(target);}for(const el of pane.children)if(el!==target)el.hidden=true;
- const reviewing=activeTab==='review',rows=loaded.uploads.filter(u=>!reviewing||u.status==='review');
- const view=u=>reviewing?review(u):fbOpenPrivateFile('bill',u.id,u.file_name);
- dmvRegister(target,{key:'bill-'+activeTab,rows,showSearch:false,selectable:true,export:false,columns:[
+ renderSupplierRegister(target,loaded.uploads,activeTab==='review','expenses',()=>open(true));
+}
+function renderSupplierRegister(target,uploads,reviewing,source,refresh){
+ const rows=uploads.filter(u=>!reviewing||u.status==='review');
+ const view=u=>reviewing?review(u,uploads,refresh,source):fbOpenPrivateFile('bill',u.id,u.file_name);
+ dmvRegister(target,{key:'bill-'+source+'-'+(reviewing?'review':'uploads'),rows,selectable:true,export:false,columns:[
  {key:'file_name',label:'File',html:u=>dmDocumentLink(u.file_name,"dmBillOpenDocument('"+u.id+"')")},
+ {key:'source',label:'Source',value:u=>u.source==='procurement'?'Procurement':'Expenses',filter:true},
  {key:'created_at',label:'Uploaded at',value:u=>u.created_at?.slice(0,10),filter:true},
- {key:'status',label:reviewing?'Review status':'Upload status',value:u=>reviewing?'Needs review':(u.status==='discarded'?'Discarded':'Uploaded'),filter:true}],actions:u=>[['Download',()=>fbOpenPrivateFile('bill',u.id,u.file_name,true)],...(u.status==='review'?[['Discard',()=>discardBills([u])]]:[])],onBulkDelete:discardBills});
+ {key:'status',label:reviewing?'Review status':'Upload status',value:u=>reviewing?'Needs review':(u.status==='discarded'?'Discarded':'Uploaded'),filter:true}],actions:u=>[['Download',()=>fbOpenPrivateFile('bill',u.id,u.file_name,true)],...(u.status==='review'?[['Discard',()=>discardBills([u],refresh)]]:[])],onBulkDelete:rs=>discardBills(rs,refresh)});
  window.dmBillOpenDocument=id=>{const u=rows.find(x=>x.id===id);if(u)void view(u).catch(e=>failure(e,'Open bill'));};
 }
-async function discardBills(rows){const eligible=rows.filter(u=>u.status==='review');if(!eligible.length)return showToast('Only unprocessed bills can be discarded.',true);if(!await dashmizeDeleteConfirm('Discard '+eligible.length+' bill upload(s)?','No expenses will be created.'))return;const hotel=DB_KEY;let count=0;for(const u of eligible){if(DB_KEY!==hotel)break;try{await window.dmCoreQuery('dm_bill_upload_discard',{p_hotel:hotel,p_id:u.id});count++;}catch(e){failure(e,'Discard bill');break;}}await open(true);showToast(count+' bill upload(s) discarded.');}
-async function review(u){
- const hotel=DB_KEY,queue=loaded.uploads.filter(v=>v.status==='review'),index=queue.findIndex(v=>v.id===u.id),reviewing=activeTab==='review';
+window.dmRenderSupplierRegister=renderSupplierRegister;
+async function discardBills(rows,refresh=()=>open(true)){const eligible=rows.filter(u=>u.status==='review');if(!eligible.length)return showToast('Only unprocessed bills can be discarded.',true);if(!await dashmizeDeleteConfirm('Discard '+eligible.length+' bill upload(s)?','No expenses will be created.'))return;const hotel=DB_KEY;let count=0;for(const u of eligible){if(DB_KEY!==hotel)break;try{await window.dmCoreQuery('dm_bill_upload_discard',{p_hotel:hotel,p_id:u.id});count++;}catch(e){failure(e,'Discard bill');break;}}loadTime=0;await refresh();showToast(count+' bill upload(s) discarded.');}
+async function review(u,uploads=loaded?.uploads||[],refresh=()=>open(true),source='expenses'){
+ const hotel=DB_KEY,queue=uploads.filter(v=>v.status==='review'),index=queue.findIndex(v=>v.id===u.id);
  const blob=await window.dmBillFile('get',u.id);if(DB_KEY!==hotel)return;
- const url=URL.createObjectURL(blob);previewModal('Review bill','<div id="dmBillReviewNav" class="dm-review-nav"></div><div id="dmBillFilePreview" class="mb-3"></div>');
- const bar=$('dmBillReviewNav'),previous=button('‹',()=>review(queue[index-1])),next=button('›',()=>review(queue[index+1]));previous.disabled=index<=0;next.disabled=index>=queue.length-1;
+ previewModal('Review bill','<div id="dmBillReviewNav" class="dm-review-nav"></div><div id="dmBillFilePreview" class="mb-3"></div><p id="dmBillExtractStatus" class="small text-muted" role="status"></p>');
+ const bar=$('dmBillReviewNav'),go=v=>review(v,uploads,refresh,source),previous=button('‹',()=>go(queue[index-1])),next=button('›',()=>go(queue[index+1]));previous.disabled=index<=0;next.disabled=index>=queue.length-1;
  bar.append(previous,node('span','Documents '+(index+1)+' of '+queue.length),next);
- bar.append(button('Edit',()=>fbAfterClose(()=>h.expenseForm(ctx(),null,null,{...u,nextReview:queue[index+1]?()=>review(queue[index+1]):null}).catch(e=>failure(e,'Review supplier bill')))),button('Delete',async()=>{await discardBills([u]);fbClose();},'btn btn-sm btn-outline-danger'));
- const obj=node(blob.type==='application/pdf'?'iframe':'img');obj.src=url;obj.title=u.file_name;obj.style.cssText='width:100%;max-height:55vh;object-fit:contain;min-height:200px';$('dmBillFilePreview').append(obj);
- const modal=$('v2Modal');let released=false;const release=()=>{if(!released){released=true;URL.revokeObjectURL(url);}};modal.addEventListener('hidden.bs.modal',release,{once:true});previous.addEventListener('click',release);next.addEventListener('click',release);
+ const form=(extraction=null)=>fbAfterClose(()=>h.expenseForm({...ctx(),refresh:async()=>{loadTime=0;await refresh();}},null,null,{...u,source:u.source||source,extraction,nextReview:queue[index+1]?()=>go(queue[index+1]):null}).catch(e=>failure(e,'Review supplier bill')));
+ bar.append(button('Edit',()=>form()),button('Delete',async()=>{await discardBills([u],refresh);fbClose();},'btn btn-sm btn-outline-danger'));
+ const extract=button('Extract with AI',async()=>{if(extract.disabled)return;extract.disabled=true;extract.innerHTML='<span class="spinner-border spinner-border-sm"></span> Extracting…';const feedback=$('dmBillExtractStatus');try{
+   if(!await dmReviewConfirm('Send this supplier invoice to the configured AI service to extract bill details? Review all extracted values before saving.'))return;
+   const result=await window.dmExtractSupplierBill(hotel,u.id);if(DB_KEY!==hotel||!feedback.isConnected)return;form(result);
+ }catch(e){if(feedback.isConnected)feedback.textContent=e.message||'AI extraction unavailable. You can review the bill manually.';}finally{if(extract.isConnected){extract.disabled=false;extract.textContent='Extract with AI';}}},'btn btn-sm btn-primary');
+ if(window.dmAiSupplierExtractionEnabled){bar.append(extract);}else{$('dmBillExtractStatus').textContent='AI extraction setup pending. Review and edit manually.';}
+ await window.dmViewDocument($('dmBillFilePreview'),blob,u.file_name);
 }
-
 })();
