@@ -1,0 +1,34 @@
+do $test$
+declare h uuid:=gen_random_uuid(); u uuid; fy int:=dm_private.food_gst_year(); a jsonb; m bigint; o bigint; n bigint; result jsonb;
+begin
+ select user_id into u from dm_private.memberships where role='Owner' and active limit 1;
+ if u is null then raise exception 'No verified owner for isolated test'; end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ insert into dm_private.hotels(id,legal_name,created_by) values(h,'Rollback restaurant policy test',u);
+ insert into dm_private.memberships(hotel_id,user_id,role,designation,permissions,active) values(h,u,'Owner','Owner','{}',true);
+ insert into dm_private.workspace_sections(hotel_id,section,payload) values(h,'settings','{"gstin":"10AAAAA0000A1Z1","propertyStateCode":"10","legalName":"Test restaurant"}');
+ insert into dm_private.core_tax_policy(hotel_id,enabled,threshold_paise,low_bps,high_bps,effective_from,effective_to,updated_by,policy_version) values(h,true,750000,500,1800,current_date-1,date '9999-12-31',u,'IN-ACCOM-2025-09-22');
+ if dm_private.food_gst_rate(h) is not null then raise exception 'Unconfigured behaviour changed';end if;
+ result:=public.dm_set_food_gst_settings(h,fy,'ordinary',true);
+ if result->>'currentRateBps'<>'500' then raise exception 'Ordinary GST failed %',result;end if;
+ a:=dm_private.ops_command(h,'menu.create','{"name":"Test food","category":"Food","unit":"pcs","pricePaise":10000,"taxBps":10000}');
+ select id into m from dm_private.ops_menu where hotel_id=h;
+ if (select tax_bps from dm_private.ops_menu where hotel_id=h and id=m)<>500 then raise exception 'Menu override failed';end if;
+ a:=dm_private.ops_command(h,'fnb.create',jsonb_build_object('bookingId',0,'label','Test table','items',jsonb_build_array(jsonb_build_object('menuId',m,'qty',1))));
+ o:=(a->>'id')::bigint;
+ if (select tax_paise from dm_private.ops_orders where hotel_id=h and id=o)<>500 then raise exception 'Order ordinary rate failed'; end if;
+ result:=public.dm_set_food_gst_settings(h,fy,'specified',true);
+ if result->>'currentRateBps'<>'1800' then raise exception 'Specified GST failed';end if;
+ a:=dm_private.ops_command(h,'fnb.create',jsonb_build_object('bookingId',0,'label','Test table','items',jsonb_build_array(jsonb_build_object('menuId',m,'qty',1))));
+ n:=(a->>'id')::bigint;
+ if (select tax_paise from dm_private.ops_orders where hotel_id=h and id=n)<>1800 or (select tax_paise from dm_private.ops_orders where hotel_id=h and id=o)<>500 then raise exception 'Order snapshot invariant failed'; end if;
+ update dm_private.core_tax_policy set enabled=false where hotel_id=h;
+ update dm_private.workspace_sections set payload=payload-'gstin' where hotel_id=h and section='settings';
+ result:=public.dm_set_food_gst_settings(h,fy,'unregistered',true);
+ if result->>'currentRateBps'<>'0' then raise exception 'Unregistered GST failed';end if;
+ a:=dm_private.ops_command(h,'fnb.create',jsonb_build_object('bookingId',0,'label','Test table','items',jsonb_build_array(jsonb_build_object('menuId',m,'qty',1))));
+ if (select tax_paise from dm_private.ops_orders where hotel_id=h and id=(a->>'id')::bigint)<>0 then raise exception 'Unregistered order failed';end if;
+ raise exception 'ROLLBACK_RESTAURANT_GST_TEST_OK' using errcode='P0002';
+exception when no_data_found then if sqlerrm<>'ROLLBACK_RESTAURANT_GST_TEST_OK' then raise;end if;
+end $test$;
+select 'passed; synthetic hotel and orders rolled back' as result, (select count(*) from dm_private.hotels where legal_name='Rollback restaurant policy test') as remaining_test_hotels;

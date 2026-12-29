@@ -193,7 +193,7 @@
   }catch(e){window.dmSupportError(e,'booking numbering');}finally{numberingLoading=false;}
  }
  const baseBusiness=dmBusinessHub;
- dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('GST registration & room tax',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|GST registration & room tax|automatic invoice delivery/i.test(card.textContent)){card.disabled=true;card.title='Integration not yet available';}
+ dmBusinessHub=()=>{baseBusiness();const grid=get('page-business')?.querySelector('.dmv-settings-grid');if(grid){const c=btn('GST registration & room tax',taxConfig,'dmv-settings-card');grid.append(c);for(const card of grid.querySelectorAll('button'))if(!/business profile|GST registration & room tax|F&B GST settings|automatic invoice delivery/i.test(card.textContent)){card.disabled=true;card.title='Integration not yet available';}
   if(currentUser?.role==='Owner'){const card=btn('',bookingNumbering,'dmv-settings-card');card.innerHTML='<i class="bi bi-hash"></i><span><b>Booking ID settings</b><small>Set prefix and automatic numbering</small></span><i class="bi bi-chevron-right"></i>';grid.append(card);}
  }};
  // Block unsupported legacy navigation/actions rather than presenting fake saved results.

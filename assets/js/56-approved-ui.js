@@ -56,3 +56,48 @@ async function dmCatalogEdit(kind,action,button){
 }
 fbCategoryPopup=(button)=>bookingPopup(button,[...(can('fnb','create')?[['Add category',()=>dmCatalogEdit('category','add',button)]]:[]),...(can('fnb','edit')?[['Edit category',()=>dmCatalogEdit('category','rename',button)],['Delete category',()=>dmCatalogEdit('category','archive',button)]]:[])]);
 dmUnitPopup=(button)=>bookingPopup(button,[...(can('fnb','create')?[['Add unit',()=>dmCatalogEdit('unit','add',button)]]:[]),...(can('fnb','edit')?[['Edit unit',()=>dmCatalogEdit('unit','rename',button)],['Delete unit',()=>dmCatalogEdit('unit','archive',button)]]:[])]);
+
+/* Restaurant GST: persisted, audited, and enforced by the same order backend. */
+dmFoodRate=(date=new Date())=>{
+ const state=window.dmFoodGstCache?.get(DB_KEY);if(!state)return null;
+ const year=Number(dmFoodFY(date).slice(0,4));if(year===state.currentYear)return state.currentRateBps==null?null:state.currentRateBps/100;
+ const policy=state.policies?.find(p=>p.year===year);return !policy?null:policy.classification==='specified'?18:policy.classification==='ordinary'?5:0;
+};
+dmFoodTaxSettings=async()=>{
+ if(!dmCanFoodTax())return showToast('Owner access required.',true);
+ const hotel=DB_KEY;
+ try{
+  const state=await window.dmCoreQuery('dm_food_gst_settings',{p_hotel:hotel});if(DB_KEY!==hotel)return;
+  window.dmFoodGstCache.set(hotel,state);
+  const years=[state.currentYear,state.currentYear-1].filter(y=>y>=2025),title=y=>y+'–'+String(y+1).slice(-2);
+  const options=[['','Select classification'],['ordinary','Ordinary premises · 5%'],['specified','Specified premises · 18%'],['unregistered','Not registered · 0%']];
+  const saved=y=>state.policies.find(p=>p.year===Number(y))?.classification||'';
+  const scope=document.createElement('input');scope.type='checkbox';scope.required=true;
+  const dialog=dmvForm('F&B GST settings',[
+   {name:'year',label:'Financial year',value:String(years[0]),options:years.map(y=>[String(y),title(y)]),wide:true},
+   {name:'classification',label:'Restaurant premises classification',required:true,value:saved(years[0]),options,wide:true}
+  ],async v=>{
+   if(hotel!==DB_KEY)return 'Hotel changed. Reopen Business Settings.';
+   if(!scope.checked)return 'Confirm that the classification and menu scope are correct.';
+   const updated=await window.dmCoreQuery('dm_set_food_gst_settings',{p_hotel:hotel,p_year:Number(v.year),p_classification:v.classification,p_confirm_scope:true});
+   if(hotel!==DB_KEY)return 'Settings saved for the previous hotel. Reopen Business Settings.';
+   window.dmFoodGstCache.set(hotel,updated);try{await window.dmReloadFnb(true);}catch(e){showToast('Settings saved. Refresh F&B to view the new rate.');return;}
+   if(byId('page-fnb').classList.contains('active'))fbRender();
+   showToast('F&B GST settings saved successfully.');
+  },{width:'460px'});
+  const fields=dialog.querySelector('.dmv-form-grid'),year=dialog.querySelector('[name=year]'),classification=dialog.querySelector('[name=classification]');
+  const status=document.createElement('p');status.className='wide small text-muted mb-0';
+  const note=document.createElement('p');note.className='wide small text-muted mb-0';note.textContent='For restaurant services only. Ordinary premises: 5% without ITC; specified premises: 18% with ITC. Confirm prior-year accommodation supply or a valid declaration. Alcohol and separately classified goods must not be included. Existing KOTs and invoices retain their saved amounts.';
+  const label=document.createElement('label');label.className='wide d-flex align-items-start gap-2';label.append(scope,document.createTextNode('I confirm this classification and that the F&B menu contains restaurant-service supplies only.'));
+  fields.append(status,note,label);
+  const refresh=()=>{const current=Number(year.value)===state.currentYear,allowed=current&&state.registration==='regular'?options.filter(([k])=>k!=='unregistered'):current&&state.registration==='unregistered'?options.filter(([k])=>!k||k==='unregistered'):options;
+   classification.replaceChildren(...allowed.map(([k,v])=>new Option(v,k)));classification.value=saved(year.value);scope.checked=false;
+   status.textContent=current?'GST registration: '+(state.registration==='regular'?'Regular':state.registration==='unregistered'?'Not registered':'Not confirmed — complete GST registration settings first.'):'Historical classification only; previous orders are not recalculated.';
+  };year.onchange=refresh;refresh();
+ }catch(e){if(e?.userSafe||/^DM_VALIDATION:/.test(e?.message||''))showToast(e.message.replace(/^DM_VALIDATION:/,''),true);else window.dmSupportError(e,'F&B GST settings');}
+};
+dmFoodTaxQuick=dmFoodTaxSettings;
+const dmFoodMenuBase=fbMenu;
+fbMenu=id=>{dmFoodMenuBase(id);const tax=byId('fbm_tax'),rate=dmFoodRate();if(tax&&rate!==null){tax.value=rate;tax.readOnly=true;tax.title='Set in Business Settings → F&B GST settings';}};
+const dmFoodBulkBase=fbBulkAddRow;
+fbBulkAddRow=()=>{dmFoodBulkBase();const tax=byId('fbBulkRows')?.lastElementChild?.querySelector('.dm-food-rate'),rate=dmFoodRate();if(tax&&rate!==null){tax.value=rate;tax.readOnly=true;}};
