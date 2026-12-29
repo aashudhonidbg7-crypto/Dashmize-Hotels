@@ -229,16 +229,44 @@ const oldStaff=window.dmCoreStaffPanel;window.dmCoreStaffPanel=(host,hotel,rpc,c
 };
 // Retain operational cards and room/stay charts, replacing financial data with live aggregates.
 const oldDash=renderDashboard;let dashboardReq=0;
+const insightNumber=n=>Number(n)||0;
+function insightPrevious(period){if(period.from.startsWith('0000'))return null;const start=Date.parse(period.from+'T00:00:00Z'),end=Date.parse(period.to+'T00:00:00Z'),length=end-start+86400000;if(!(length>0))return null;const date=n=>new Date(n).toISOString().slice(0,10);return {from:date(start-length),to:date(start-86400000)};}
+const insightRevenue=d=>['roomRevenuePaise','fnbRevenuePaise','venueRevenuePaise'].reduce((n,k)=>n+insightNumber(d[k]),0);
+async function insightPurchases(hotel){
+ let rows=[],offset=0;
+ do{const result=await window.dmCoreQuery('dm_ops_read',{p_hotel:hotel,p_register:'purchases',p_offset:offset,p_limit:200});rows.push(...result.rows);offset+=result.rows.length;if(offset>=result.total||!result.rows.length)return rows;}while(offset<1000000);
+ throw Error('Purchase history too large');
+}
+async function drawInsights(root,data,period,hotel,seq){
+ const previous=insightPrevious(period);
+ const [before,purchases]=await Promise.allSettled([previous?window.dmCoreQuery('dm_ops_summary',{p_hotel:hotel,p_from:previous.from,p_to:previous.to}):Promise.resolve(null),insightPurchases(hotel)]);
+ if(seq!==dashboardReq||hotel!==DB_KEY||dashboardView!=='insights')return;
+ const prior=before.status==='fulfilled'?before.value:null,po=purchases.status==='fulfilled'?purchases.value:null,rev=insightRevenue(data),cost=insightNumber(data.expenseTaxablePaise);
+ const summary=e('section','','dm-business-insights'),heading=e('div','','dm-insight-lead');heading.append(e('h5','Business insights'),e('small',period.from.startsWith('0000')?'All recorded activity':period.from+' – '+period.to));summary.append(heading);
+ function line(icon,title,observation,action,page){const row=e('article','','dm-insight-row'),i=e('i','','bi bi-'+icon),body=e('div');i.setAttribute('aria-hidden','true');body.append(e('h6',title),e('p',observation),e('small',action));if(page){const link=e('a','Open '+page.label);link.href='#';link.onclick=ev=>{ev.preventDefault();showPage(page.key);};body.append(link);}row.append(i,body);summary.append(row);}
+ let revenueText=money(rev)+' recorded revenue (excluding GST).';
+ let revenueAction=rev?'Review booking source, occupancy and average room rate to understand performance.':'No issued revenue recorded in this period. Check pending billing, bookings and F&B receipts.';
+ if(prior){const old=insightRevenue(prior),delta=rev-old;revenueText+=' '+(delta===0?'Unchanged':money(Math.abs(delta))+(delta<0?' lower':' higher'))+' versus the preceding equal-length period.';const drivers=[['Rooms','roomRevenuePaise'],['F&B','fnbRevenuePaise'],['Venue','venueRevenuePaise']].map(([name,k])=>({name,change:insightNumber(data[k])-insightNumber(prior[k])})).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change));if(drivers[0].change!==0)revenueAction='Largest recorded movement: '+drivers[0].name+' '+(drivers[0].change<0?'decreased':'increased')+' by '+money(Math.abs(drivers[0].change))+'. '+(delta<0?'Investigate occupancy, pricing and channel mix before changing rates.':'Review this segment to understand the change.');}
+ line('graph-up','Revenue performance',revenueText,revenueAction,{key:'reports',label:'reports'});
+ let expenseText=money(cost)+' approved expenses excluding GST.';if(prior){const delta=cost-insightNumber(prior.expenseTaxablePaise);expenseText+=' '+(delta===0?'Unchanged':money(Math.abs(delta))+(delta>0?' higher':' lower'))+' versus the preceding period.';}
+ line('receipt','Expense control',expenseText,(rev>0?'Approved expense-to-revenue ratio: '+(cost/rev*100).toFixed(1)+'%. ':'')+insightNumber(data.pendingBills)+' bills await approval. Review vendor and category spend before approving nonessential purchases.',{key:'expenses',label:'expenses'});
+ if(po){const submitted=po.filter(x=>x.status==='submitted'),approved=po.filter(x=>x.status==='approved'),received=po.filter(x=>x.status==='received'&&x.received_at&&new Date(x.received_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})>=period.from&&new Date(x.received_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})<=period.to),sum=list=>list.reduce((n,x)=>n+insightNumber(x.total_paise),0);line('cart3','Procurement and purchases',submitted.length+' requests await approval; '+approved.length+' approved orders worth '+money(sum(approved))+' await receipt. Received purchases in period: '+money(sum(received))+'.',approved.length?'Follow up on outstanding goods receipts before raising replacement orders.':submitted.length?'Review quantities against current stock and supplier rates.':'No outstanding approved purchase orders. Verify purchasing against demand.',{key:'procurement',label:'procurement'});}
+ else line('cart3','Procurement and purchases','Purchase register unavailable.','Refresh or open Procurement to check the current requests.',{key:'procurement',label:'procurement'});
+ line('boxes','Inventory and stock',''+insightNumber(data.lowStock)+' stock items at or below their reorder level.',data.lowStock?'Review consumption and existing purchase orders before replenishing.':'No recorded low-stock alerts. Keep item counts and reorder levels current.',{key:'inventory',label:'inventory'});
+ line('wallet2','Cash collection and payables',money(data.receivablesPaise)+' customer balances outstanding; '+money(data.payablesPaise)+' vendor balances outstanding.','Follow up on unpaid invoices and schedule approved vendor payments according to due dates.',{key:'billing',label:'billing'});
+ line('cup-hot','Kitchen operations',insightNumber(data.pendingOrders)+' active kitchen orders.',data.pendingOrders?'Review unserved KOTs to avoid missed charges at checkout.':'No active kitchen orders recorded.',{key:'fnb',label:'F&B'});
+ root.replaceChildren(summary);
+}
 renderDashboard=()=>{
  oldDash();if(!DB_KEY||currentUser?.role!=='Owner')return;
- const seq=++dashboardReq,period=dashboardPeriod(),root=get('dmDashboardContent');if(!root)return;
+ const seq=++dashboardReq,period=dashboardPeriod(),hotel=DB_KEY,root=get('dmDashboardContent');if(!root)return;
  if(dashboardView==='insights'){root.replaceChildren(e('h5','Operational insights'),e('p','Loading hotel activity…','text-muted'));}
  else {const groups=root.querySelectorAll('.dm-grid');for(const card of root.querySelectorAll('.dm-kpi'))if(/Today.s Revenue|GST Invoiced Today|Pending Payments/.test(card.textContent))card.querySelector('strong').textContent='—';const chart=[...root.querySelectorAll('h6')].find(n=>n.textContent==='Revenue trend');if(chart)chart.textContent='Stay invoice revenue trend';}
  window.dmCoreQuery('dm_ops_summary',{p_hotel:DB_KEY,p_from:period.from.startsWith('0000')?null:period.from,p_to:period.to}).then(data=>{
-  if(seq!==dashboardReq)return;
-  if(dashboardView==='insights'){root.replaceChildren(e('h5','Operational insights'),e('p','Pending kitchen orders: '+data.pendingOrders),e('p','Bills awaiting approval: '+data.pendingBills),e('p','Items at or below reorder level: '+data.lowStock),e('p','Outstanding customer balances: '+money(data.receivablesPaise)),e('p','Outstanding vendor balances: '+money(data.payablesPaise)));return;}
+  if(seq!==dashboardReq||hotel!==DB_KEY)return;
+  if(dashboardView==='insights'){return drawInsights(root,data,period,hotel,seq);}
   for(const card of root.querySelectorAll('.dm-kpi')){const label=card.querySelector('div span')?.textContent;const field={"Today's Revenue":'todayRevenuePaise','GST Invoiced Today':'todayTaxPaise','Pending Payments':'receivablesPaise'}[label];if(field)card.querySelector('strong').textContent=money(data[field]);}
-  const groups=root.querySelectorAll('.dm-grid');const values=[data.roomRevenuePaise+data.fnbRevenuePaise,data.expenseTaxablePaise,data.receiptsPaise,data.expensePaymentsPaise,data.receivablesPaise,data.payablesPaise,data.receivablesPaise-data.payablesPaise];const labels=['Revenue (excl. GST)','Approved expenses (excl. GST)','Recorded receipts','Expense payments','Receivables','Payables','Net outstanding'];for(const [i,label] of labels.entries()){const row=[...root.querySelectorAll('.dm-line')].find(x=>x.firstElementChild?.textContent===label);if(row?.lastElementChild)row.lastElementChild.textContent=money(values[i]);}const cards=groups[0]?.querySelectorAll('.dm-card h2');if(cards?.length>=2){cards[0].textContent=money(values[0]-values[1]);cards[1].textContent=money(values[2]-values[3]);}
+  const groups=root.querySelectorAll('.dm-grid');const values=[insightRevenue(data),data.expenseTaxablePaise,data.receiptsPaise,data.expensePaymentsPaise,data.receivablesPaise,data.payablesPaise,data.receivablesPaise-data.payablesPaise];const labels=['Revenue (excl. GST)','Approved expenses (excl. GST)','Recorded receipts','Expense payments','Receivables','Payables','Net outstanding'];for(const [i,label] of labels.entries()){const row=[...root.querySelectorAll('.dm-line')].find(x=>x.firstElementChild?.textContent===label);if(row?.lastElementChild)row.lastElementChild.textContent=money(values[i]);}const cards=groups[0]?.querySelectorAll('.dm-card h2');if(cards?.length>=2){cards[0].textContent=money(values[0]-values[1]);cards[1].textContent=money(values[2]-values[3]);}
  }).catch(()=>{if(seq!==dashboardReq)return;const target=dashboardView==='insights'?root:root.querySelector('.dm-grid');if(dashboardView==='insights')target?.replaceChildren(e('p','Financial summary unavailable.','text-muted'),b('Retry',()=>renderDashboard()));});
 };
 })();

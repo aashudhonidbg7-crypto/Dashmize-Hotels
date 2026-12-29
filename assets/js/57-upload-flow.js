@@ -56,7 +56,7 @@ window.dmMountDocumentUpload=function(o){
   const hotel=o.hotel(),context=o.context?.();if(!hotel)return;
   busy=true;o.setBusy?.(true);savedHidden=original.hidden;originalTitle=title.textContent;original.hidden=true;
   title.textContent='Uploading documents…';body.scrollTop=0;
-  screen=make('section','dm-upload-result');screen.setAttribute('aria-live','polite');
+  screen=make('section','dm-upload-result is-transferring');screen.setAttribute('aria-live','polite');
   const card=make('div','dm-upload-result-card'),illustration=make('div','dm-upload-visual');
   illustration.innerHTML='<i class="bi bi-file-earmark-text dm-upload-source" aria-hidden="true"></i><span class="dm-upload-dots" aria-hidden="true">· · ·</span><i class="bi bi-cloud-arrow-up dm-upload-destination" aria-hidden="true"></i>';
   const footer=make('div','dm-upload-counts'),count=make('div','dm-upload-count'),failed=make('span','dm-upload-failed'),percent=make('span','dm-upload-percent'),track=make('progress','dm-upload-track');
@@ -70,8 +70,10 @@ window.dmMountDocumentUpload=function(o){
   }catch{result.unconfirmed.push({name:'Upload session',reason:'Check upload history before trying again.'});}finally{busy=false;o.setBusy?.(false);}
   if(!screen?.isConnected)return;
   const clean=result.uploaded===files.length;
+  screen.classList.remove('is-transferring');
   title.textContent=clean?result.uploaded+' Upload'+(result.uploaded===1?'':'s')+' Successful':result.uploaded?'Upload completed with issues':'No uploads confirmed';
   illustration.querySelector('.dm-upload-destination').className='bi '+(clean?'bi-check-circle-fill':'bi-exclamation-circle')+' dm-upload-destination '+(clean?'dm-upload-complete':'dm-upload-warning');
+  screen.append(make('p','dm-upload-ack',clean?'All documents saved. Open Needs Review to verify the documents.':result.uploaded?'Confirmed documents are available in the register. Check the remaining items below.':'No document was confirmed. Check upload history before retrying.'));
   if(result.failed.length||result.unconfirmed.length){const list=make('ul','dm-upload-errors');for(const x of [...result.failed,...result.unconfirmed])list.append(make('li','',x.name+' — '+x.reason));screen.append(list);}
   const actions=make('div','dm-upload-actions'),more=make('button','btn btn-outline-secondary','Upload More'),done=make('button','btn btn-primary','Done');
   more.type=done.type='button';more.disabled=o.hotel()!==hotel;more.onclick=()=>{restore();input.focus();};done.onclick=()=>{restore();o.done?.(result,hotel);};

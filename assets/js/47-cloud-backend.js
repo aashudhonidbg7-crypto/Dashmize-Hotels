@@ -248,8 +248,8 @@
   function showCheckEmail(email,kind='signup',sent=false){
     pendingEmail=email;otpKind=kind;savePending();get('loginUser').value=email;
     dmShowAuthPane('checkEmail');
-    get('dmCheckEmailTitle').textContent=kind==='recovery'?'Verify reset code':'Verify your email';
-    get('dmCheckEmailDescription').textContent='Enter the 6-digit code sent to';
+    get('dmCheckEmailTitle').textContent=kind==='recovery'?'Verify reset code':kind==='login'?'Sign in with email OTP':'Verify your email';
+    get('dmCheckEmailDescription').textContent=kind==='login'?'Enter the 6-digit code sent to your registered email. If you received a sign-in link instead, use that link.':'Enter the 6-digit code sent to';
     get('dmCheckEmailAddress').textContent=email;get('dmVerificationEmailEntry').hidden=!!email;get('dmVerificationEmail').value=email;
     get('dmEmailOtp').value='';get('dmChangeOtpEmail').textContent='Change email address';
     if(sent)cooldown();else renderCooldown();
@@ -304,6 +304,18 @@
     }catch(e){showLoginError(e,email);}
     finally{document.documentElement.removeAttribute('data-dm-signing-in');dmLoginInProgress=false;submit.textContent='Log in';submit.removeAttribute('aria-busy');dmSyncLoginFormState(true);}
   };
+  async function requestLoginOtp(email){
+    try{await auth(client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:redirect()+'?otp_login=1'}}));}
+    catch(e){if(e.status===429||/rate_limit/i.test(e.code||''))throw e;if(!['user_not_found','signup_disabled','email_not_confirmed'].includes(e.code||''))throw e;}
+    // A request for a non-member must not create an account or disclose its existence.
+    showCheckEmail(email,'login',true);
+  }
+  get('dmLoginOtp').addEventListener('click',()=>dmAuthBusy('dmLoginOtp','loginError',async()=>{
+    if(!client||dmLoginInProgress)return;
+    const email=dmAuthValue('loginUser').trim().toLowerCase();
+    if(!emailValid(email))return dmAuthMessage('loginError','Enter a valid email address.');
+    try{await requestLoginOtp(email);}catch(e){otpError(e,'loginError');}
+  }));
   doSignup=async()=>dmAuthBusy('dmSignupSubmit','signupError',async()=>{
     if(!client)return dmAuthMessage('signupError','Backend connection is not configured.');
     const name=dmAuthValue('su_name').trim(),hotel=dmAuthValue('su_legalname').trim(),email=dmAuthValue('su_email').trim().toLowerCase(),password=dmAuthValue('su_pass');
@@ -332,7 +344,7 @@
     if(view==='forgot')openForgotPassword();else dmShowAuthPane(view);
   };
   get('dmCheckEmailContinue').addEventListener('click',()=>window.dmAuthNavigate('login'));
-  get('dmChangeOtpEmail').addEventListener('click',()=>window.dmAuthNavigate(otpKind==='recovery'?'forgot':'signup'));
+  get('dmChangeOtpEmail').addEventListener('click',()=>window.dmAuthNavigate(otpKind==='recovery'?'forgot':otpKind==='login'?'login':'signup'));
   get('dmResendVerification').addEventListener('click',async()=>{
     if(otpVerifying||Date.now()<resendUntil)return;
     const email=String(pendingEmail||dmAuthValue('dmVerificationEmail')).trim().toLowerCase();
@@ -340,6 +352,7 @@
     await dmAuthBusy('dmResendVerification','dmCheckEmailMessage',async()=>{
       try{
         if(otpKind==='recovery')await auth(client.auth.resetPasswordForEmail(email,{redirectTo:redirect()+'?recovery=1'}));
+        else if(otpKind==='login'){await requestLoginOtp(email);return;}
         else await auth(client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect()}}));
         showCheckEmail(email,otpKind,true);
       }catch(e){otpError(e,'dmCheckEmailMessage');}
@@ -356,6 +369,7 @@
         const result=await auth(client.auth.verifyOtp({email,token,type:otpKind==='recovery'?'recovery':'email'}));
         if(!result.session)throw Error('Verification session missing.');
         if(otpKind==='recovery'){recovery=true;clearPending();enterRecovery();}
+        else if(otpKind==='login'){clearPending();setStage('');otpVerifying=false;get('loginPass').value='';if(get('dmRememberEmail').checked)localStorage.setItem('dm_remembered_username',email);else localStorage.removeItem('dm_remembered_username');await boot();}
         else await finishSignup();
       }catch(error){setStage('');otpError(error,'dmCheckEmailMessage');}
       finally{otpVerifying=false;}
@@ -494,8 +508,11 @@
   const type=qp.get('auth_type');
   const inviteTarget=qp.get('invitation');
   const isInviteLink=type==='invite'||(type==='email'&&!!inviteTarget);
+  let isLoginLink=qp.get('otp_login')==='1';
+  try{isLoginLink=isLoginLink||JSON.parse(sessionStorage.getItem(pendingKey)||'null')?.kind==='login';}catch(_){}
+  isLoginLink=isLoginLink&&!isInviteLink&&['email','magiclink'].includes(type);
   linkToken=qp.get('auth_token');
-  linkPending=!!linkToken&&['email','signup','invite','recovery'].includes(type);
+  linkPending=!!linkToken&&['email','signup','invite','recovery','magiclink'].includes(type);
   // Guard initial session events until the user explicitly confirms the link.
   // A mail security scanner opening the landing URL must not consume the token.
   client.auth.onAuthStateChange((event,session)=>{
@@ -509,7 +526,7 @@
   });
   function showLink(){
     const isRecovery=type==='recovery',isInvite=isInviteLink;
-    get('dmVerifyLinkTitle').textContent=isRecovery?'Reset your password':isInvite?'Accept your invitation':'Verify your email';
+    get('dmVerifyLinkTitle').textContent=isRecovery?'Reset your password':isInvite?'Accept your invitation':isLoginLink?'Sign in securely':'Verify your email';
     get('dmVerifyLinkDescription').textContent=isRecovery?'Continue to securely choose a new password.':isInvite?'Confirm your invitation to join the hotel workspace.':'Confirm your email to activate your Dashmize Hotels account.';
     get('dmVerifyLinkSubmit').textContent=isRecovery?'Continue to reset password':isInvite?'Continue with invitation':'Verify email';
     dmShowAuthPane('verifyLink');
@@ -523,10 +540,11 @@
       // Set the next-step guard before releasing the link guard.
       if(type==='recovery')recovery=true;
       else if(isInviteLink)inviteSetup=true;
-      else verifiedAwaitingContinue=true;
+      else if(!isLoginLink)verifiedAwaitingContinue=true;
       linkPending=false;linkToken=null;clearPending();history.replaceState(null,'',location.pathname);
       if(type==='recovery'){enterRecovery();return;}
       if(isInviteLink){await refresh();const inv=(identity.invitations||[]).find(i=>i.id===inviteTarget)||(!inviteTarget&&identity.invitations?.length===1?identity.invitations[0]:null);if(!inv)throw Error('Invitation expired or revoked.');openInviteSetup(inv,type==='invite'||!hotels.length);return;}
+      if(isLoginLink){setStage('');await boot();return;}
       await finishSignup();
     }catch(e){
       recovery=false;inviteSetup=false;verifiedAwaitingContinue=false;linkPending=false;linkToken=null;history.replaceState(null,'',location.pathname);
@@ -570,8 +588,9 @@
     const stage=sessionStorage.getItem(stageKey);
     if(session.session&&stage==='invitation'){try{await refresh();const saved=JSON.parse(sessionStorage.getItem('dm_invitation_setup')||'{}');const inv=identity.invitations.find(i=>i.id===saved.id);if(inv){openInviteSetup(inv,!!saved.needsPassword);return;}}catch(e){window.dmSupportError(e,'Invitation');}setStage('');sessionStorage.removeItem('dm_invitation_setup');}
     if(session.session&&stage==='recovery'){enterRecovery();return;}
+    if(session.session&&stage==='login'){clearPending();setStage('');await boot();return;}
     if(session.session&&stage==='signup'){otpVerifying=true;try{await finishSignup();}finally{otpVerifying=false;}return;}
-    if(!session.session){setStage('');if(pendingInfo&&emailValid(pendingInfo.email)){resendUntil=Number(pendingInfo.until)||0;showCheckEmail(pendingInfo.email,pendingInfo.kind==='recovery'?'recovery':'signup');return;}}
+    if(!session.session){setStage('');if(pendingInfo&&emailValid(pendingInfo.email)){resendUntil=Number(pendingInfo.until)||0;showCheckEmail(pendingInfo.email,['recovery','login'].includes(pendingInfo.kind)?pendingInfo.kind:'signup');return;}}
     if(!session.session&&qp.get('reset')==='1'){const email=sessionStorage.getItem('dm_reset_email')||'';sessionStorage.removeItem('dm_reset_email');get('loginUser').value=email;openForgotPassword();return;}
     if(document.documentElement.dataset.authPage==='signup'&&!qp.has('code'))dmShowAuthPane('signup');
     await boot();

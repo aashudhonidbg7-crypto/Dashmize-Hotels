@@ -1,0 +1,75 @@
+/* Dashmize shared register interaction and compact workflows. */
+:is(#appShell,#v2Modal,#userAccessModal) table.dm-interactive-grid {
+  border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;
+}
+:is(#appShell,#v2Modal,#userAccessModal) table.dm-interactive-grid :is(th,td).dm-grid-gutter,
+:is(#appShell,#v2Modal) .dm-data-grid :is(th,td).dm-grid-select {
+  box-sizing:border-box!important;width:56px!important;min-width:56px!important;max-width:56px!important;
+  padding:0!important;text-align:center!important;position:sticky;left:0;z-index:4;background:#fff;
+}
+:is(#appShell,#v2Modal) .dm-data-grid:has(.dm-grid-select) .dm-grid-identifier{left:56px}
+:is(#appShell,#v2Modal,#userAccessModal) .dm-interactive-grid thead .dm-grid-gutter{z-index:7;background:#f6f7f9!important}
+:is(#appShell,#v2Modal,#userAccessModal) table.dm-interactive-grid .dm-grid-gutter input[type=checkbox],
+:is(#appShell,#v2Modal) .dm-data-grid .dm-grid-select input[type=checkbox]{
+  appearance:auto;width:16px;height:16px;display:inline-block;vertical-align:middle;margin:0!important;accent-color:#34439b;
+}
+.dm-interactive-grid tbody td:not(.dm-grid-gutter):not(.dm-grid-actions){cursor:cell}
+.dm-interactive-grid td.dm-cell-active:not([colspan]){
+  outline:1px solid #34439b!important;outline-offset:-1px!important;background:#f5f7ff!important;
+  box-shadow:inset 0 0 0 1px #34439b12!important;
+}
+.dm-interactive-grid td.dm-cell-active:focus{outline:1px solid #34439b!important}
+.dm-interactive-grid .dm-grid-pin-action{position:sticky;right:0;z-index:3;background:white;box-shadow:-3px 0 5px #263b6010;white-space:nowrap;text-align:center}
+.dm-interactive-grid thead .dm-grid-pin-action{z-index:6;background:#f6f7f9}
+.dm-interactive-grid .dm-grid-numeric{text-align:right!important;font-variant-numeric:tabular-nums}
+#appShell .dmv-report-register .dm-register-scroll{overflow:auto!important;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-padding-inline:12px}
+#appShell .dmv-report-register .dm-register-scroll::-webkit-scrollbar{display:none}
+#appShell .dmv-report-register .dm-register-scroll table{display:table!important;overflow:visible!important;min-width:max-content}
+.dm-column-nav{display:inline-flex;align-items:center;gap:2px;border-left:1px solid #e5e8ee;padding-left:6px}
+.dm-column-nav[hidden]{display:none!important}
+.dm-column-nav button{height:28px;width:27px;min-width:27px;padding:0;border:none;background:transparent;border-radius:4px;color:#34439b}
+.dm-column-nav button:hover:not(:disabled){background:#edf0fa}
+.dm-column-nav button:disabled{color:#b4bcc8}
+#dmBillingHome .dm-billing-tabs{margin:0 0 12px}
+#dmBillingHome .dm-billing-register{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#dmBillingHome .dm-billing-register[hidden],#dmBillingHome .dm-tax-register[hidden]{display:none!important}
+#dmBillingHome .dm-tax-register{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#dmBillingHome .dm-tax-table{flex:1;min-height:0;overflow:auto}
+#dmBillingHome .dm-billing-register>.dmv-register{flex:1;min-height:0}
+.dm-billing-register .dmv-toolbar{flex-shrink:0}
+.dm-billing-register .dm-grid-identifier{min-width:120px}
+.dm-billing-register .dm-grid-number{min-width:110px}
+#dmBillingHome .dm-invoice-filters{padding:0;border:0;background:none;margin:0 0 8px}
+#dmBillingHome .dm-tax-register>h5{display:none}
+#dmBillingHome .dm-invoice-toolbar:has(.dm-inv-selection:empty){display:none}
+#v2Modal:has(.dm-upload-original:not([hidden]):not(:has(#bookingReview:not([hidden])))) .modal-dialog{
+  width:calc(100vw - 24px)!important;max-width:710px!important;
+}
+#v2Modal:has(.dm-upload-result) .modal-dialog{width:calc(100vw - 24px)!important;max-width:540px!important}
+#v2Modal:has(.dm-upload-original) :is(.dm-browse-zone,.booking-drop,.fb-upload-zone){min-height:160px!important;padding:18px 12px!important;gap:8px!important}
+#v2Modal .dm-upload-result{padding:0!important}
+#v2Modal .dm-upload-result-card{padding:18px!important;border-radius:8px}
+#v2Modal .dm-upload-visual{min-height:84px;padding:5px 0 20px;gap:22px}
+#v2Modal .dm-upload-source{font-size:36px;padding:7px 12px}
+#v2Modal .dm-upload-destination{font-size:37px}
+#v2Modal .dm-upload-actions{margin-top:16px}
+.dm-upload-result.is-transferring .dm-upload-source{animation:dm-file-shift 1.15s ease-in-out infinite}
+.dm-upload-result.is-transferring .dm-upload-dots{animation:dm-dots-flow .8s linear infinite}
+.dm-upload-result:not(.is-transferring) .dm-upload-complete{animation:dm-check-in .3s ease-out both}
+@keyframes dm-file-shift{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+@keyframes dm-dots-flow{0%{opacity:.35;transform:translateX(-3px)}100%{opacity:1;transform:translateX(4px)}}
+@keyframes dm-check-in{from{transform:scale(.72);opacity:.35}to{transform:scale(1);opacity:1}}
+.dm-upload-ack{font-size:12px;color:#526074;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.dm-upload-result *{animation:none!important;transition:none!important}}
+.dm-business-insights{max-width:990px;margin:0 auto 16px}
+.dm-insight-lead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0 14px;border-bottom:1px solid #e0e5ee}
+.dm-insight-lead h5{margin:0;font-size:16px;font-weight:600}
+.dm-insight-lead small{color:#68758a;font-size:12px}
+.dm-insight-row{display:grid;grid-template-columns:31px minmax(0,1fr);gap:12px;padding:15px 2px;border-bottom:1px solid #e8ebf0}
+.dm-insight-row>i{font-size:19px;color:#34439b;margin-top:2px}
+.dm-insight-row h6{font-size:13px;font-weight:600;margin:0 0 4px;color:#23344e}
+.dm-insight-row p{font-size:13px;margin:0 0 5px;color:#26374c;line-height:1.5}
+.dm-insight-row small{font-size:12px;display:block;color:#5d6b7e;line-height:1.5}
+.dm-insight-row a{font-size:12px;color:#34439b}
+@media(max-width:560px){.dm-insight-lead{display:block}.dm-insight-row{grid-template-columns:24px minmax(0,1fr)}}
+#loginScreen .dm-login-otp{display:block;margin:10px auto 0;font-size:13px;text-align:center}
