@@ -49,11 +49,18 @@
     if(error?.code==='23505')return 'A matching record already exists. Check your existing records.';
     return '';
   }
-  window.dmSupportError=(error,context='operation',reference=crypto.randomUUID(),detail='')=>{
+  window.dmSupportError=(error,context='operation',reference=crypto.randomUUID(),detail='',options={})=>{
     console.error('Dashmize operation failed',{context,reference,code:error?.code||'unknown',status:error?.status||null});
     let d=get('dmSupportDialog');
     if(!d){d=el('dialog','','dm-support-dialog');d.id='dmSupportDialog';document.body.append(d);}
-    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',context.startsWith('booking')?'Reservation unsuccessful':'Something went wrong'),el('p',detail||'Kindly contact our support team.'));
+    const headings={'invoice.issue':'Tax invoice could not be generated','Generate invoice':'Tax invoice could not be generated','Invoice preview':'Invoice preview could not be loaded','booking.checkout':'Guest checkout could not be completed','booking.checkin':'Guest check-in could not be completed','booking.create':'Booking could not be created','booking.edit':'Booking could not be updated','gst.reconcile':'GST reconciliation could not be completed','bank.reconcile':'Bank reconciliation could not be completed','login':'Sign-in could not be completed','signup':'Account could not be created'};
+    const [entity,action]=String(context).split('.'),generic=({room:'Room',guest:'Guest',expense:'Expense',vendor:'Vendor',purchase:'Procurement',stock:'Stock',fnb:'F&B',payment:'Payment',booking:'Booking',invoice:'Invoice',gst:'GST reconciliation',bank:'Bank reconciliation'})[entity];
+    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',headings[context]||(generic?generic+' '+(action==='create'?'creation':action==='edit'?'update':'operation')+' could not be completed':'Operation could not be completed')));
+    if(options.booking&&options.confirmed)d.append(el('p','Booking '+options.booking+' remains pending for invoicing.','dm-support-detail'));
+    if(detail)d.append(el('p',detail,'dm-support-detail'));
+    const reason=options.reason||userError(error);
+    if(reason){const p=el('p','','dm-support-detail');p.append(el('strong','Reason: '),document.createTextNode(reason));d.append(p);}
+    d.append(el('p','Review the relevant details or contact support.','dm-support-detail'),el('p','Reference: '+reference,'dm-support-reference'));
     d.append(button('Close',()=>d.close(),'btn btn-primary'));
     if(!d.open)d.showModal();
   };
@@ -205,9 +212,10 @@
       return result;
     }catch(e){
       const safe=userError(e);
-      if(safe){const err=new Error(safe);err.userSafe=true;throw err;}
-      const detail=uncertainCommand?'The operation could not be confirmed. Refresh and check your records before retrying. Kindly contact our support team.':'';
-      window.dmSupportError(e,action,requestId,detail);const err=new Error(detail||'Kindly contact our support team.');err.reported=true;throw err;
+      const invoice=action==='invoice.issue',booking=invoice&&ownerPortal?DB.bookings.find(b=>Number(b.id)===Number(input.bookingId)):null;
+      if(safe&&!invoice){const err=new Error(safe);err.userSafe=true;throw err;}
+      const detail=uncertainCommand?'The operation could not be confirmed. Refresh and check your records before retrying.':'';
+      window.dmSupportError(e,action,requestId,detail,{booking:booking?dmBookingReference(booking):null,confirmed:!!(booking&&safe&&!uncertainCommand&&!/already exists/i.test(safe)),reason:safe});const err=new Error(detail||safe||'Kindly contact our support team.');err.reported=true;err.uncertain=!!uncertainCommand;throw err;
     }finally{commandBusy=false;}
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);

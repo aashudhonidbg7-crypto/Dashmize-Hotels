@@ -7,11 +7,11 @@ ROOT=Path(__file__).resolve().parent.parent
 source=(ROOT/'index.html').read_text()
 HOST='https://hotel.dashmize.in/'
 pages=[
- ('login','Login | Dashmize Hotels','Sign in to your Dashmize Hotels workspace to manage reservations, guests, operations and billing.'),
- ('signup','Sign Up | Dashmize Hotels','Create your Dashmize Hotels account to manage rooms, bookings, guests, billing and hotel operations.'),
+ ('login','Sign In | Dashmize Hotels – AI-Powered Hotel ERP','Sign in to your Dashmize Hotels workspace to manage reservations, guests, operations and billing.'),
+ ('signup','Sign Up | Dashmize Hotels – AI-Powered Hotel ERP','Create your Dashmize Hotels account to manage rooms, bookings, guests, billing and hotel operations.'),
 ]
 for route,title,description in pages:
- html=source.replace('data-auth-page="home"',f'data-auth-page="{route}"').replace('data-page-title="Dashmize Hotels | Hotel Management Software"',f'data-page-title="{title}"')
+ html=source.replace('data-auth-page="home"',f'data-auth-page="{route}"').replace('data-page-title="Dashmize Hotels | AI-Powered Hotel ERP"',f'data-page-title="{title}"')
  html=html.replace('<base href="./">','<base href="../">')
  html=re.sub(r'<title id="pageTitle">.*?</title>',f'<title id="pageTitle">{title}</title>',html,count=1)
  html=re.sub(r'<meta name="description" content="[^"]*">',f'<meta name="description" content="{description}">',html,count=1)

@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ExcelJS=require('../frontend/assets/vendor/exceljs.min.js');
+const ctx={window:{dmLoadExcel:async()=>{}},ExcelJS,Date,console};vm.createContext(ctx);
+for(const f of ['63-bank-reconciliation.js','64-gstr2b-reconciliation.js'])vm.runInContext(fs.readFileSync('frontend/assets/js/'+f,'utf8'),ctx);
+const p=ctx.window.dmGstRecoParser;
+const GST='10AAAAA0000A1Z1',SUP='10BBBBB0000B1Z2';
+const columns=['GSTIN of supplier','Trade/Legal name','Invoice number','Invoice date','Invoice Value (₹)','Taxable Value (₹)','Integrated Tax (₹)','Central Tax (₹)','State/UT Tax (₹)','Cess (₹)','ITC Availability'];
+const fixture=p.parseExcel([{name:'Summary',rows:[['GSTIN',GST],['Return period','November 2026']]},{name:'B2B',rows:[['Details of invoices'],columns,[SUP,'Vendor','A-1','02/11/2026',118,100,0,9,9,0,'Yes'],[SUP,'Vendor','A-2','03/11/2026',118,100,0,9,9,0,'No'],[SUP,'Vendor','A-3','04/11/2026',118,100,0,9,9,0,'Yes']]},{name:'CDNR',rows:[['GSTIN of supplier','Note number','Note date','Taxable Value','Integrated Tax','Central Tax','State/UT Tax','Cess'],[SUP,'C-1','05/11/2026',-100,0,-9,-9,0]]}]);
+assert.equal(fixture.gstin,GST);assert.equal(fixture.period,'2026-11');assert.equal(fixture.rows.length,4);
+const [a,b,c,n]=fixture.rows,book=[{...a,id:1,source:'Procurement'},{...b,id:2,cgst:500,source:'Expenses'},{...a,id:3,ref:'B-1',source:'Expenses'}];
+const r=p.reconcile({hasStatement:true,documents:fixture.rows,books:book});
+assert.deepEqual(Array.from(r.all,x=>x.status),['Reconciled','Needs review','Missing in Books','Needs review','Missing in 2B']);
+assert.equal(p.reconcile({hasStatement:false,documents:[],books:book}).all[0].status,'Needs review');
+assert.equal(p.reconcile({hasStatement:true,documents:[a,a],books:[book[0]]}).all[0].status,'Needs review');
+const json=p.parseJSON({data:{gstin:GST,rtnprd:'112026',docdata:{b2b:[{ctin:SUP,inv:[{inum:'A-1',dt:'02-11-2026',val:118,itms:[{itm_det:{txval:100,camt:9,samt:9}}]}]}]}}});
+assert.equal(json.rows[0].taxable,10000);assert.equal(json.rows[0].total,11800);
+assert.throws(()=>p.parseExcel([{name:'not gst',rows:[columns]}]),/No GSTR/);
+(async()=>{const wb=await p.workbook(r.all),copy=new ExcelJS.Workbook();await copy.xlsx.load(await wb.xlsx.writeBuffer());assert.deepEqual(copy.worksheets.map(s=>s.name),['All Transactions','Missing in 2B','Missing in Books','Needs Review']);assert.equal(copy.worksheets[0].getCell('S2').fill.fgColor.argb,'FFDDF3E5');assert.equal(copy.worksheets[0].getCell('S3').fill.fgColor.argb,'FFFFEDD5');assert.equal(copy.worksheets[0].getCell('S4').fill.fgColor.argb,'FFFEE2E2');assert.equal(copy.worksheets[0].getCell('B2').fill,undefined);console.log('PASS: GST Excel/JSON parsing, all statuses, component mismatch, duplicate and no-statement safety, four XLSX tabs, status-only highlight.');})().catch(e=>{console.error(e);process.exitCode=1;});

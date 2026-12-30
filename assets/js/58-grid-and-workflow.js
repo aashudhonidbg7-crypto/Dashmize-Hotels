@@ -87,6 +87,7 @@ if(home&&pending&&invoices){
   return await window.dmCoreQuery('dm_pending_invoice_quotes',{p_hotel:hotel,p_booking_ids:ids});
  }
  async function loadPage(page,root){
+  root.querySelectorAll('[data-pending-booking]').forEach(b=>b.onclick=()=>openBillingFor(Number(b.dataset.pendingBooking)));
   const seq=++quoteSeq,hotel=DB_KEY;const ids=page.map(r=>r.id);
   if(!ids.length||billingTab!=='pending'||!can('billing','view'))return;
   try{
@@ -128,7 +129,7 @@ if(home&&pending&&invoices){
   tabs.querySelectorAll('button').forEach(b=>{const active=b.dataset.billingTab===billingTab;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});
   if(billingTab!=='pending')return;
   const rows=all.map(b=>({id:Number(b.id),reference:dmBookingReference(b),guest:DB.guests.find(g=>g.id===b.guestId)?.name||'—',room:DB.rooms.find(r=>r.id===b.roomId)?.number||'—',departure:b.checkOut,arrival:b.checkIn}));
-  dmvRegister(pendingRoot,{key:'pending-checkouts',rows,columns:[{key:'reference',label:'Booking ID'},{key:'guest',label:'Guest'},{key:'room',label:'Room'},{key:'arrival',label:'Check-in'},{key:'departure',label:'Check-out'},{key:'outstanding',label:'Amount due',num:true,html:r=>'<span data-quote-id="'+r.id+'">…</span>'}],selectable:can('billing','create'),showColumns:false,export:false,bulkLabel:'Generate invoices',bulkAction:issue,actions:r=>[['Open billing',()=>openBillingFor(r.id)]],onPage:loadPage});
+  dmvRegister(pendingRoot,{key:'pending-checkouts',rows,columns:[{key:'reference',label:'Booking ID',html:r=>'<button type="button" class="dm-record-link" data-pending-booking="'+Number(r.id)+'">'+safeText(r.reference)+'</button>'},{key:'guest',label:'Guest'},{key:'room',label:'Room'},{key:'arrival',label:'Check-in'},{key:'departure',label:'Check-out'},{key:'outstanding',label:'Amount due',num:true,html:r=>'<span data-quote-id="'+r.id+'">…</span>'}],selectable:can('billing','create'),showColumns:false,export:false,bulkLabel:'Generate invoices',bulkAction:issue,actions:r=>[[can('billing','create')?'Generate invoice':'View billing',()=>openBillingFor(r.id)]],onPage:loadPage});
  };
  renderBillingQueue=dmRenderBillingList;
  if(currentUser&&can('billing','view')&&$('page-billing')?.classList.contains('active'))dmRenderBillingList();

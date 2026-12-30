@@ -191,7 +191,7 @@
 .dm-bank-dialog .dm-bank-template{align-self:flex-start}
 .dm-bank-mapping{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .dm-bank-mapping[hidden]{display:none!important}
-.dm-bank-mapping label:first-child{grid-column:1/-1}
+
 .dm-bank-dialog .dm-bank-message{font-size:12px;margin:0;padding:6px 18px;min-height:28px}
 .dm-bank-summary{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px;border:1px solid var(--dm-grid-line);border-radius:5px}
 .dm-bank-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
@@ -206,3 +206,22 @@
 .dm-bank-allocation-total{font-size:13px;font-weight:500;text-align:right}
 .dm-bank-exclude{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dm-grid-label)}
 @media(max-width:640px){#appShell .dm-reco-heading{gap:6px!important}#appShell .dm-reco-heading h4{width:100%}.dm-bank-mapping{grid-template-columns:1fr}.dm-bank-candidate{grid-template-columns:18px minmax(0,1fr) 88px}.dm-bank-dialog .dm-bank-account-row{align-items:stretch;flex-direction:column}.dm-bank-dialog .dm-bank-account-row label{width:100%}}
+
+/* Consistent typography and subtle table chrome. */
+#appShell .page:not(#page-dashboard) :is(.dm-page-heading,.dm-register-heading,.fb-top,.dm-bill-title,.dm-ops-heading) h4{font-weight:500!important;color:#252d3c}
+#appShell .sidebar .nav-link.active :is(i,svg){color:var(--dm-grid-blue)!important;stroke:currentColor}
+#appShell .page:not(#page-dashboard) :is(.dmv-tabs,.exp-tabs,.fb-tabs) button.active{color:var(--dm-grid-blue)!important;border-bottom-color:var(--dm-grid-blue)!important}
+#appShell .dm-register-scroll:has(.dm-empty-grid){position:relative}
+#appShell .dm-register-scroll:has(.dm-empty-grid) table{height:100%}
+#appShell .dm-register-scroll:has(.dm-empty-grid) tbody tr{height:100%}
+#appShell .dm-register-scroll:has(.dm-empty-grid) tbody td.dm-empty-grid{height:auto!important;vertical-align:middle!important;border-right:0!important}
+#appShell .dm-register-scroll:focus-visible{outline:1px solid var(--dm-grid-blue);outline-offset:-1px}
+#appShell .dm-record-link{border:0;background:none;color:var(--dm-grid-blue);padding:0;text-decoration:none;font:inherit}
+#appShell .dm-record-link:hover{text-decoration:underline}
+.dm-bank-dialog .dm-bank-account-row{max-width:360px}
+.dm-bank-dialog .required-star{color:#c43b45}
+.dm-support-dialog h3{font-size:18px;font-weight:600;color:#a6333b}
+.dm-support-dialog .dm-support-detail{text-align:left;line-height:1.55;color:#4a515e}
+.dm-gst-period-label{display:flex;align-items:center;gap:7px;color:var(--dm-grid-label);font-size:12px}
+.dm-gst-period-label input{width:145px}
+.dm-gst-compare{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:13px}
