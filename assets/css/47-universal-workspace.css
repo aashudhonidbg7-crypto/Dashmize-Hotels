@@ -225,3 +225,55 @@
 .dm-gst-period-label{display:flex;align-items:center;gap:7px;color:var(--dm-grid-label);font-size:12px}
 .dm-gst-period-label input{width:145px}
 .dm-gst-compare{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:13px}
+
+/* Release polish: a consistent nearly-white grid header, legible light borders,
+   compact controls, and a fixed register area with only record scrolling. */
+:root{--dm-grid-head:#fcfcfc;--dm-grid-line:#e2e5e9;--dm-grid-ink:#28303c;--dm-grid-label:#596272;--dm-grid-blue:#35439b}
+#appShell .page :is(.dm-page-heading,.dm-register-heading,.fb-top,.dm-bill-title,.dm-ops-heading,.dm-reco-heading) h4,#appShell .page>h4{font-size:21px!important;font-weight:500!important;letter-spacing:-.025em;color:#282f3c!important}
+#appShell .page :is(.dmv-tabs,.exp-tabs,.fb-tabs,.booking-tabs) button.active,#appShell .page :is(.dmv-tabs,.exp-tabs,.fb-tabs) button.selected{color:var(--dm-grid-blue)!important;border-bottom-color:var(--dm-grid-blue)!important}
+#appShell :is(.dm-interactive-grid,.dm-data-grid) tbody tr:has(td.dm-empty-grid) td.dm-empty-grid{border:0!important;background:#fff!important;color:var(--dm-grid-label)!important;text-align:center!important;vertical-align:middle!important;font-weight:400!important}
+#appShell :is(.dm-register-scroll,.dm-grid-scroll,.dm-tax-table,.fb-table,.guest-table-wrap,.booking-table-wrap,.exp-register,.dm-ops-table-wrap,.panel):has(>table.dm-grid-is-empty){position:relative;min-height:170px}
+#appShell :is(.dm-register-scroll,.dm-grid-scroll,.dm-tax-table,.fb-table,.guest-table-wrap,.booking-table-wrap,.exp-register,.dm-ops-table-wrap,.panel)>table.dm-grid-is-empty{height:100%!important;min-height:170px}
+#appShell table.dm-grid-is-empty>thead{height:44px!important}
+#appShell table.dm-grid-is-empty>tbody{height:100%}
+#appShell table.dm-grid-is-empty>tbody tr{height:100%!important}
+#appShell table.dm-grid-is-empty>tbody td.dm-empty-grid{height:auto!important}
+#appShell .dm-bank-register>.dmv-register>.dm-register-scroll{flex:1 1 0;min-height:0}
+#appShell :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager){flex-shrink:0;min-height:44px!important;height:44px!important}
+#appShell :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer) select{min-height:29px!important;height:29px!important;min-width:64px!important;color:#384150!important}
+#appShell .dm-bank-dialog label,.dm-bank-dialog label{color:#28303c}
+.dm-bank-dialog .dm-bank-account-row label{max-width:360px}
+.dm-bank-dialog .dm-bank-drop{min-height:124px;padding:13px}
+.dm-bank-dialog .required-star,.dm-required-mark{color:#c73145!important}
+.dm-receipt-dialog{width:min(500px,calc(100vw - 24px))!important;max-width:min(500px,calc(100vw - 24px))!important}
+.dm-receipt-summary{background:#f6f7fa;border:1px solid #e2e5e9;border-radius:5px;padding:10px 12px;font-size:13px;color:#4b5563}
+.dm-receipt-dialog .dm-dialog-footer .btn-primary,.dm-bill-review-dialog .dm-dialog-footer .btn-primary{background:#35439b!important;color:#fff!important;border-color:#35439b!important}
+.dm-account-dialog{width:min(520px,calc(100vw - 24px))!important;max-width:min(520px,calc(100vw - 24px))!important;max-height:calc(100dvh - 28px)!important;overflow:auto!important}
+.dm-account-dialog .dm-dialog-heading{padding:14px 20px!important}.dm-account-body,.dm-account-editor{padding:16px 20px!important}
+.dm-account-summary{padding:12px 14px!important;margin-bottom:8px!important;gap:12px!important}.dm-account-avatar{width:42px!important;height:42px!important;font-size:20px!important}
+.dm-account-name{font-size:16px!important;gap:8px!important}.dm-account-row{padding:12px 2px!important;font-size:13px!important;grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr) auto}
+.dm-account-input input{min-height:35px!important}.dm-profile-close{padding:4px!important}
+.dm-support-dialog{text-align:left!important;padding:22px 24px!important}.dm-support-dialog .dm-support-icon{margin:0 0 12px!important;width:32px;height:32px;font-size:19px}
+.dm-support-dialog h3{color:#a33b41;font-size:17px!important;font-weight:600!important}.dm-support-dialog .dm-support-detail{color:#4e5561;line-height:1.5}
+.dm-support-dialog .btn-primary{display:block;margin-left:auto}
+#appShell #page-dashboard :is(.dm-kpi,.dm-card){background:#fff!important}
+#appShell #page-dashboard .dm-kpi-icon{background:#f6f7fa!important}
+#appShell #page-dashboard .dm-dashboard-retry{margin:0 0 10px}
+.dm-bill-review-dialog{width:min(1120px,calc(100vw - 24px))!important;max-width:min(1120px,calc(100vw - 24px))!important;height:min(760px,calc(100dvh - 32px));max-height:calc(100dvh - 32px)!important}
+.dm-bill-review-dialog>form{height:100%;max-height:100%;display:flex;flex-direction:column;min-height:0}
+.dm-bill-review-dialog .dm-bill-review-tabs{display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid #e2e5e9;flex-shrink:0}
+.dm-bill-review-tabs button{border:0;border-radius:0;color:#596272;background:#fff;padding:11px 8px}
+.dm-bill-review-tabs button.active{border-bottom:2px solid #35439b;color:#35439b;font-weight:500}
+.dm-bill-review-split{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);min-height:0;flex:1;overflow:hidden;gap:16px;padding:12px 18px}
+.dm-bill-review-document,.dm-bill-review-details{display:flex;min-height:0;min-width:0;flex-direction:column;overflow:hidden}
+.dm-bill-review-details>h6{font-weight:500;margin:4px 0 8px}.dm-bill-review-details>button{align-self:flex-start}
+.dm-bill-review-details .dm-ops-fields{flex:1;overflow:auto!important;padding:8px 10px 10px 0!important}
+.dm-bill-review-preview{display:flex;flex-direction:column;overflow:hidden;flex:1;min-height:0;background:#f3f5f7;border:1px solid #e2e5e9;border-radius:5px}
+.dm-bill-review-preview .dm-minimal-preview-viewport{flex:1;min-height:0;max-height:none!important;overflow:auto}
+.dm-bill-review-preview .dm-minimal-preview-toolbar{flex-shrink:0}
+.dm-bill-review-preview .dm-preview-image-wrap{max-width:none}
+.dm-bill-review-dialog .dm-review-ai-status{margin:4px 0 6px;font-size:12px}
+.dm-bill-review-dialog>form>.text-danger{margin:0 18px;font-size:12px;flex:none}
+.dm-bill-review-dialog .dm-dialog-footer{margin-top:auto;flex-shrink:0}
+.dm-bill-review-dialog .dm-dialog-footer>button:first-child{margin-right:auto}
+@media(max-width:720px){.dm-bill-review-dialog{height:calc(100dvh - 24px)}.dm-bill-review-split{grid-template-columns:1fr;overflow:auto;display:flex;flex-direction:column}.dm-bill-review-document{min-height:245px;flex:none;height:245px}.dm-bill-review-details{overflow:visible;flex:none}.dm-bill-review-details .dm-ops-fields{overflow:visible!important}.dm-account-row{grid-template-columns:minmax(0,1fr) auto}.dm-bill-review-tabs{gap:7px!important}}

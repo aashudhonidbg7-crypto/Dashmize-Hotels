@@ -48,18 +48,19 @@
  // Match the server's hotel-local date policy before a request is submitted.
  const hotelToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').reduce((o,p)=>(o[p.type]=p.value,o),{});
  const todayISO=()=>{const d=hotelToday();return d.year+'-'+d.month+'-'+d.day;};
+ const financialYearStart=()=>{const d=hotelToday();return (Number(d.year)-(Number(d.month)<4?1:0))+'-04-01';};
  const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
  function bookingMessage(message=''){const box=get('dmBookingError');box.textContent=message;box.hidden=!message;}
  function stayError(){
   const a=val('b_checkin'),z=val('b_checkout');
   if(!a||!z)return 'Select check-in and check-out dates.';
-  if(a<todayISO())return 'Check-in must be today or later. Select a valid date.';
+  if(a<financialYearStart())return 'Check-in must be within the current financial year or later.';
   if(z<=a)return 'Check-out must be after check-in.';
   if(z>addDays(a,365))return 'A stay cannot exceed 365 nights.';
   return '';
  }
  function setDateLimits(){
-  const a=get('b_checkin'),z=get('b_checkout');a.min=todayISO();z.min=addDays(a.value&&a.value>=a.min?a.value:a.min,1);
+  const a=get('b_checkin'),z=get('b_checkout');a.min=financialYearStart();z.min=addDays(a.value&&a.value>=a.min?a.value:a.min,1);
   z.max=addDays(a.value&&a.value>=a.min?a.value:a.min,365);
  }
  function resetAvailability(){
@@ -116,7 +117,8 @@
  }
  saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
  checkIn=id=>command('booking.checkin',{id},()=>{const b=DB.bookings.find(x=>x.id===id),r=DB.rooms.find(x=>x.id===b?.roomId);bookingSuccess('Guest Checked In Successfully','Room '+(r?.number||'—')+' · Booking '+dmBookingReference(b||{id}),{kind:'checkin',actions:[{label:'View Bookings',run:()=>showPage('bookings')}]});});
- checkOut=id=>command('booking.checkout',{id},()=>{showToast('Guest checked out successfully. Invoice is available under Billing.');});
+ window.dmCompletePastStay=async id=>{if(!await dmReviewConfirm('Record this completed past stay? This does not change the room’s current status or backdate the invoice.'))return;await command('booking.complete',{id:Number(id)},()=>{showToast('Past stay recorded. Generate the invoice from Billing.');});};
+ checkOut=id=>command('booking.checkout',{id},()=>{showToast('Guest checked out successfully. Generate the invoice from Billing.');});
  cancelBooking=async id=>{if(await dashmizeDeleteConfirm('Cancel reservation?','This preserves reservation history. Payments require a refund review.'))await command('booking.cancel',{id});};
  deleteBooking=()=>showToast('Posted reservation history cannot be deleted. Cancel an eligible reservation instead.',true);
  bookingBulkAction=()=>showToast('Bulk booking updates are disabled until the transactional bulk API is implemented.',true);
@@ -133,9 +135,23 @@
  generateInvoice=id=>openBillingFor(id);
  function recordPayment(id){
   const i=DB.invoices.find(x=>x.id===id);if(!i||i.outstanding<=0)return showToast('No outstanding amount.',true);
-  form('Record manual receipt',[{name:'amount',label:'Amount received (₹)',type:'number',step:'0.01',value:i.outstanding},{name:'mode',label:'Payment mode',options:modes,value:'Cash'},{name:'reference',label:'Provider/bank reference (required for non-cash)',required:false}],async v=>{
-   const r=await command('payment.record',{invoiceId:i.id,amountPaise:paise(v.amount),mode:v.mode,reference:v.reference},()=>dmViewInvoice(i.id));if(!r)return false;
+  const hotel=DB_KEY,ops=window.dmOpsHelpers;
+  const d=ops.modal('Record payment',[
+   {key:'amount',label:'Amount received (₹)',type:'number',min:'0.01',step:'0.01',value:i.outstanding},
+   {key:'mode',label:'Payment mode',type:'select',options:modes,value:'Cash'},
+   {key:'reference',label:'Payment reference / UTR',type:'text',required:false,wide:true}
+  ],async v=>{
+   const amount=paise(v.amount);if(DB_KEY!==hotel)throw Object.assign(Error('Hotel changed. Reopen the payment form.'),{userSafe:true});
+   if(amount<=0||amount>paise(i.outstanding))throw Object.assign(Error('Enter an amount greater than zero and no more than the outstanding balance.'),{userSafe:true});
+   if(v.mode!=='Cash'&&!v.reference.trim())throw Object.assign(Error('Enter the payment reference / UTR.'),{userSafe:true});
+   await window.dmCoreCommand('payment.record',{invoiceId:i.id,amountPaise:amount,mode:v.mode,reference:v.reference.trim()},hotel);
+   window.dmCoreView(()=>{renderInvoiceList();renderBillingQueue();if(document.getElementById('dmBillingDetail')&&!document.getElementById('dmBillingDetail').hidden)dmViewInvoice(i.id);});
+   showToast('Payment recorded successfully.');
   });
+  d.classList.add('dm-receipt-dialog');
+  const body=d.querySelector('.dm-ops-fields'),summary=txt('div',i.invoiceNumber+' · Balance due: '+inr(i.outstanding),'dm-form-wide dm-receipt-summary');
+  body.prepend(summary);const mode=d.querySelector('[name=mode]'),ref=d.querySelector('[name=reference]'),label=ref.closest('label'),star=txt('span',' *','text-danger dm-required-mark');label.insertBefore(star,ref);const sync=()=>{ref.required=mode.value!=='Cash';star.hidden=!ref.required;};mode.onchange=sync;sync();
+  d.querySelector('button[type=submit]').textContent='Record payment';
  }
  dmInvoicePayment=recordPayment;rcCommitPayment=id=>recordPayment(id);
  // No legacy organization-key rename: tenant UUID is stable.
@@ -152,10 +168,12 @@
  };
  // GST registration is explicit; statutory room rates are server-managed.
  async function taxConfig(){
+  if(currentUser?.role!=='Owner')return showToast('Ask the hotel owner to confirm GST registration.',true);
   try{
    const p=await window.dmCoreQuery('dm_core_tax_status',{p_hotel:DB_KEY});
    form('GST registration & room tax',[{name:'registration',label:'GST registration status',options:[['','Select status'],['regular','Regular GST registered'],['unregistered','Not registered under GST']],value:p?.policy_version?(p.enabled?'regular':'unregistered'):''},{name:'effectiveFrom',label:'Effective date',type:'date',value:p?.policy_version?p.effective_from:todayISO()}],async v=>{
     const r=await command('tax.configure',{registration:v.registration,effectiveFrom:v.effectiveFrom});if(!r)return false;
+    if(document.getElementById('page-billing')?.classList.contains('active')&&currentBookingIdForBilling)openBillingFor(currentBookingIdForBilling);
    });
   }catch(e){if(e.userSafe)showToast(e.message,true);else window.dmSupportError(e,'gst.registration');}
  }

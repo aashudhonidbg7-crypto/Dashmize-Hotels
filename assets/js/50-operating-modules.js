@@ -64,18 +64,20 @@ function vendorForm(ctx,row){
  const reg=d.querySelector('[name=registration]'),gst=d.querySelector('[name=gstin]'),label=gst.closest('label'),star=e('span',' *','text-danger dm-required-mark');label.insertBefore(star,gst);const sync=()=>{gst.required=reg.value==='Registered';star.hidden=!gst.required;};reg.onchange=sync;sync();return d;
 }
 async function expenseForm(ctx,row,purchase,upload){
- const vendors=await list(ctx,'vendors');if(!vendors.length)throw valid('Add a vendor first.');
+ const vendors=await list(ctx,'vendors');if(!vendors.length&&!upload)throw valid('Add a vendor first.');
  const x=upload?.extraction||{},match=vendors.find(v=>x.gstin&&v.gstin===String(x.gstin).toUpperCase())||vendors.find(v=>x.vendor&&v.name.toLowerCase()===String(x.vendor).toLowerCase());
  const linked=upload?.source==='procurement'?await list(ctx,'purchases'):[],billable=linked.filter(p=>p.status==='received');
- const vendorId=row?.vendor_id||purchase?.vendor_id||match?.id||(upload?'':vendors[0].id);
+ const vendorId=row?.vendor_id||purchase?.vendor_id||match?.id||(upload?'':vendors[0]?.id);
  const amt=v=>Number.isFinite(v)&&v>=0?Number(v.toFixed(2)):'';
  const info=Array.isArray(x.items)?x.items.slice(0,30).map(l=>[l.description,l.quantity,l.unit].filter(v=>v!=null).join(' ')).join('; '):'';
- const fields=[S('vendorId','Vendor',upload?[['','Select vendor'],...choices(vendors)]:choices(vendors),vendorId),F('invoiceRef','Supplier invoice number',row?.invoice_ref||x.invoiceRef||''),F('invoiceDate','Invoice date',row?.invoice_date||(/^\d{4}-\d{2}-\d{2}$/.test(x.invoiceDate||'')?x.invoiceDate:upload?'':day()),'date'),F('category','Expense category',row?.category||'Supplies'),optional(F('description','Description',row?.description||String(x.description||info||'').slice(0,500))),M('taxable','Amount before GST (₹)',row?row.taxable_paise/100:purchase?purchase.total_paise/100:upload?amt(x.taxable):0),M('cgst','CGST (₹)',row?row.cgst_paise/100:upload?amt(x.cgst):0),M('sgst','SGST (₹)',row?row.sgst_paise/100:upload?amt(x.sgst):0),M('igst','IGST (₹)',row?row.igst_paise/100:upload?amt(x.igst):0)];
+ const fields=[S('vendorId','Vendor',upload?[['','Select vendor'],...choices(vendors),['__add__','+ Add vendor']]:choices(vendors),vendorId),F('invoiceRef','Supplier invoice number',row?.invoice_ref||x.invoiceRef||''),F('invoiceDate','Invoice date',row?.invoice_date||(/^\d{4}-\d{2}-\d{2}$/.test(x.invoiceDate||'')?x.invoiceDate:upload?'':day()),'date'),F('category','Expense category',row?.category||'Supplies'),optional(F('description','Description',row?.description||String(x.description||info||'').slice(0,500))),M('taxable','Amount before GST (₹)',row?row.taxable_paise/100:purchase?purchase.total_paise/100:upload?amt(x.taxable):0),M('cgst','CGST (₹)',row?row.cgst_paise/100:upload?amt(x.cgst):0),M('sgst','SGST (₹)',row?row.sgst_paise/100:upload?amt(x.sgst):0),M('igst','IGST (₹)',row?row.igst_paise/100:upload?amt(x.igst):0)];
  if(upload?.source==='procurement')fields.splice(1,0,S('purchaseId','Received purchase order (optional)',[['0','No linked PO'],...billable.map(r=>[String(r.id),'PO-'+r.id+' · '+r.vendor_name+' · '+r.item_name])],'0'));
  fields.splice(fields.findIndex(f=>f.key==='invoiceDate')+1,0,optional(F('dueDate','Due date',row?.due_date||'','date')));
  fields[0].section='Bill Details';fields.find(f=>f.key==='description').wide=true;
  fields.find(f=>f.key==='taxable').section='Bill Totals';
  const d=commandForm(ctx,row?'Edit vendor bill':upload?'Review bill details':'Create Vendor Bill',fields,row?'expense.edit':upload?'expense.review':'expense.create',v=>({...row&&{id:row.id},...upload&&{uploadId:upload.id},vendorId:int(v.vendorId),purchaseId:v.purchaseId?int(v.purchaseId):purchase?.id||row?.purchase_id||0,invoiceRef:v.invoiceRef,invoiceDate:v.invoiceDate,dueDate:v.dueDate,lineItems:d._dmBillLines?.()||[],category:v.category,description:v.description,taxablePaise:dec(v.taxable),cgstPaise:dec(v.cgst),sgstPaise:dec(v.sgst),igstPaise:dec(v.igst)}),{next:upload?.nextReview});
+ if(upload){const vendor=d.querySelector('[name=vendorId]');let last=vendor.value;vendor.addEventListener('change',async()=>{if(vendor.value!=='__add__'){last=vendor.value;return;}vendor.value=last;const before=new Set(vendors.map(v=>String(v.id)));const form=vendorForm(ctx);form.addEventListener('close',async()=>{try{const fresh=await list(ctx,'vendors');if(!d.isConnected)return;vendor.replaceChildren(new Option('Select vendor',''),...fresh.map(v=>new Option(v.name,String(v.id))),new Option('+ Add vendor','__add__'));const added=fresh.find(v=>!before.has(String(v.id)));vendor.value=added?String(added.id):last;last=vendor.value;}catch(ex){reportError(ex);}},{once:true});});}
+
  if(window.dmMountBillLines)window.dmMountBillLines(d,row);
  if(upload?.extraction){
   const fieldsContainer=d.querySelector('.dm-ops-fields');
@@ -94,8 +96,21 @@ async function expenseForm(ctx,row,purchase,upload){
   }
  }
  if(upload?.previewBlob){
-  const original=e('details','','dm-bill-lines'),title=e('summary','View original document'),pane=e('div');original.append(title,pane);d.querySelector('.dm-ops-fields').prepend(original);
-  original.addEventListener('toggle',()=>{if(original.open&&!pane.childElementCount)void window.dmViewDocument(pane,upload.previewBlob,upload.file_name);});
+  d.classList.add('dm-bill-review-dialog');
+  const form=d.querySelector('form'),body=d.querySelector('.dm-ops-fields'),split=e('div','','dm-bill-review-split'),left=e('section','','dm-bill-review-document'),right=e('section','','dm-bill-review-details'),pane=e('div','','dm-bill-review-preview');
+  const selector=e('select','','form-select');selector.setAttribute('aria-label','Review document');
+  for(const doc of upload.queue||[upload]){const opt=e('option',doc.file_name);opt.value=doc.id;selector.append(opt);}selector.value=upload.id;
+  selector.onchange=async()=>{if(selector.value===upload.id)return;const choice=selector.value;selector.value=upload.id;if(await dmReviewConfirm('Switch document? Unsaved edits will be discarded.')){d.close();await upload.onNavigate?.(choice);}};
+  left.append(selector,pane);body.before(split);right.append(e('h6','Review bill details'),body);split.append(left,right);
+  const header=d.querySelector('.dm-dialog-heading'),tabs=e('div','','dm-bill-review-tabs');
+  for(const [label,action] of [['Upload',upload.onUpload],['History',upload.onHistory],['Needs Review ('+(upload.queue?.length||1)+')',null]]){
+   const btn=b(label,async()=>{if(!action||!await dmReviewConfirm('Leave review? Unsaved edits will be discarded.'))return;d.close();await action();},'btn btn-sm');if(!action){btn.classList.add('active');btn.setAttribute('aria-current','page');}tabs.append(btn);
+  }header.after(tabs);
+  const foot=d.querySelector('.dm-dialog-footer'),skip=b('Skip',async()=>{if(!upload.nextReview){d.close();return;}if(!await dmReviewConfirm('Keep this bill in Needs Review and open the next document?'))return;d.close();await upload.nextReview();},'btn btn-outline-secondary btn-sm');foot.prepend(skip);
+  const save=d.querySelector('button[type=submit]');save.textContent='Save draft';
+  const extract=b('Extract with AI',async()=>{if(!await dmReviewConfirm('Replace the unsaved form with AI suggestions for this document?'))return;try{extract.disabled=true;const data=await window.dmExtractSupplierBill(ctx.hotel,upload.id);if(DB_KEY!==ctx.hotel||!d.isConnected)return;d.close();await upload.onExtract?.(data);}catch(ex){status.textContent=ex.message||'AI extraction unavailable. Continue manually.';}finally{if(extract.isConnected)extract.disabled=false;}},'btn btn-outline-secondary btn-sm');
+  const status=e('p','','small text-muted dm-review-ai-status');extract.disabled=true;right.prepend(extract,status);void window.dmSupplierExtractionStatus(ctx.hotel,upload.id).then(ok=>{if(d.isConnected){extract.disabled=!ok;status.textContent=ok?'':'Manual review available. AI extraction is not configured.';}}).catch(()=>{if(d.isConnected)status.textContent='Manual review available. AI extraction is not configured.';});
+  if(!upload.onExtract)extract.hidden=true;void window.dmViewDocument(pane,upload.previewBlob,upload.file_name);
  }
  if(upload?.source==='procurement')d.querySelector('.dm-ops-fields').prepend(e('p','Link a received PO if applicable. Saving creates a bill draft only, not another goods receipt.','small text-muted'));
  return d;
@@ -302,8 +317,8 @@ renderDashboard=()=>{
  window.dmCoreQuery('dm_ops_summary',{p_hotel:DB_KEY,p_from:period.from.startsWith('0000')?null:period.from,p_to:period.to}).then(data=>{
   if(seq!==dashboardReq||hotel!==DB_KEY)return;
   if(dashboardView==='insights'){return drawInsights(root,data,period,hotel,seq);}
-  for(const card of root.querySelectorAll('.dm-kpi')){const label=card.querySelector('div span')?.textContent;const field={"Today's Revenue":'todayRevenuePaise','GST Invoiced Today':'todayTaxPaise','Pending Payments':'receivablesPaise'}[label];if(field)card.querySelector('strong').textContent=money(data[field]);}
+  for(const card of root.querySelectorAll('.dm-kpi')){const label=card.querySelector('.dm-kpi-label')?.textContent;const field={"Today's Revenue":'todayRevenuePaise','GST Invoiced Today':'todayTaxPaise','Pending Payments':'receivablesPaise'}[label];if(field){const value=data[field];card.querySelector('strong').textContent=value==null?'Unavailable':money(value);}}
   const groups=root.querySelectorAll('.dm-grid');const values=[insightRevenue(data),data.expenseTaxablePaise,data.receiptsPaise,data.expensePaymentsPaise,data.receivablesPaise,data.payablesPaise,data.receivablesPaise-data.payablesPaise];const labels=['Revenue (excl. GST)','Approved expenses (excl. GST)','Recorded receipts','Expense payments','Receivables','Payables','Net outstanding'];for(const [i,label] of labels.entries()){const row=[...root.querySelectorAll('.dm-line')].find(x=>x.firstElementChild?.textContent===label);if(row?.lastElementChild)row.lastElementChild.textContent=money(values[i]);}const cards=groups[0]?.querySelectorAll('.dm-card h2');if(cards?.length>=2){cards[0].textContent=money(values[0]-values[1]);cards[1].textContent=money(values[2]-values[3]);}
- }).catch(()=>{if(seq!==dashboardReq)return;const target=dashboardView==='insights'?root:root.querySelector('.dm-grid');if(dashboardView==='insights')target?.replaceChildren(e('p','Financial summary unavailable.','text-muted'),b('Retry',()=>renderDashboard()));});
+ }).catch(()=>{if(seq!==dashboardReq)return;const target=dashboardView==='insights'?root:root.querySelector('.dm-grid');if(dashboardView==='insights')target?.replaceChildren(e('p','Financial summary unavailable.','text-muted'),b('Retry',()=>renderDashboard()));else{for(const card of root.querySelectorAll('.dm-kpi'))if(/Today.s Revenue|GST Invoiced Today|Pending Payments/.test(card.textContent))card.querySelector('strong').textContent='Unavailable';const retry=b('Retry financial summary',()=>renderDashboard());retry.classList.add('dm-dashboard-retry');root.prepend(retry);}});
 };
 })();

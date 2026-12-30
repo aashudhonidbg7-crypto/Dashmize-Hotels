@@ -1,6 +1,6 @@
 /* ================= BOOKINGS ================= */
 function isRoomAvailable(roomId, checkIn, checkOut, excludeBookingId = null) {
-  return !DB.bookings.some(b => b.roomId === roomId && b.id !== excludeBookingId && ['confirmed','checked_in'].includes(b.status) && checkIn < b.checkOut && checkOut > b.checkIn);
+  return !DB.bookings.some(b => b.roomId === roomId && b.id !== excludeBookingId && (['confirmed','checked_in'].includes(b.status)||(b.status==='checked_out'&&checkOut<=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}))) && checkIn < b.checkOut && checkOut > b.checkIn);
 }
 function toggleSourceBookingId() {
   const source = document.getElementById('b_source').value;
@@ -166,6 +166,8 @@ function clearBookingFilter() { byId('bookingClear').hidden=true; bookingPage=0;
 function getFilteredBookingsForDisplay() { return DB.bookings.filter(b => (!bookingDateFilter.start || b.checkIn >= bookingDateFilter.start) && (!bookingDateFilter.end || b.checkIn <= bookingDateFilter.end)); }
 // BOOKINGS — register selection, columns and financial display
 var bookingRegisterStatus=new Set(), bookingMarked=new Set(), bookingVisible=[], bookingSelectionOrg='';
+function dmBookingDisplayDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v.split('-').reverse().join('/'):v||'—';}
+function dmOpenBookingInvoice(id){if(!can('billing','view'))return;const invoice=DB.invoices.find(i=>Number(i.bookingId)===Number(id));if(!invoice&&!can('billing','create'))return;showPage('billing');openBillingFor(Number(id));}
 function dmBookingReference(b){return b?.bookingReference || (b?.id!=null?'#'+b.id:'—');}
 var bookingColumns=[['reference','Booking ID'],['guest','Guest'],['room','Room'],['source','Source'],['arrival','Check-in'],['departure','Check-out'],['amount','Amount (excl. GST)'],['gst','GST amount'],['status','Status']];
 var bookingShown=new Set(bookingColumns.map(c=>c[0]));
@@ -207,13 +209,14 @@ function renderBookings() {
     const room = DB.rooms.find(r => r.id === b.roomId);
     let actions = '';
     if (b.status === 'confirmed') {
-      if (can('bookings','edit')) actions += `<button class="btn btn-sm btn-success" onclick="checkIn(${b.id})">Check In</button> <button class="btn btn-sm btn-outline-secondary" onclick="openEditBookingModal(${b.id})"><i class="bi bi-pencil"></i></button> `;
+      if (can('bookings','edit')) actions += (b.checkOut<=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})?`<button class="btn btn-sm btn-primary" onclick="dmCompletePastStay(${b.id})">Record completed stay</button>`:`<button class="btn btn-sm btn-success" onclick="checkIn(${b.id})">Check In</button>`)+` <button class="btn btn-sm btn-outline-secondary" onclick="openEditBookingModal(${b.id})"><i class="bi bi-pencil"></i></button> `;
       if (can('bookings','delete') || can('bookings','edit')) actions += `<button class="btn btn-sm btn-outline-danger" onclick="cancelBooking(${b.id})">Cancel</button> `;
     }
     if (b.status === 'checked_in' && can('bookings','edit')) actions += `<button class="btn btn-sm btn-primary" onclick="checkOut(${b.id})">Check Out</button> <button class="btn btn-sm btn-outline-secondary" onclick="openEditBookingModal(${b.id})"><i class="bi bi-pencil"></i></button> `;
+    if (b.status==='checked_out'&&can('billing','view')) {const existing=DB.invoices.find(i=>i.bookingId===b.id);if(existing)actions+=`<button class="btn btn-sm btn-light" onclick="showPage('billing');dmOpenInvoice(${existing.id})">View invoice</button>`;else if(can('billing','create'))actions+=`<button class="btn btn-sm btn-light" onclick="showPage('billing');openBillingFor(${b.id})">Generate invoice</button>`;}
     if (can('bookings','delete')) actions += `<button class="btn btn-sm btn-outline-danger" onclick="deleteBooking(${b.id})"><i class="bi bi-trash"></i></button>`;
     const money=bookingMoney(b); const fb=typeof fbTotals==='function'?fbTotals(fbBillItems(b.id)):{amount:0,gst:0}; money.amount+=fb.amount; money.gst+=fb.gst;
-    const cells={reference:safeText(dmBookingReference(b)),guest:safeText(guest?.name||'—'),room:safeText(room?.number||'—'),source:safeText(b.source||'—'),arrival:safeText(b.checkIn),departure:safeText(b.checkOut),amount:inr(money.amount),gst:inr(money.gst),status:`<span class="booking-status booking-status-${['confirmed','checked_in','checked_out','cancelled'].includes(b.status)?b.status:'other'}">${safeText(bookingStatusLabel(b.status))}</span>`};
+    const cells={reference:b.status==='checked_out'&&can('billing','view')&&(can('billing','create')||DB.invoices.some(i=>Number(i.bookingId)===Number(b.id)))?`<button class="btn btn-link p-0 text-nowrap text-start" onclick="dmOpenBookingInvoice(${Number(b.id)})">${safeText(dmBookingReference(b))}</button>`:safeText(dmBookingReference(b)),guest:safeText(guest?.name||'—'),room:safeText(room?.number||'—'),source:safeText(b.source||'—'),arrival:safeText(dmBookingDisplayDate(b.checkIn)),departure:safeText(dmBookingDisplayDate(b.checkOut)),amount:inr(money.amount),gst:inr(money.gst),status:`<span class="booking-status booking-status-${['confirmed','checked_in','checked_out','cancelled'].includes(b.status)?b.status:'other'}">${safeText(bookingStatusLabel(b.status))}</span>`};
     return `<tr><td><input type="checkbox" aria-label="Select booking ${b.id}" ${bookingMarked.has(b.id)?'checked':''} onchange="bookingMark(${b.id},this.checked)"></td>${bookingColumns.filter(c=>bookingShown.has(c[0])).map(c=>`<td>${cells[c[0]]}</td>`).join('')}<td>${actions}</td></tr>`;
   }).join('') || `<tr><td colspan="${bookingShown.size+2}" class="text-center text-muted py-3">No bookings for this range.</td></tr>`;
   bookingBulkToolbar();

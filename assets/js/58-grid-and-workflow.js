@@ -32,6 +32,8 @@ function enhance(table){
  if(!table?.matches(selector)||!table.tHead||!table.tBodies.length)return;
  table.classList.add('dm-interactive-grid');enableGridScroll(table);
  const header=table.tHead.rows[0];if(!header)return;
+ const empty=table.tBodies[0].rows.length===1&&table.tBodies[0].rows[0].cells.length===1&&/^No (records|bookings|invoices|guests|orders|transactions|items|rooms|vendors|uploads|matching|expenses|results)/i.test(table.tBodies[0].rows[0].textContent.trim());
+ if(empty)table.classList.add('dm-grid-is-empty');else table.classList.remove('dm-grid-is-empty');if(empty)table.tBodies[0].rows[0].cells[0].classList.add('dm-empty-grid');
  const gutter=header.cells[0]?.querySelector('input[type=checkbox]');
  const numeric=Array.from(header.cells).map(c=>/^(?:amount(?: due| \(excl\. GST\)| \(incl\. GST\))?|balance|net balance|total|net invoice total|gross|gross amount|gross revenue|net|net amount|net taxable|taxable|taxable amount|taxable value|taxable revenue|debit|credit|paid|outstanding|unit cost|unit price|price|rate|nightly rate|cost|value|invoice value|cgst(?: amount| %)?|sgst(?: amount| %)?|igst(?: amount| %)?|gst(?: amount| %)?|total gst|discount|quantity|qty|on hand|reorder level|received|documents)(?:\s*\(₹\))?$/i.test(c.textContent.trim()));
  const last=header.cells.length-1,actions=/^actions?$/i.test(header.cells[last]?.textContent.trim()||'');

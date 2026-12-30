@@ -72,25 +72,15 @@ function renderSupplierRegister(target,uploads,reviewing,source,refresh){
 }
 window.dmRenderSupplierRegister=renderSupplierRegister;
 async function discardBills(rows,refresh=()=>open(true)){const eligible=rows.filter(u=>u.status==='review');if(!eligible.length)return showToast('Only unprocessed bills can be discarded.',true);if(!await dashmizeDeleteConfirm('Discard '+eligible.length+' bill upload(s)?','No expenses will be created.'))return;const hotel=DB_KEY;let count=0;for(const u of eligible){if(DB_KEY!==hotel)break;try{await window.dmCoreQuery('dm_bill_upload_discard',{p_hotel:hotel,p_id:u.id});count++;}catch(e){failure(e,'Discard bill');break;}}loadTime=0;await refresh();showToast(count+' bill upload(s) discarded.');}
-async function review(u,uploads=loaded?.uploads||[],refresh=()=>open(true),source='expenses'){
+async function review(u,uploads=loaded?.uploads||[],refresh=()=>open(true),source='expenses',extraction=null){
  const hotel=DB_KEY,queue=uploads.filter(v=>v.status==='review'),index=queue.findIndex(v=>v.id===u.id);
+ if(index<0)return;
  const blob=await window.dmBillFile('get',u.id);if(DB_KEY!==hotel)return;
- previewModal('Review bill','<div id="dmBillReviewNav" class="dm-review-nav"></div><div id="dmBillFilePreview" class="mb-3"></div><p id="dmBillExtractStatus" class="small text-muted" role="status"></p>');
- const bar=$('dmBillReviewNav'),go=v=>review(v,uploads,refresh,source),previous=button('‹',()=>go(queue[index-1])),next=button('›',()=>go(queue[index+1]));previous.disabled=index<=0;next.disabled=index>=queue.length-1;
- bar.append(previous,node('span','Documents '+(index+1)+' of '+queue.length),next);
- const form=(extraction=null)=>fbAfterClose(()=>h.expenseForm({...ctx(),refresh:async()=>{loadTime=0;await refresh();}},null,null,{...u,source:u.source||source,extraction,previewBlob:blob,nextReview:queue[index+1]?()=>go(queue[index+1]):null}).catch(e=>failure(e,'Review supplier bill')));
- bar.append(button('Edit',()=>form()),button('Delete',async()=>{await discardBills([u],refresh);fbClose();},'btn btn-sm btn-outline-danger'));
- const feedback=$('dmBillExtractStatus');
- const extract=button('Extract with AI',async()=>{if(extract.disabled)return;extract.disabled=true;extract.innerHTML='<span class="spinner-border spinner-border-sm"></span> Extracting…';const feedback=$('dmBillExtractStatus');try{
-   if(!await dmReviewConfirm('Send this supplier invoice to OpenAI to extract bill details? Review all extracted values before saving.'))return;
-   if(DB_KEY!==hotel||!feedback.isConnected)return;
-   const result=await window.dmExtractSupplierBill(hotel,u.id);if(DB_KEY!==hotel||!feedback.isConnected)return;form(result);
- }catch(e){if(feedback.isConnected)feedback.textContent=e.message||'AI extraction unavailable. You can review the bill manually.';}finally{if(extract.isConnected){extract.disabled=false;extract.textContent='Extract with AI';}}},'btn btn-sm btn-primary');
- extract.disabled=true;bar.append(extract);feedback.textContent='Checking AI extraction availability…';
- void window.dmSupplierExtractionStatus(hotel,u.id).then(configured=>{
-  if(DB_KEY!==hotel||!feedback.isConnected)return;
-  extract.disabled=!configured;feedback.textContent=configured?'':'AI extraction needs an OpenAI API key in Supabase. Manual review remains available.';
- }).catch(e=>{if(feedback.isConnected)feedback.textContent=e.message||'AI extraction is unavailable. Manual review remains available.';});
- await window.dmViewDocument($('dmBillFilePreview'),blob,u.file_name);
+ const go=id=>{const v=queue.find(row=>row.id===id);return v&&DB_KEY===hotel?review(v,uploads,refresh,source):null;};
+ const update=async()=>{loadTime=0;await refresh();};
+ await h.expenseForm({...ctx(),refresh:update},null,null,{...u,source:u.source||source,extraction,previewBlob:blob,queue,
+  nextReview:queue[index+1]?()=>go(queue[index+1].id):null,onNavigate:go,
+  onUpload:()=>supplierUpload(source,refresh),onHistory:()=>{if(source==='expenses')showExpTab('uploads');else void refresh();},
+  onExtract:data=>review(u,uploads,refresh,source,data)});
 }
 })();

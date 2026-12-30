@@ -396,9 +396,9 @@ function dmCanvasPDF(canvases){
 }
 printInvoice=async function(id){
   if(!can('billing','view'))return;
-  const invoice=DB.invoices.find(i=>i.id===id);if(!invoice)return;
+  const invoice=DB.invoices.find(i=>Number(i.id)===Number(id));if(!invoice)return;
   try{const pdf=await dmMakeInvoicePDF(invoice);fbSaveBlob(pdf,invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g,'-')+'.pdf');}
-  catch(error){showToast('Invoice PDF could not be created. Please retry.',true);}
+  catch(error){window.dmSupportError?.(error,'Download invoice',undefined,'The saved invoice has not been changed.');}
 };
 
 async function dmMakeInvoicePDF(invoice){const pages=await dmInvoiceDocument(invoice,dmSelectedInvoiceFormat());try{return dmCanvasPDF(pages);}finally{for(const page of pages){page.width=1;page.height=1;}}}

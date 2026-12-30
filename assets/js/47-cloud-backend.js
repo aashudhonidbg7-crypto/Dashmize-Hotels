@@ -30,7 +30,7 @@
   const button=(txt,fn,cls='btn btn-primary')=>{const b=el('button',txt,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){status(e.message,true);}finally{b.disabled=false;}};return b;};
   // Only known validation failures are shown directly. Technical details stay in developer logs.
   const safeErrors={
-    'Invalid current/future stay date range':'Check-in must be today or later and check-out must be after check-in (maximum 365 nights).',
+    'Invalid current/future stay date range':'Check-in must be within the current financial year or later, and check-out must be after check-in (maximum 365 nights).',
     'Room unavailable':'This room is unavailable. Choose another room.',
     'Guest unavailable':'Select an active guest.',
     'Invalid additional guest names':'Check the additional guest names and guest count.',
@@ -53,7 +53,7 @@
     console.error('Dashmize operation failed',{context,reference,code:error?.code||'unknown',status:error?.status||null});
     let d=get('dmSupportDialog');
     if(!d){d=el('dialog','','dm-support-dialog');d.id='dmSupportDialog';document.body.append(d);}
-    const headings={'invoice.issue':'Tax invoice could not be generated','Generate invoice':'Tax invoice could not be generated','Invoice preview':'Invoice preview could not be loaded','booking.checkout':'Guest checkout could not be completed','booking.checkin':'Guest check-in could not be completed','booking.create':'Booking could not be created','booking.edit':'Booking could not be updated','gst.reconcile':'GST reconciliation could not be completed','bank.reconcile':'Bank reconciliation could not be completed','login':'Sign-in could not be completed','signup':'Account could not be created'};
+    const headings={'invoice.issue':'Tax invoice could not be generated','Generate invoice':'Tax invoice could not be generated','Invoice preview':'Invoice preview could not be loaded','View invoice':'Invoice could not be opened','Download invoice':'Invoice PDF could not be downloaded','booking.complete':'Past stay could not be recorded','booking.checkout':'Guest checkout could not be completed','booking.checkin':'Guest check-in could not be completed','booking.create':'Booking could not be created','booking.edit':'Booking could not be updated','gst.reconcile':'GST reconciliation could not be completed','bank.reconcile':'Bank reconciliation could not be completed','login':'Sign-in could not be completed','signup':'Account could not be created'};
     const [entity,action]=String(context).split('.'),generic=({room:'Room',guest:'Guest',expense:'Expense',vendor:'Vendor',purchase:'Procurement',stock:'Stock',fnb:'F&B',payment:'Payment',booking:'Booking',invoice:'Invoice',gst:'GST reconciliation',bank:'Bank reconciliation'})[entity];
     d.replaceChildren(el('div','!','dm-support-icon'),el('h3',headings[context]||(generic?generic+' '+(action==='create'?'creation':action==='edit'?'update':'operation')+' could not be completed':'Operation could not be completed')));
     if(options.booking&&options.confirmed)d.append(el('p','Booking '+options.booking+' remains pending for invoicing.','dm-support-detail'));
@@ -61,6 +61,7 @@
     const reason=options.reason||userError(error);
     if(reason){const p=el('p','','dm-support-detail');p.append(el('strong','Reason: '),document.createTextNode(reason));d.append(p);}
     d.append(el('p','Review the relevant details or contact support.','dm-support-detail'),el('p','Reference: '+reference,'dm-support-reference'));
+    if(headings[context]==='Tax invoice could not be generated'&&/GST registration|GSTIN|tax policy/i.test(reason||'')&&currentUser?.role==='Owner')d.append(button('Review GST settings',()=>{d.close();window.dmCoreTaxConfig();},'btn btn-outline-primary me-2'));
     d.append(button('Close',()=>d.close(),'btn btn-primary'));
     if(!d.open)d.showModal();
   };
@@ -208,7 +209,7 @@
           if(!currentUser||currentUser.role!=='Owner')throw Error('Hotel access changed.');
         }catch(e){uncertainCommand=args;throw Error('Operation acknowledged, but refresh failed. Reload to see saved records.');}
       }
-      if(action==='invoice.issue'&&result?.id)void window.dmSendInvoiceEmail(hotelId,Number(result.id)).catch(()=>{});
+      if(action==='invoice.issue'&&result?.id&&typeof window.dmSendInvoiceEmail==='function')void Promise.resolve().then(()=>window.dmSendInvoiceEmail(hotelId,Number(result.id))).catch(()=>{});
       return result;
     }catch(e){
       const safe=userError(e);

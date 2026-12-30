@@ -82,11 +82,11 @@ function renderDashboard() {
 
 // Overview: operational snapshot, financial summary and period charts.
 function dashboardKpi(label, value, icon, color) {
-    return `<article class="dm-kpi dm-kpi-soft" style="--accent:${color}"><span class="dm-kpi-icon"><i class="bi bi-${icon}"></i></span><div><span>${label}</span><strong>${value}</strong></div></article>`;
+    return `<article class="dm-kpi dm-kpi-soft" style="--accent:${color}"><span class="dm-kpi-icon"><i class="bi bi-${icon}"></i></span><div><span class="dm-kpi-label">${label}</span><strong>${value}</strong></div></article>`;
 }
 
 function renderDashboardOverview(root, m) {
-    const today = dashboardDate(new Date());
+    const today = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
     const todayInvoices = DB.invoices.filter(i => i.date === today);
     const gst = ['cgst','sgst','igst'].reduce((n,k)=>n+dashboardSum(todayInvoices,k),0);
     const cards = [
@@ -114,10 +114,11 @@ function renderDashboardOverview(root, m) {
       </div>
       `;
     if (typeof Chart === 'undefined') return;
-    const dates = [...new Set(m.invoices.map(i=>i.date))].sort();
+    const dates = [...new Set(m.invoices.map(i=>i.date))].filter(Boolean).sort();
+    const displayDate=d=>String(d).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1');
     const trend = document.getElementById('dmRevenueChart');
     if (!dates.length) trend.parentElement.innerHTML='<div class="dm-empty">No invoiced revenue in this period.</div>';
-    else dashboardChart = new Chart(trend,{type:'line',data:{labels:dates,datasets:[{label:'Revenue',data:dates.map(d=>dashboardSum(m.invoices.filter(i=>i.date===d),'taxable')),borderColor:'#2563eb',backgroundColor:'#2563eb12',fill:true,tension:.3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}),maxTicksLimit:5}},x:{ticks:{maxTicksLimit:7}}},plugins:{legend:{display:false}}}});
+    else dashboardChart = new Chart(trend,{type:'line',data:{labels:dates.map(displayDate),datasets:[{label:'Revenue',data:dates.map(d=>dashboardSum(m.invoices.filter(i=>i.date===d),'taxable')),borderColor:'#2563eb',backgroundColor:'#2563eb12',fill:true,tension:.3,pointRadius:4,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},onClick:(ev,els,chart)=>{const points=chart.getElementsAtEventForMode(ev,'nearest',{intersect:false},true);if(points.length){chart.setActiveElements(points.map(({datasetIndex,index})=>({datasetIndex,index})));chart.tooltip.setActiveElements(points.map(({datasetIndex,index})=>({datasetIndex,index})),{x:ev.x,y:ev.y});chart.update('none');}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}),maxTicksLimit:5}},x:{ticks:{maxTicksLimit:7}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'Revenue: '+inr(ctx.parsed.y)}}}}});
     const sources = new Map();
     m.bookings.forEach(b=>{const key=b.source||'Unspecified';sources.set(key,(sources.get(key)||0)+1);});
     if (!sources.size) document.getElementById('dmSourceWrap').innerHTML='<div class="dm-empty">No bookings in this period.</div>';
