@@ -16,3 +16,29 @@ let prevented=false;listeners.keydown({target:first,key:'ArrowRight',preventDefa
 listeners.keydown({target:next,key:'ArrowDown',preventDefault(){}});assert.ok(down.classList.contains('dm-cell-active'));assert.ok(!next.classList.contains('dm-cell-active'));
 listeners.click({target:{closest:q=>q==='td'?first:{}}});assert.ok(down.classList.contains('dm-cell-active'));
 console.log('PASS: per-cell selection (not row edit), keyboard navigation, checkbox gutter, numeric header/body alignment, pinned actions and control isolation.');
+
+// Bookings actions remain accessible controls but do not attach the pinned class.
+const attributes=new Map(),scrollListeners={};
+let scrollLeft=0,addCount=0;
+const scroller={classList:classes(),clientWidth:400,scrollWidth:1000,
+ get scrollLeft(){return scrollLeft},set scrollLeft(v){scrollLeft=Math.max(0,Math.min(600,v))},
+ hasAttribute:k=>attributes.has(k),setAttribute:(k,v)=>attributes.set(k,v),
+ addEventListener:(type,fn)=>{addCount++;scrollListeners[type]=fn}};
+table.closest=q=>q.startsWith('#page-bookings,')?table:q.startsWith('.dm-register-scroll')?scroller:null;
+ctx.window.dmEnhanceRegister({querySelector:()=>table});
+assert.ok(!body.rows[0].cells[3].classList.contains('dm-grid-pin-action'));
+assert.ok(body.rows[0].cells[3].classList.contains('dm-grid-action-cell'));
+assert.ok(scroller.classList.contains('dm-grid-scroll'));assert.equal(scroller.tabIndex,0);
+assert.equal(attributes.get('role'),'region');
+ctx.window.dmEnhanceRegister({querySelector:()=>table});assert.equal(addCount,2);
+let wheelPrevented=false;
+scrollListeners.wheel({shiftKey:true,deltaX:0,deltaY:70,deltaMode:0,target:{closest:()=>null},preventDefault(){wheelPrevented=true}});
+assert.equal(scrollLeft,70);assert.ok(wheelPrevented);
+scrollListeners.wheel({shiftKey:false,deltaX:0,deltaY:70,deltaMode:0,target:{closest:()=>null},preventDefault(){throw Error('ordinary wheel intercepted')}});
+assert.equal(scrollLeft,70);
+scrollListeners.keydown({key:'ArrowRight',target:scroller,preventDefault(){}});
+assert.ok(scrollLeft>70);
+let actionPrevented=false;
+listeners.keydown({target:down,key:'ArrowRight',preventDefault(){actionPrevented=true}});
+assert.equal(actionPrevented,false);assert.ok(down.classList.contains('dm-cell-active'));
+console.log('PASS: booking actions unpinned; scroll container keyboard and Shift+wheel navigation; no duplicate listeners or accidental action focus.');

@@ -1,5 +1,5 @@
 /* Universal workspace tokens: operational modules share one grid, palette and spacing. */
-:root{--dm-grid-head:#f6f7f9;--dm-grid-line:#e8ebef;--dm-grid-ink:#202b3c;--dm-grid-label:#586474;--dm-grid-selected:#eef0fa;--dm-grid-hover:#f7f8fc;--dm-grid-blue:#35439b;--dm-workspace-inset:22px}
+:root{--dm-grid-head:#fafbfc;--dm-grid-line:#f0f1f3;--dm-grid-ink:#252a34;--dm-grid-label:#68717f;--dm-grid-selected:#f0f1fa;--dm-grid-hover:#f8f9fc;--dm-grid-blue:#35439b;--dm-workspace-inset:22px}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) {padding-inline:0!important}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.dm-page-heading,.dm-register-heading,.dm-bill-title,.fb-top,.dm-report-current,.dmv-toolbar,.guest-toolbar,.booking-register-toolbar,.fb-toolbar,.expense-toolbar,.dm-invoice-filters,.dm-invoice-toolbar,.dm-ops-heading,.dm-ops-tabs){padding-inline:var(--dm-workspace-inset)!important}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.exp-tabs,.fb-tabs,.dmv-tabs){padding-inline:var(--dm-workspace-inset)!important}
@@ -124,3 +124,23 @@
 :is(#roomModal,#guestModal,#bookingModal,#userFormModal,#businessSettingsModal) .modal-footer{padding:10px 18px!important;flex-shrink:0}
 :is(#roomModal,#guestModal,#bookingModal,#userFormModal,#businessSettingsModal) .form-label{font-size:13px;margin-bottom:5px}
 :is(#roomModal,#guestModal,#bookingModal,#userFormModal,#businessSettingsModal) :is(.form-control,.form-select){min-height:34px;font-size:13px}
+
+/* Approved premium refinement: lighter grid and ribbon, unchanged underlying records. */
+#appShell{--dm-ribbon:#394154}
+#appShell .sidebar{background:#fff}
+#appShell .sidebar .nav-link:not(.active){color:#353a45}
+#appShell .sidebar .nav-link.active{background:#eff0f8!important;color:#35439b!important}
+/* Preserve the scrollable grid; only its visual scroll indicators are hidden. */
+:is(#appShell,#v2Modal,#userAccessModal) .dm-grid-scroll{overflow-x:auto!important;scrollbar-width:none;scroll-padding-inline:12px}
+:is(#appShell,#v2Modal,#userAccessModal) .dm-grid-scroll::-webkit-scrollbar:horizontal{display:none;height:0}
+:is(#appShell,#v2Modal,#userAccessModal) .dm-grid-scroll:focus-visible{outline:1px solid var(--dm-grid-blue);outline-offset:-1px}
+#appShell .page:not(#page-dashboard) .dm-grid-scroll>table.dm-interactive-grid,
+#appShell .page:not(#page-dashboard) .dm-grid-scroll table.dm-data-grid{display:table!important;table-layout:auto!important;min-width:100%;width:max-content;overflow:visible!important}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) th{white-space:nowrap}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) td:not([colspan]){white-space:nowrap}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) td:not([colspan]):not(:has(button,input,select,textarea,a,.dm-document-link)){max-width:300px;overflow:hidden;text-overflow:ellipsis}
+#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) :is(td,th):is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){right:auto!important;left:auto!important;box-shadow:none!important;white-space:nowrap;text-align:center}
+#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) td:is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){position:static!important}
+#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) th:is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){position:sticky!important;top:0;z-index:5}
+.dm-interactive-grid tbody td.dm-grid-action-cell{cursor:default}
+#appShell .dm-column-nav{display:none!important}

@@ -6,22 +6,45 @@ const $=id=>document.getElementById(id);
 const selector='#appShell :is(.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap) table,#appShell :is(#page-guests,#page-bookings) table,#appShell #roomGrid table,#v2Modal :is(.dm-register-scroll,.booking-file-table,.dm-ops-table-wrap,.fb-table,.table-responsive) table,#userAccessModal table';
 const control='button,a,input,select,textarea,label,[contenteditable=true],[role=button]';
 let selected=null;
+const scrollContainers=new WeakSet();
+const scrollSelector='.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap,.table-responsive,#page-guests>.panel,#page-bookings>.panel';
+function enableGridScroll(table){
+ const scroller=table.closest?.(scrollSelector);
+ if(!scroller||scrollContainers.has(scroller))return;
+ scrollContainers.add(scroller);scroller.classList.add('dm-grid-scroll');
+ if(!scroller.hasAttribute('tabindex'))scroller.tabIndex=0;
+ if(!scroller.hasAttribute('role'))scroller.setAttribute('role','region');
+ if(!scroller.hasAttribute('aria-label'))scroller.setAttribute('aria-label','Data grid. Use arrow keys or Shift and mouse wheel to scroll horizontally.');
+ scroller.addEventListener('wheel',e=>{
+  if(!e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||scroller.scrollWidth<=scroller.clientWidth)return;
+  if(e.target.closest?.('input,select,textarea'))return;
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?scroller.clientWidth:1);
+  const before=scroller.scrollLeft;scroller.scrollLeft+=delta;
+  if(scroller.scrollLeft!==before)e.preventDefault();
+ },{passive:false});
+ scroller.addEventListener('keydown',e=>{
+  if(e.target!==scroller||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  const before=scroller.scrollLeft;scroller.scrollLeft+=(e.key==='ArrowRight'?1:-1)*Math.max(100,Math.round(scroller.clientWidth*.4));
+  if(scroller.scrollLeft!==before)e.preventDefault();
+ });
+}
 function enhance(table){
  if(!table?.matches(selector)||!table.tHead||!table.tBodies.length)return;
- table.classList.add('dm-interactive-grid');
+ table.classList.add('dm-interactive-grid');enableGridScroll(table);
  const header=table.tHead.rows[0];if(!header)return;
  const gutter=header.cells[0]?.querySelector('input[type=checkbox]');
  const numeric=Array.from(header.cells).map(c=>/^(?:amount(?: due| \(excl\. GST\)| \(incl\. GST\))?|balance|net balance|total|net invoice total|gross|gross amount|gross revenue|net|net amount|net taxable|taxable|taxable amount|taxable value|taxable revenue|debit|credit|paid|outstanding|unit cost|unit price|price|rate|nightly rate|cost|value|invoice value|cgst(?: amount| %)?|sgst(?: amount| %)?|igst(?: amount| %)?|gst(?: amount| %)?|total gst|discount|quantity|qty|on hand|reorder level|received|documents)(?:\s*\(₹\))?$/i.test(c.textContent.trim()));
  const last=header.cells.length-1,actions=/^actions?$/i.test(header.cells[last]?.textContent.trim()||'');
+ const pinActions=actions&&!table.closest?.('#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]');
  for(const row of table.rows){
   if(row.cells.length!==header.cells.length)continue;
   if(gutter)row.cells[0].classList.add('dm-grid-gutter');
-  if(actions)row.cells[last].classList.add('dm-grid-pin-action');
+  if(actions){const c=row.cells[last];c.classList.add('dm-grid-action-cell');if(pinActions)c.classList.add('dm-grid-pin-action');else c.classList.remove('dm-grid-pin-action');}
   numeric.forEach((isNumber,i)=>{if(isNumber)row.cells[i].classList.add('dm-grid-numeric');});
  }
 }
 function focusCell(cell,scroll=false){
- if(!cell||cell.colSpan!==1||cell.classList.contains('dm-grid-gutter')||cell.classList.contains('dm-grid-pin-action')||cell.classList.contains('dm-grid-actions'))return;
+ if(!cell||cell.colSpan!==1||cell.classList.contains('dm-grid-gutter')||cell.classList.contains('dm-grid-pin-action')||cell.classList.contains('dm-grid-action-cell')||cell.classList.contains('dm-grid-actions'))return;
  if(selected&&selected!==cell){selected.classList.remove('dm-cell-active');selected.removeAttribute('tabindex');}
  selected=cell;cell.classList.add('dm-cell-active');cell.tabIndex=-1;cell.focus({preventScroll:true});
  if(scroll)cell.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -35,26 +58,13 @@ document.addEventListener('keydown',ev=>{
  const cell=ev.target.closest?.('td.dm-cell-active');if(!cell||ev.target!==cell)return;
  const row=cell.parentElement,rows=[...cell.closest('tbody').rows],r=rows.indexOf(row),c=cell.cellIndex;
  let next;switch(ev.key){case 'ArrowLeft':next=row.cells[c-1];break;case 'ArrowRight':next=row.cells[c+1];break;case 'ArrowUp':next=rows[r-1]?.cells[c];break;case 'ArrowDown':next=rows[r+1]?.cells[c];break;default:return;}
- if(next&&!next.classList.contains('dm-grid-gutter')&&!next.classList.contains('dm-grid-pin-action')){ev.preventDefault();focusCell(next,true);}
+ if(next&&!next.classList.contains('dm-grid-gutter')&&!next.classList.contains('dm-grid-pin-action')&&!next.classList.contains('dm-grid-action-cell')&&!next.classList.contains('dm-grid-actions')){ev.preventDefault();focusCell(next,true);}
 });
 let pendingTables=new Set(),scheduled=false;
 function schedule(table){if(!table?.matches?.(selector))return;pendingTables.add(table);if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;for(const t of pendingTables)if(t.isConnected)enhance(t);pendingTables.clear();});}
 const observer=new MutationObserver(records=>{for(const rec of records){if(rec.target.nodeType===1)schedule(rec.target.closest('table'));for(const node of rec.addedNodes)if(node.nodeType===1){if(node.matches('table'))schedule(node);node.querySelectorAll('table').forEach(schedule);}}});
 document.querySelectorAll(selector).forEach(enhance);observer.observe(document.body,{subtree:true,childList:true});
-window.dmEnhanceRegister=(root,config)=>{
- const table=root.querySelector('table');enhance(table);
- if(!config.key.startsWith('report-'))return;
- const scroller=root.querySelector('.dm-register-scroll'),toolbar=root.querySelector('.dmv-toolbar>div:last-child');if(!scroller||!toolbar)return;
- const nav=document.createElement('div');nav.className='dm-column-nav';nav.hidden=true;
- nav.innerHTML='<button type="button" aria-label="Previous columns" title="Previous columns"><i class="bi bi-chevron-left"></i></button><button type="button" aria-label="Next columns" title="Next columns"><i class="bi bi-chevron-right"></i></button>';
- toolbar.prepend(nav);const [prev,next]=nav.children;
- const sync=()=>{const max=scroller.scrollWidth-scroller.clientWidth;nav.hidden=max<=2;prev.disabled=scroller.scrollLeft<=2;next.disabled=scroller.scrollLeft>=max-2;};
- const move=dir=>scroller.scrollBy({left:dir*Math.max(160,Math.round(scroller.clientWidth*.65)),behavior:'smooth'});
- prev.onclick=()=>move(-1);next.onclick=()=>move(1);scroller.addEventListener('scroll',sync,{passive:true});
- scroller.addEventListener('wheel',e=>{if(e.shiftKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&scroller.scrollWidth>scroller.clientWidth){e.preventDefault();scroller.scrollLeft+=e.deltaY;}},{passive:false});
- requestAnimationFrame(sync);
- if(typeof ResizeObserver!=='undefined'){const old=root._dmColumnObserver;old?.disconnect();const ro=new ResizeObserver(sync);root._dmColumnObserver=ro;ro.observe(scroller);ro.observe(table);}
-};
+window.dmEnhanceRegister=(root)=>{enhance(root.querySelector('table'));};
 const guestMenu=$('guestColumns');if(guestMenu){guestHiddenColumns.clear();guestApplyColumns();guestMenu.closest('.dropdown')?.remove();}
 
 // Separate pending stays from issued invoices without changing checkout semantics.
