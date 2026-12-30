@@ -250,7 +250,8 @@ async function deleteBooking(id) {
   saveDB(DB);renderBookings();renderBillingQueue();renderInvoiceList();showToast('Booking deleted.');
 }
 function exportBookingsCSV() {
-  const list = getFilteredBookingsForDisplay();
+  const query=(byId('bookingSearch')?.value||document.querySelector('#page-bookings .register-search')?.value||document.querySelector('#page-bookings .register-search input')?.value||'').trim().toLowerCase();
+  const list=getFilteredBookingsForDisplay().filter(b=>!bookingRegisterStatus.size||bookingRegisterStatus.has(b.status)).filter(b=>!query||[DB.guests.find(g=>g.id===b.guestId)?.name,DB.rooms.find(r=>r.id===b.roomId)?.number,b.source,b.status,b.checkIn,b.checkOut,dmBookingReference(b)].some(v=>String(v||'').toLowerCase().includes(query)));
   const headers = ['Booking ID','Guest','Room','Source','Source Booking ID','Check-in','Check-out','Status','Advance','Advance Mode'];
   const rows = list.map(b => { const g = DB.guests.find(x=>x.id===b.guestId), r = DB.rooms.find(x=>x.id===b.roomId);
     return [dmBookingReference(b),g?g.name:'', r?r.number:'', b.source, b.sourceBookingId||'', b.checkIn, b.checkOut, b.status, b.advanceAmount||0, b.advancePaymentMode||'']; });

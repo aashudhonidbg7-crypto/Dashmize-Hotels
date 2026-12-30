@@ -71,7 +71,7 @@ function fbRender(){
   const bulk=['orders','menu'].includes(fbView);
   if(fbView==='orders'){
     heads=['KOT No.','Resource','Guest','Created','Amount','GST','Total','Status','Action'];
-    records=d.orders.slice().reverse().filter(o=>!fbFilterBooking||o.bookingId===fbFilterBooking).map(o=>{
+    records=d.orders.slice().reverse().filter(o=>(!fbFilterBooking||o.bookingId===fbFilterBooking)&&(!window.dmFnbOrderDateMatch||window.dmFnbOrderDateMatch(o))).map(o=>{
       const b=fbBooking(o.bookingId),t=fbTotals(o.lines);
       return {id:o.id,search:[fbNumber(o),o.room||fbRoom(b),o.guest||fbGuest(b),fbStatus(o.status),...o.lines.map(l=>l.name)].join(' '),
         cells:[`<button class="btn btn-link p-0 dm-kot-number" onclick="fbTicket('${o.id}')">${safeText(fbNumber(o))}</button>`,safeText(o.room||fbRoom(b)),safeText(o.guest||fbGuest(b)),safeText(fbDate(o.time)),inr(t.amount),inr(t.gst),inr(t.amount+t.gst),fbBadge(o.status),fbDots(o.id)]};
@@ -120,7 +120,7 @@ function fbBulkMenu(button){
   else bookingPopup(button,[['Start preparation',()=>fbBulkMove(ids,'preparing')],['Mark ready',()=>fbBulkMove(ids,'ready')],['Mark served',()=>fbBulkMove(ids,'served')],['Cancel orders',()=>fbBulkMove(ids,'cancelled')],['Export selected',()=>fbExportOrders(ids)]]);
 }
 function fbExportMenu(ids){exportCSV('Menu_Master',['Item','Category','Unit','Rate','GST %'],fbData().menu.filter(m=>ids.includes(m.id)).map(m=>[m.name,m.category,m.unit,m.rate,m.tax]));}
-function fbExportOrders(ids){exportCSV('Food_Beverage_Orders',['KOT','Booking','Room','Guest','Amount','GST','Total','Status'],fbData().orders.filter(o=>ids.includes(o.id)).map(o=>{const t=fbTotals(o.lines);return [fbNumber(o),o.bookingId,o.room||fbRoom(fbBooking(o.bookingId)),o.guest||fbGuest(fbBooking(o.bookingId)),t.amount,t.gst,fbRound(t.amount+t.gst),fbStatus(o.status)];}));}
+function fbExportOrders(ids){exportCSV('Food_Beverage_Orders',['KOT','Booking','Room','Guest','Amount','GST','Total','Status'],fbData().orders.filter(o=>ids.includes(o.id)&&(!window.dmFnbOrderDateMatch||window.dmFnbOrderDateMatch(o))).map(o=>{const t=fbTotals(o.lines);return [fbNumber(o),o.bookingId,o.room||fbRoom(fbBooking(o.bookingId)),o.guest||fbGuest(fbBooking(o.bookingId)),t.amount,t.gst,fbRound(t.amount+t.gst),fbStatus(o.status)];}));}
 
 /* F&B 03 — menu master, single and bulk entry */
 function fbMenu(id){

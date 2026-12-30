@@ -14,7 +14,7 @@ fbRender=()=>{
  for(const [i,b] of [...byId('fbTabs').querySelectorAll('button')].entries()){const key=Object.keys(fbViews)[i];if(Object.hasOwn(counts,key))b.textContent=fbViews[key]+' ('+counts[key]+')';}
  if(!['uploads','review'].includes(fbView)||currentUser?.role!=='Owner')return;
  const reviewing=fbView==='review',rows=data.uploads.filter(u=>!reviewing||u.status==='review');
- dmvRegister('fbContent',{key:'kot-'+fbView,showSearch:false,rows,selectable:can('fnb','edit'),export:false,defaultColumns:['name','number','time','room','status'],columns:[
+ dmvRegister('fbContent',{key:'kot-'+fbView,showSearch:true,rows,selectable:can('fnb','edit'),export:false,defaultColumns:['name','number','time','room','status'],columns:[
  {key:'name',label:'File',html:u=>dmDocumentLink(u.name,(reviewing?'fbReview':'fbFile')+"('"+u.id+"')")},
  {key:'number',label:'KOT no.',value:u=>u.orderId?'KOT-'+String(u.orderId).padStart(5,'0'):'—'},
  {key:'time',label:'Received date',value:u=>fbDate(u.time),filter:true},

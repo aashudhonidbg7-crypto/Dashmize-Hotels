@@ -11,7 +11,7 @@ function enhance(table){
  table.classList.add('dm-interactive-grid');
  const header=table.tHead.rows[0];if(!header)return;
  const gutter=header.cells[0]?.querySelector('input[type=checkbox]');
- const numeric=Array.from(header.cells).map(c=>/^(?:amount|amount due|balance|total|gross|gross amount|net|net amount|net taxable|taxable|taxable amount|debit|credit|paid|outstanding|unit cost|unit price|price|rate|nightly rate|cost|value|cgst|sgst|igst|gst|total gst|discount|quantity|qty|on hand|reorder level|received)(?:\s*\(₹\))?$/i.test(c.textContent.trim()));
+ const numeric=Array.from(header.cells).map(c=>/^(?:amount(?: due| \(excl\. GST\)| \(incl\. GST\))?|balance|net balance|total|net invoice total|gross|gross amount|gross revenue|net|net amount|net taxable|taxable|taxable amount|taxable value|taxable revenue|debit|credit|paid|outstanding|unit cost|unit price|price|rate|nightly rate|cost|value|invoice value|cgst(?: amount| %)?|sgst(?: amount| %)?|igst(?: amount| %)?|gst(?: amount| %)?|total gst|discount|quantity|qty|on hand|reorder level|received|documents)(?:\s*\(₹\))?$/i.test(c.textContent.trim()));
  const last=header.cells.length-1,actions=/^actions?$/i.test(header.cells[last]?.textContent.trim()||'');
  for(const row of table.rows){
   if(row.cells.length!==header.cells.length)continue;

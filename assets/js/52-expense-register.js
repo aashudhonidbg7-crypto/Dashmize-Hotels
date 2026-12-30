@@ -18,6 +18,11 @@ async function open(force=false){
 function render(){
  if(!loaded||baseHotel!==DB_KEY)return;
  const approved=loaded.expenses.filter(r=>['approved','paid'].includes(r.status)),pending=loaded.expenses.filter(r=>r.status==='submitted');
+ const header=$('dmCreateBillBtn').parentElement;header.classList.add('dm-header-actions');
+ header.querySelectorAll('[data-dm-vendor-header]').forEach(x=>x.remove());
+ $('dmCreateBillBtn').hidden=activeTab==='vendors'||['review','uploads'].includes(activeTab)||!can('expenses','create');
+ $('dmUploadBillsBtn').hidden=activeTab==='vendors'||!can('expenses','create');
+ $('dmUploadBillsBtn').className='btn btn-primary';
  const summary=$('expenseSummary');summary.replaceChildren();summary.hidden=true;
  for(const tab of tabs){const pane=$('expTab-'+tab);if(pane){const visible=activeTab===tab||tab==='uploads'&&activeTab==='review';pane.hidden=!visible;pane.classList.toggle('active',visible);pane.style.display=visible?'block':'none';}}
  for(const b of $('expTabs').querySelectorAll('button')){b.classList.toggle('active',b.dataset.tab===activeTab);if(b.dataset.tab==='pending')b.textContent='Pending Approval ('+pending.length+')';if(b.dataset.tab==='review')b.textContent='Needs Review ('+loaded.uploads.filter(u=>u.status==='review').length+')';if(b.dataset.tab==='uploads')b.textContent='Bill Uploads ('+loaded.uploads.length+')';}
@@ -28,14 +33,14 @@ function render(){
  const [reg,toolbar,head,body,footer,records]=conf,cols=h.columns[reg],pane=$('expTab-'+activeTab);
  let host=pane.querySelector('.dm-exp-shared-register');if(!host){host=node('div','','dm-exp-shared-register');pane.append(host);}
  for(const el of pane.children)if(el!==host)el.hidden=true;
- dmvRegister(host,{key:'expense-'+activeTab,rows:records,columns:cols.map(([key,label,fmt])=>({key,label,value:fmt?r=>fmt(r[key]):undefined,filter:true,num:/_paise$/.test(key)})),actions:r=>h.actions(ctx(),reg,r).map(b=>[b.textContent,()=>b.click()]),...(activeTab==='vendors'?{onAdd:openVendorModal,addLabel:'Add vendor',onBulkAdd:dmBulkVendorOpen}:{})});
+ dmvRegister(host,{key:'expense-'+activeTab,rows:records,columns:cols.map(([key,label,fmt])=>({key,label,value:fmt?r=>fmt(r[key]):undefined,filter:true,num:/_paise$/.test(key)})),actions:r=>h.actions(ctx(),reg,r).map(b=>[b.textContent,()=>b.click()]),...(activeTab==='vendors'?{onAdd:openVendorModal,addLabel:'Add vendor',onBulkAdd:dmBulkVendorOpen,bulkAddLabel:'Add bulk vendors'}:{})});
 
 }
 const prior=showPage;showPage=page=>{if(page!=='expenses'||currentUser?.role!=='Owner')return prior(page);document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-link[data-page]').forEach(n=>n.classList.remove('active'));const pane=$('page-expenses');pane.classList.remove('dm-live-ops-page');pane.classList.add('active');document.querySelector('.nav-link[data-page="expenses"]')?.classList.add('active');sessionStorage.setItem('dm_page:'+DB_KEY,page);if(!$('expTabs').querySelector('[data-tab="uploads"]')){const r=button('Needs Review',()=>showExpTab('review'),'');r.dataset.tab='review';const b=button('Bill Uploads',()=>showExpTab('uploads'),'');b.dataset.tab='uploads';$('expTabs').append(r,b);}if(loaded&&baseHotel===DB_KEY)render();void open();};
 const previousTab=showExpTab;showExpTab=tab=>{if(currentUser?.role!=='Owner'||!tabs.includes(tab))return previousTab(tab);activeTab=tab;if(loaded&&baseHotel===DB_KEY)render();else void open();};
 openCreateBill=()=>h.expenseForm(ctx()).catch(e=>failure(e,'Create bill'));
 openVendorModal=()=>h.vendorForm(ctx());
-dmBulkVendorOpen=()=>{const d=h.modal('Add Bulk Vendors',[{key:'csv',label:'Vendor,Company,GSTIN,Email,Mobile',type:'textarea',value:'Vendor,Company,GSTIN,Email,Mobile\n'}],async v=>{const rows=h.parseCSV(v.csv.trim().replace(/^\uFEFF/,''));if(rows.shift()?.map(x=>x.trim()).join(',')!=='Vendor,Company,GSTIN,Email,Mobile'||!rows.length||rows.length>100||rows.some(r=>r.length!==5||!r[0].trim()))throw validation('Use the CSV template with 1–100 vendor rows.');await window.dmCoreCommand('vendor.bulk',{rows:rows.map(([name,company,gstin,email,phone])=>({name:name.trim(),company:company.trim(),gstin:gstin.trim(),email:email.trim(),phone:phone.trim()}))});await open(true);showToast(rows.length+' vendors added.');});const label=node('label','Bulk upload CSV','dm-ops-field'),file=node('input','','form-control');file.type='file';file.accept='.csv,text/csv';label.append(file);d.querySelector('.dm-ops-fields').prepend(label,button('Download template',()=>fbSaveBlob(new Blob(['Vendor,Company,GSTIN,Email,Mobile\n'],{type:'text/csv'}),'Vendor_Master_Template.csv')));file.onchange=async()=>{const selected=file.files[0];if(!selected||selected.size>1e6)return showToast('Choose a CSV file up to 1 MB.',true);d.querySelector('textarea').value=(await selected.text()).replace(/^\uFEFF/,'');};};
+dmBulkVendorOpen=()=>window.dmBulkVendors(ctx());
 function supplierUpload(source='expenses',onRefresh=null,onDone=null){
  if(!can('expenses','create'))return;
  previewModal('Upload Bills','<form id="dmExpenseUploadForm"><label class="fb-upload-zone"><i class="bi bi-cloud-arrow-up"></i><strong>Upload supplier invoices</strong><small class="d-block text-muted">PDF, JPG, PNG, WEBP · Up to 10 MB each</small><input id="dmExpenseFiles" multiple type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label></form>');

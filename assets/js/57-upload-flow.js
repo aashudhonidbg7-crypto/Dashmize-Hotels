@@ -43,11 +43,11 @@ function configureZone(input,zone,onFiles,canStart=()=>true){
 window.dmMountDocumentUpload=function(o){
  const input=o.input,zone=o.zone,original=o.original,body=document.getElementById('v2Body'),modal=document.getElementById('v2Modal'),title=document.getElementById('v2Title');
  if(!input||!zone||!original||!body||!modal)return;
- let busy=false,screen=null,originalTitle='',savedHidden=false;original.classList.add('dm-upload-original');
+ let busy=false,screen=null,originalTitle='',savedHidden=false;original.classList.add('dm-upload-original');modal.classList.add('dm-compact-upload-active');
  const canStart=()=>!busy&&(!o.canStart||o.canStart());
  const guard=e=>{if(busy)e.preventDefault();};
  modal.addEventListener('hide.bs.modal',guard);
- modal.addEventListener('hidden.bs.modal',()=>modal.removeEventListener('hide.bs.modal',guard),{once:true});
+ modal.addEventListener('hidden.bs.modal',()=>{modal.removeEventListener('hide.bs.modal',guard);modal.classList.remove('dm-compact-upload-active');},{once:true});
  function restore(){screen?.remove();screen=null;original.hidden=savedHidden;title.textContent=originalTitle;input.value='';}
  async function start(files){
   if(busy||screen||!files.length)return;
@@ -55,7 +55,7 @@ window.dmMountDocumentUpload=function(o){
   if(files.length>o.limit)return showToast('Select up to '+o.limit+' documents at a time.',true);
   const hotel=o.hotel(),context=o.context?.();if(!hotel)return;
   busy=true;o.setBusy?.(true);savedHidden=original.hidden;originalTitle=title.textContent;original.hidden=true;
-  title.textContent='Uploading documents…';body.scrollTop=0;
+  title.textContent='Uploading documents…';modal.classList.add('dm-compact-upload-active');body.scrollTop=0;
   screen=make('section','dm-upload-result is-transferring');screen.setAttribute('aria-live','polite');
   const card=make('div','dm-upload-result-card'),illustration=make('div','dm-upload-visual');
   illustration.innerHTML='<i class="bi bi-file-earmark-text dm-upload-source" aria-hidden="true"></i><span class="dm-upload-dots" aria-hidden="true">· · ·</span><i class="bi bi-cloud-arrow-up dm-upload-destination" aria-hidden="true"></i>';

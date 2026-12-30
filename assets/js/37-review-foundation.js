@@ -35,9 +35,12 @@ const dmvRegState=new Map();
 /** Render a paginated register. Data and column filters are derived from the whole data set. */
 function dmvRegister(root,config){
   if(typeof root==='string')root=byId(root);if(!root)return;
-  let st=dmvRegState.get(config.key);if(!st||st.org!==DB_KEY){st={org:DB_KEY,q:'',page:0,size:50,filters:{},selected:new Set()};dmvRegState.set(config.key,st)}
+  const orgKey=DB_KEY||globalThis.dmStaffHotelId||'';let st=dmvRegState.get(config.key);if(!st||st.org!==orgKey){st={org:orgKey,q:'',page:0,size:50,filters:{},selected:new Set()};dmvRegState.set(config.key,st)}
   const rows=config.rows||[],allColumns=config.columns;
-  const preferenceKey='dm_columns:'+DB_KEY+':'+(currentUser?.username||currentUser?.name||'staff')+':'+config.key;
+  const dates=config.dateFilter===false||config.key==='pending-checkouts'||config.reportDate?[]:(globalThis.dmDateKeys?.(allColumns)||[]);
+  if(st.dateKey&&!dates.some(c=>c.key===st.dateKey)){st.dateKey='';st.from='';st.to='';}
+  const dateKey=st.dateKey||dates[0]?.key;
+  const preferenceKey='dm_columns:'+orgKey+':'+(currentUser?.username||currentUser?.name||globalThis.dmStaffUserId||'staff')+':'+config.key;
   let preference;try{preference=JSON.parse(localStorage.getItem(preferenceKey)||'null')}catch{}
   const visible=Array.isArray(preference)?preference:config.defaultColumns||allColumns.map(c=>c.key);
   const columns=allColumns.filter(c=>config.showColumns===false||visible.includes(c.key));
@@ -46,7 +49,7 @@ function dmvRegister(root,config){
   for(const key of Object.keys(st.filters))if(!columns.some(c=>c.key===key))delete st.filters[key];
   const cleanVal=(r,c)=>String(c.value?c.value(r):r[c.key]??'');
   const valid=new Set(rows.map(r=>String(r.id)));for(const id of st.selected)if(!valid.has(id))st.selected.delete(id);
-  let filtered=rows.filter(r=>columns.some(c=>cleanVal(r,c).toLowerCase().includes(st.q.toLowerCase()))&&columns.every(c=>!st.filters[c.key]||cleanVal(r,c)===st.filters[c.key]));
+  let filtered=rows.filter(r=>(!dateKey||!globalThis.dmDateInRange||dmDateInRange(r[dateKey],st.from,st.to))&&columns.some(c=>cleanVal(r,c).toLowerCase().includes(st.q.toLowerCase()))&&columns.every(c=>!st.filters[c.key]||cleanVal(r,c)===st.filters[c.key]));
   st.page=Math.max(0,Math.min(st.page,Math.ceil(filtered.length/st.size)-1));const page=filtered.slice(st.page*st.size,(st.page+1)*st.size);
   const render=()=>{const old=root.querySelector('.dm-register-scroll'),left=old?.scrollLeft||0;dmvRegister(root,config);const next=root.querySelector('.dm-register-scroll');if(next)next.scrollLeft=left;};
   const numeric=c=>c.num===true||/^(?:gross|discount|taxable|net|total|paid|outstanding|debit|credit|amount|cost|value|qty|quantity|received|balance|delta|on_hand|reorder|tax|gst|cgst|sgst|igst)(?:_paise|_milli|_amount)?$/.test(c.key);
@@ -61,7 +64,7 @@ function dmvRegister(root,config){
   root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{const r=rows.find(r=>String(r.id)===b.dataset.action);if(r)bookingPopup(b,config.actions(r))});
   const add=root.querySelector('[data-add]');if(add)add.onclick=config.onAdd;const ba=root.querySelector('[data-bulkadd]');if(ba)ba.onclick=()=>bookingPopup(ba,[['Add bulk items',config.onBulkAdd]]);
   const clear=root.querySelector('[data-clear]');if(clear)clear.onclick=()=>{st.selected.clear();render()};
-  const exportButton=root.querySelector('[data-export]');if(exportButton)exportButton.onclick=()=>exportCSV(config.key,allColumns.map(c=>c.label),(st.selected.size?filtered.filter(r=>st.selected.has(String(r.id))):filtered).map(r=>allColumns.map(c=>cleanVal(r,c))));
+  const exportButton=root.querySelector('[data-export]');if(exportButton)exportButton.onclick=()=>{const heads=allColumns.map(c=>c.label),data=(st.selected.size?filtered.filter(r=>st.selected.has(String(r.id))):filtered).map(r=>allColumns.map(c=>cleanVal(r,c)));if(config.reportDate&&globalThis.dmExportReportExcel){bookingPopup(exportButton,[['Excel (.xlsx)',()=>dmExportReportExcel(config.key,heads,data).catch(e=>showToast(e.message||'Export failed.',true))],['CSV',()=>exportCSV(config.key,heads,data)],['Print / Save PDF',()=>dmPrintReport(config.reportTitle||config.key,heads,data)]]);}else exportCSV(config.key,heads,data);};
   const columnsButton=root.querySelector('[data-columns]');if(columnsButton)columnsButton.onclick=e=>{
     const menu=document.createElement('div');menu.className='dm-columns-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Visible columns');
     document.querySelector('.dm-columns-popover')?.remove();
@@ -70,6 +73,24 @@ function dmvRegister(root,config){
   };
   const direct=root.querySelector('[data-bulk-direct]');if(direct)direct.onclick=async()=>{if(direct.disabled||st.busy)return;st.busy=true;direct.disabled=true;const label=direct.textContent;direct.setAttribute('aria-busy','true');direct.innerHTML='<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Processing…';try{await config.bulkAction(rows.filter(r=>st.selected.has(String(r.id))),direct);}catch(err){showToast(err.message||'Operation could not be completed.',true);}finally{st.busy=false;if(direct.isConnected){direct.disabled=false;direct.removeAttribute('aria-busy');direct.textContent=label;}}};
   const bulk=root.querySelector('[data-bulk]');if(bulk)bulk.onclick=()=>{let selected=rows.filter(r=>st.selected.has(String(r.id)));const opts=config.export===false?[]:[['Export selected',()=>exportCSV(config.key,columns.map(c=>c.label),selected.map(r=>columns.map(c=>cleanVal(r,c))))]];if(config.bulkActions)opts.unshift(...config.bulkActions(selected));if(config.onBulkDelete)opts.unshift(['Delete selected',()=>config.onBulkDelete(selected)]);if(opts.length)bookingPopup(bulk,opts)};
+  if(globalThis.dmOpenFilterPanel&&(config.reportDate||dates.length||config.key!=='pending-checkouts'&&allColumns.some(c=>c.filter))){
+    const applicable=allColumns.filter(c=>c.filter&&columns.includes(c)&&!dates.some(d=>d.key===c.key));
+    const state=config.reportDate?{...config.reportDate.state,values:st.filters}:{from:st.from,to:st.to,dateKey,values:st.filters};
+    const count=Number(!!(state.from||state.to))+Object.keys(st.filters).length;
+    const button=dmFilterButton(count,()=>dmOpenFilterPanel({dates:config.reportDate?.dates||dates,asOf:config.reportDate?.asOf,requiredDate:!!config.reportDate,defaults:config.reportDate?.defaults,state,
+      fields:applicable.map(c=>({key:c.key,label:c.label,values:[...new Set(rows.map(r=>cleanVal(r,c)))].filter(Boolean).sort()})),
+      apply:v=>{st.filters=v.values||{};st.page=0;st.selected.clear();if(config.reportDate){config.reportDate.apply(v);}else{st.dateKey=v.dateKey;st.from=v.from;st.to=v.to;render();}}}));
+    if(q)q.after(button);else root.querySelector('.dmv-toolbar').prepend(button);
+  }
+  if(globalThis.dmRegisterHeaderActions?.(root,config)){
+    root.querySelector('[data-add]')?.remove();root.querySelector('[data-bulkadd]')?.remove();
+  }
+  if(config.totalColumns?.length&&filtered.length){
+    const foot=document.createElement('tfoot'),tr=document.createElement('tr');
+    if(config.selectable)tr.append(document.createElement('td'));
+    columns.forEach((c,i)=>{const td=document.createElement('td');if(config.totalColumns.includes(c.key)){td.className='dm-grid-number';td.textContent=config.totalFormat?config.totalFormat(c.key,filtered):dmvMoney(filtered.reduce((sum,r)=>sum+Number(r[c.key]||0),0)/100);}else if(i===0)td.textContent='Total';tr.append(td);});
+    if(config.actions)tr.append(document.createElement('td'));foot.append(tr);root.querySelector('table').append(foot);
+  }
   config.onPage?.(page,root);
   globalThis.dmEnhanceRegister?.(root,config);
 }

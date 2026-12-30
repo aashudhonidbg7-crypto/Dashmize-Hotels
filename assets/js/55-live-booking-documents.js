@@ -22,6 +22,8 @@ openBulkBooking=(bulk=false)=>{
  const drop=$('bookingDrop');if(!drop)return;
  drop.querySelector('span').textContent='PDF, JPG, PNG or WEBP · Up to 10 MB each';
  const input=drop.querySelector('input');
+ const bar=drop.closest('.booking-upload').firstElementChild;
+ const history=document.createElement('button');history.type='button';history.id='dmBookingHistoryTab';history.className='btn btn-link';history.textContent='History';history.onclick=()=>bookingTab('history');bar.insertBefore(history,$('bookingQueueTab'));$('bookingUploadsTab').textContent='Upload';
  const start=window.dmMountDocumentUpload({input,zone:drop,original:drop.closest('.booking-upload'),limit:20,
   hotel:()=>DB_KEY,canStart:()=>!busy&&can('bookings','create'),context:()=>bookingBulkMode,setBusy:v=>{busy=v;},
   put:(id,file)=>window.dmBookingFile('put',id,file),
@@ -33,6 +35,8 @@ openBulkBooking=(bulk=false)=>{
  $('bookingUploadList').textContent='Loading…';
  refresh().catch(e=>{if($('bookingUploadList'))$('bookingUploadList').textContent='Unable to load documents.';fail(e,'booking.documents.list');});
 };
+const oldBookingTab=bookingTab;
+bookingTab=tab=>{oldBookingTab(tab);const modal=$('v2Modal');modal.classList.toggle('dm-compact-upload-active',tab==='uploads');$('dmBookingHistoryTab')?.classList.toggle('active',tab==='history');$('bookingQueueTab')?.classList.toggle('active',['queue','review'].includes(tab));};
 bookingViewFile=async i=>{
  const record=uploadList()[i],hotel=DB_KEY;if(!record)return;
  try{const blob=await window.dmBookingFile('get',record.id);if(hotel===DB_KEY)fbSaveBlob(blob,record.file.name);}catch(e){fail(e,'booking.documents.view');}

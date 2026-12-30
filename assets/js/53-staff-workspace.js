@@ -9,14 +9,14 @@ function permits(key){return !!staff&&(staff.hotel.permissions?.[key]||[]).inclu
 function resolve(page){if(page==='reconciliation'&&!permits('reconciliation')&&permits('gstReconciliation'))return 'gstReconciliation';return page;}
 function show(page){
  if(!staff)return prior(page);const mod=resolve(page);if(!permits(mod))return;
- const host=$('dmStaffPage');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));for(const link of document.querySelectorAll('.sidebar .nav-link'))link.classList.toggle('active',link.dataset.page===page);host.classList.add('active');host.replaceChildren();
+ const host=$('dmStaffPage');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));for(const link of document.querySelectorAll('.sidebar .nav-link'))link.classList.toggle('active',link.dataset.page===page);host.classList.add('active');host.dataset.dmStaffModule=mod;host.replaceChildren();
  if(!['fnb','expenses','inventory','procurement','reconciliation','gstReconciliation','reports'].includes(mod)){const title=document.createElement('h4');title.textContent=names[mod];title.className='mb-3';host.append(title);}
  window.dmCoreStaffPanel(host,staff.hotel,staff.rpc,()=>{},staff.logout,mod);
  sessionStorage.setItem('dm_staff_page:'+staff.hotel.id,page);host.scrollTop=0;
 }
 showPage=show;
 window.dmOpenStaffWorkspace=(hotel,profile,rpc,hotels,choose,logout,pendingInvitations,acceptInvitation)=>{
- staff={hotel,profile,rpc,logout};document.documentElement.removeAttribute('data-dm-staff');
+ staff={hotel,profile,rpc,logout};window.dmStaffHotelId=hotel.id;window.dmStaffUserId=profile.id;document.documentElement.removeAttribute('data-dm-staff');
  $('loginScreen').style.display='none';$('appShell').style.display='block';
  const main=document.querySelector('#appShell .main'),p=document.createElement('div');p.className='page';p.id='dmStaffPage';$('dmStaffPage')?.remove();main.append(p);
  dmRibbonName($('dmOrgName'),hotel.name,22);$('dmBell').hidden=true;$('dmNoticePanel').hidden=true;
