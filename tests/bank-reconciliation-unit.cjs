@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ExcelJS=require('../frontend/assets/vendor/exceljs.min.js'),src=fs.readFileSync('frontend/assets/js/63-bank-reconciliation.js','utf8');
+const ctx={window:{dmLoadExcel:async()=>{}},ExcelJS,Date,console};vm.createContext(ctx);vm.runInContext(src,ctx);
+const p=ctx.window.dmBankRecoParser,cols=['Date','Description','Reference','Debit','Credit','Balance'];
+const rows=[cols,['30/12/2026','UPI receipt','123456789012','',100,1000],['30/12/2026','Supplier','PAY-1','250.75','',749.25],['30/12/2026','Supplier','PAY-1','250.75','',749.25],['','Closing balance','','','',749.25]];
+const plain=x=>JSON.parse(JSON.stringify(x));const out=plain(p.normalizeRows(rows,0,p.matchColumns(cols)));
+assert.equal(out.length,3);assert.equal(out[0].transactionDate,'2026-12-30');assert.equal(out[0].amountPaise,10000);assert.equal(out[1].amountPaise,25075);assert.equal(out[2].occurrence,2);assert.equal(out[1].direction,'debit');
+assert.equal(p.dateValue('29-Dec-2026'),'2026-12-29');assert.throws(()=>p.dateValue('31/02/2026'),/Invalid date/);
+assert.throws(()=>p.normalizeRows([cols,['30/12/2026','bad','x',100,100,0]],0,p.matchColumns(cols)),/exactly one/);
+const alt=['Txn Date','Narration','UTR','Dr/Cr','Amount','Running Balance'];const altRows=[['Bank header'],alt,['2026-12-30','Transfer','REF-2','Dr','1,000.00','-1.00']];
+assert.equal(p.locateHeader(altRows),1);const a=plain(p.normalizeRows(altRows,1,p.matchColumns(alt)));assert.equal(a[0].amountPaise,100000);assert.equal(a[0].balancePaise,-100);
+(async()=>{const make=(id,status)=>({id,status,transaction_date:'2026-12-30',description:'Sample',reference:'REF'+id,direction:'credit',bank_label:'Test',amount_paise:10000,allocated_paise:status==='Reconciled'?10000:0,allocations:[],balance_paise:20000,review_note:''});
+ const book=await ctx.window.dmBankRecoWorkbook([make(1,'Reconciled'),make(2,'Needs review'),make(3,'Unmatched'),make(4,'Excluded')],[]);
+ const copy=new ExcelJS.Workbook();await copy.xlsx.load(await book.xlsx.writeBuffer());assert.deepEqual(copy.worksheets.map(x=>x.name),['All Transactions','Reconciled','Needs Review','Unmatched']);assert.equal(copy.worksheets[0].getCell('F2').value,100);assert.equal(copy.worksheets[0].getCell('J2').fill.fgColor.argb,'FFDDF3E5');assert.equal(copy.worksheets[0].getCell('J3').fill.fgColor.argb,'FFFFEDD5');assert.equal(copy.worksheets[0].getCell('J4').fill.fgColor.argb,'FFFEE2E2');assert.equal(copy.worksheets[0].getCell('B2').fill,undefined);assert.equal(copy.worksheets[3].rowCount,3);console.log('PASS: date/amount parsing, mapping, duplicate occurrence, signed balance, invalid-row rejection, four XLSX sheets, status-only formatting.');
+})().catch(e=>{console.error(e);process.exitCode=1});

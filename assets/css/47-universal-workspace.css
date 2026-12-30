@@ -1,5 +1,5 @@
 /* Universal workspace tokens: operational modules share one grid, palette and spacing. */
-:root{--dm-grid-head:#fafbfc;--dm-grid-line:#f0f1f3;--dm-grid-ink:#252a34;--dm-grid-label:#68717f;--dm-grid-selected:#f0f1fa;--dm-grid-hover:#f8f9fc;--dm-grid-blue:#35439b;--dm-workspace-inset:22px}
+:root{--dm-grid-head:#fcfcfc;--dm-grid-line:#e9ebee;--dm-grid-ink:#252a34;--dm-grid-label:#5c6572;--dm-grid-selected:#f0f1fa;--dm-grid-hover:#f8f9fc;--dm-grid-blue:#35439b;--dm-workspace-inset:22px}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) {padding-inline:0!important}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.dm-page-heading,.dm-register-heading,.dm-bill-title,.fb-top,.dm-report-current,.dmv-toolbar,.guest-toolbar,.booking-register-toolbar,.fb-toolbar,.expense-toolbar,.dm-invoice-filters,.dm-invoice-toolbar,.dm-ops-heading,.dm-ops-tabs){padding-inline:var(--dm-workspace-inset)!important}
 #appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.exp-tabs,.fb-tabs,.dmv-tabs){padding-inline:var(--dm-workspace-inset)!important}
@@ -144,3 +144,65 @@
 #appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) th:is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){position:sticky!important;top:0;z-index:5}
 .dm-interactive-grid tbody td.dm-grid-action-cell{cursor:default}
 #appShell .dm-column-nav{display:none!important}
+
+/* Uniform module grid header: one percent below white; subtle but readable dividers. */
+#appShell .page:not(#page-dashboard) :is(.panel,.dm-register-scroll,.dm-tax-table,.fb-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap,.table-responsive) table thead th,
+#appShell .page:not(#page-dashboard) :is(table.dm-interactive-grid,table.dm-data-grid) thead th{
+ background:var(--dm-grid-head)!important;color:var(--dm-grid-label)!important;font-size:13px!important;font-weight:500!important;height:44px!important;line-height:1.35!important;vertical-align:middle;border-bottom:1px solid var(--dm-grid-line)!important;border-right:1px solid var(--dm-grid-line)!important
+}
+#appShell .page:not(#page-dashboard) :is(.dm-register-scroll,.dm-tax-table,.fb-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap) table tbody td,
+#appShell .page:not(#page-dashboard) :is(table.dm-interactive-grid,table.dm-data-grid) tbody td{border-bottom:1px solid var(--dm-grid-line)!important;border-right:1px solid var(--dm-grid-line)!important}
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer){
+ color:#5c6572!important;background:#fff!important;border-top:1px solid var(--dm-grid-line);padding-block:5px!important;min-height:42px!important;height:42px!important;font-size:12px!important;line-height:1.35!important;display:flex!important;align-items:center!important;gap:8px
+}
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) label{display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap;margin:0}
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) select{color:#394150!important;background:#fff!important;border:1px solid #dce0e5!important;border-radius:5px!important;height:27px!important;min-height:27px!important;min-width:65px!important;padding:2px 7px!important;font-size:12px!important}
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) button{color:#505a68!important}
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) button:disabled{color:#bdc3cc!important;opacity:1}
+#appShell :is(#page-reconciliation,#dmStaffPage[data-dm-staff-module=reconciliation],#dmStaffPage[data-dm-staff-module=gstReconciliation]).active{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#appShell .dm-reco-heading{justify-content:flex-start!important;flex-wrap:wrap;gap:12px!important;border-bottom:1px solid var(--dm-grid-line);padding-block:5px 10px}
+#appShell .dm-reco-heading h4{flex-shrink:0}
+#appShell .dm-reco-header-tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+#appShell .dm-reco-header-tab{height:32px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:5px;padding:5px 10px;background:white;color:var(--dm-grid-label);white-space:nowrap;font-size:13px}
+#appShell .dm-reco-header-tab.active{color:var(--dm-grid-blue);background:#f3f4fa;border-color:#e3e6f2;font-weight:500}
+#appShell .dm-reco-header-tab:hover{background:#f6f7fa}
+#appShell .dm-reco-current{font-size:12px;color:#5c6572;border-left:1px solid #e0e3e6;padding-left:12px}
+#appShell .dm-reco-heading [data-header-actions]{margin-left:auto}
+#appShell .dm-bank-register{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#appShell .dm-bank-register>.dmv-register{min-height:0;flex:1}
+#appShell .dm-bank-register .dm-grid-date,#appShell .dm-bank-register .dm-bank-date{min-width:105px;width:112px;max-width:125px;white-space:nowrap}
+#appShell .dm-bank-register .dm-bank-account{width:150px;max-width:160px;min-width:120px}
+#appShell .dm-bank-register .dm-bank-description{width:280px;min-width:210px;max-width:320px}
+#appShell .dm-bank-register .dm-bank-type{width:126px;min-width:114px;max-width:148px}
+.dm-bank-status{font-size:12px;font-weight:500;white-space:nowrap}
+.dm-bank-ok{color:#187546}.dm-bank-review{color:#a35a12}.dm-bank-unmatched{color:#b3373c}.dm-bank-excluded{color:#646d7a}
+.dm-bank-dialog{width:min(540px,calc(100vw - 24px))!important;max-width:min(540px,calc(100vw - 24px))!important;border:1px solid #dce0e5;padding:0;border-radius:10px;color:var(--dm-grid-ink)}
+.dm-bank-dialog::backdrop{background:#22293960}
+.dm-bank-dialog.dm-bank-allocate-dialog{width:min(790px,calc(100vw - 24px))!important;max-width:min(790px,calc(100vw - 24px))!important}
+.dm-bank-dialog .dm-dialog-heading{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--dm-grid-line)}
+.dm-bank-dialog .dm-dialog-heading h5{margin:0;font-size:18px;font-weight:500}
+.dm-bank-dialog .dm-dialog-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;border-top:1px solid var(--dm-grid-line)}
+.dm-bank-dialog .dm-ops-fields{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.dm-bank-dialog .dm-bank-account-row{display:flex;align-items:flex-end;gap:8px}
+.dm-bank-dialog .dm-bank-account-row label{flex:1;min-width:0}
+.dm-bank-dialog .dm-bank-drop{min-height:162px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed #c9ced6;border-radius:7px;background:#fafbfc;text-align:center;padding:20px}
+.dm-bank-drop>i{font-size:24px;color:#35439b}
+.dm-bank-drop.dragging{border-color:#35439b;background:#f0f2fa}
+.dm-bank-dialog .dm-bank-template{align-self:flex-start}
+.dm-bank-mapping{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dm-bank-mapping[hidden]{display:none!important}
+.dm-bank-mapping label:first-child{grid-column:1/-1}
+.dm-bank-dialog .dm-bank-message{font-size:12px;margin:0;padding:6px 18px;min-height:28px}
+.dm-bank-summary{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px;border:1px solid var(--dm-grid-line);border-radius:5px}
+.dm-bank-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+.dm-bank-summary .dm-bank-desc{grid-column:1/-1;overflow-wrap:anywhere;color:var(--dm-grid-label);font-size:12px}
+.dm-bank-candidates{max-height:290px;overflow:auto;border:1px solid var(--dm-grid-line);border-radius:5px}
+.dm-bank-candidate{display:grid;grid-template-columns:22px minmax(0,1fr) 120px;gap:8px;align-items:center;padding:9px;border-bottom:1px solid var(--dm-grid-line)}
+.dm-bank-candidate:last-child{border-bottom:none}
+.dm-bank-candidate-info{min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.dm-bank-candidate-info strong{font-size:13px;font-weight:500}
+.dm-bank-candidate-info small{font-size:11px}
+.dm-bank-candidate>input[type=checkbox],.dm-bank-exclude input{accent-color:#35439b;width:15px;height:15px}
+.dm-bank-allocation-total{font-size:13px;font-weight:500;text-align:right}
+.dm-bank-exclude{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dm-grid-label)}
+@media(max-width:640px){#appShell .dm-reco-heading{gap:6px!important}#appShell .dm-reco-heading h4{width:100%}.dm-bank-mapping{grid-template-columns:1fr}.dm-bank-candidate{grid-template-columns:18px minmax(0,1fr) 88px}.dm-bank-dialog .dm-bank-account-row{align-items:stretch;flex-direction:column}.dm-bank-dialog .dm-bank-account-row label{width:100%}}
