@@ -92,7 +92,7 @@ window.dmFnbOrderDateMatch=o=>dmDateInRange(o.time,fnbDate().from,fnbDate().to);
 const fnbBase=fbRender;
 fbRender=function(...args){const out=fnbBase(...args),page=$('page-fnb'),top=page?.querySelector('.fb-top>div'),toolbar=$('fbContent')?.querySelector('.fb-toolbar');if(!top)return out;
  top.classList.add('dm-header-actions');top.querySelectorAll('[data-dm-fnb-action]').forEach(x=>x.remove());
- for(const id of ['fbAddOrder','fbUploadTop','dmKotImportToggle']){const b=$(id);if(b)b.hidden=fbView==='menu'||!can('fnb','create');}
+ for(const id of ['fbAddOrder','fbUploadTop','dmKotExcelUpload']){const b=$(id);if(b)b.hidden=fbView==='menu'||!can('fnb','create');}
  if(fbView==='orders'&&toolbar&&!toolbar.querySelector('.dm-filter-button')){const d=fnbDate(),search=$('fbSearch');search?.after(window.dmFilterButton(Number(!!(d.from||d.to)),()=>window.dmOpenFilterPanel({dates:[{key:'time',label:'Order date'}],state:fnbDate(),apply:v=>{fnbDates.set(DB_KEY,v);fbPage=0;fbSelected.clear();fbRender();}})));}
  if(fbView==='menu'&&can('fnb','create')){toolbar?.querySelector('.btn-group')?.remove();const g=window.dmHeaderSplit('Add Item',()=>fbMenu(),()=>fbBulkEditor(),'Add bulk items');g.dataset.dmFnbAction='1';top.append(g);}
  return out;};

@@ -328,3 +328,34 @@
 .dm-companion-fields{padding:4px 14px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dm-companion-fields>label{font-size:13px;display:flex;flex-direction:column;gap:5px}
 @media(max-width:520px){.dm-companion-fields{grid-template-columns:1fr}}
+
+/* 31 Dec UI hotfix — one vertical scroller per register, no competing sticky header groups. */
+@media screen {
+ #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead,
+ #v2Modal :is(.dm-interactive-grid,.dm-data-grid)>thead,
+ #userAccessModal .dm-interactive-grid>thead{position:static!important;top:auto!important;z-index:auto!important}
+ #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th,
+ #v2Modal :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th,
+ #userAccessModal .dm-interactive-grid>thead>tr>th{position:sticky!important;top:0!important;z-index:10!important;background:var(--dm-grid-head)!important}
+ #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-pin-action,.dm-grid-actions,.dm-grid-identifier){z-index:14!important}
+ #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])),
+ #v2Modal :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])),
+ #userAccessModal .dm-interactive-grid>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])){left:0!important;z-index:16!important;background:var(--dm-grid-head)!important}
+ #appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-action-cell,.dm-grid-actions,.dm-grid-pin-action){left:auto!important;right:auto!important;z-index:10!important}
+}
+#loginScreen #signupFormBox .dm-auth-form{--dm-signup-label-gap:6px;--dm-signup-field-gap:12px;--dm-signup-control-height:42px}
+#loginScreen #signupFormBox .dm-auth-form>label,
+#loginScreen #signupFormBox .dm-auth-form .dm-person-fields>div>label{font-size:13px!important;font-weight:600;line-height:18px!important;min-height:18px;margin:0 0 var(--dm-signup-label-gap)!important}
+#loginScreen #signupFormBox .dm-auth-form label .dm-required{position:relative;vertical-align:baseline!important;top:-.25em;line-height:0!important}
+#loginScreen #signupFormBox .dm-auth-form>input,
+#loginScreen #signupFormBox .dm-auth-form .dm-auth-password>input,
+#loginScreen #signupFormBox .dm-auth-form .dm-person-fields>div>input{height:var(--dm-signup-control-height)!important;box-sizing:border-box}
+#loginScreen #signupFormBox .dm-auth-form>input,
+#loginScreen #signupFormBox .dm-auth-form .dm-auth-password,
+#loginScreen #signupFormBox .dm-auth-form .dm-person-fields{margin:0 0 var(--dm-signup-field-gap)!important}
+#loginScreen #signupFormBox .dm-auth-form .dm-person-fields{column-gap:10px;row-gap:var(--dm-signup-field-gap);align-items:start}
+@media(max-height:760px){#loginScreen #signupFormBox .dm-auth-form{--dm-signup-label-gap:4px;--dm-signup-field-gap:10px;--dm-signup-control-height:40px}}
+#appShell .dm-excel-upload-button{white-space:nowrap;min-height:33px}
+#appShell #page-bookings>.d-flex:first-child{flex-wrap:wrap;gap:8px}
+#appShell #page-bookings>.d-flex:first-child>.d-flex{flex-wrap:wrap}
+#appShell .fb-top>.dm-header-actions{flex-wrap:wrap}

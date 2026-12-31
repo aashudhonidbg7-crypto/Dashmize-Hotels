@@ -7,7 +7,7 @@ const selector='#appShell :is(.dm-register-scroll,.fb-table,.dm-tax-table,.booki
 const control='button,a,input,select,textarea,label,[contenteditable=true],[role=button]';
 let selected=null;
 const scrollContainers=new WeakSet();
-const scrollSelector='.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap,.table-responsive,#page-guests>.panel,#page-bookings>.panel';
+const scrollSelector='.dm-register-scroll,.fb-table,.dm-tax-table,.booking-file-table,.dm-police-table,.dm-ops-table-wrap,.exp-register,.guest-table-wrap,.booking-table-wrap,.table-responsive,#page-guests>.panel,#page-bookings>.panel,.dm-table-scroll';
 function enableGridScroll(table){
  const scroller=table.closest?.(scrollSelector);
  if(!scroller||scrollContainers.has(scroller))return;

@@ -225,7 +225,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/44-approved-consistency.css?v=20261229-grid1">
 <link rel="stylesheet" href="assets/css/45-grid-and-workflow.css?v=20261229-workflow2">
 <link rel="stylesheet" href="assets/css/46-workspace-refinements.css?v=20261230-ai1">
-<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=20261231-next-rc1">
+<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=20261231-ui-hotfix1">
 </head>
 <body>
 <div id="dmResumeScreen" role="status" aria-live="polite"><div class="dm-resume-spinner" aria-hidden="true"></div><span>Loading...</span><button id="dmResumeRetry" class="btn btn-outline-primary" hidden onclick="location.reload()">Retry</button></div>
@@ -494,7 +494,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="page-bookings" class="page">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="fw-bold mb-0">Bookings</h4>
-        <div class="d-flex gap-2"><div class="btn-group"><button class="btn btn-primary" onclick="openBulkBooking(false)"><i class="bi bi-upload"></i> Upload</button><button class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="Upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="openBulkBooking(true)"><i class="bi bi-scissors"></i> Split GRC / Register<br><small>One document, multiple bookings</small></button></li><li><button class="dropdown-item" onclick="dmOpenExcelImport('booking')"><i class="bi bi-file-earmark-spreadsheet"></i> Import Excel / CSV</button></li></ul></div><button class="btn btn-outline-secondary" onclick="openChannels()">Online Bookings</button><button class="btn-brand" id="addBookingBtn" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="resetBookingForm()"><i class="bi bi-plus-lg"></i> New Booking</button></div>
+        <div class="d-flex gap-2"><div class="btn-group"><button class="btn btn-primary" onclick="openBulkBooking(false)"><i class="bi bi-upload"></i> Upload</button><button class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="Upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="openBulkBooking(true)"><i class="bi bi-scissors"></i> Split GRC / Register<br><small>One document, multiple bookings</small></button></li></ul></div><button type="button" id="dmBookingExcelUpload" class="btn btn-outline-secondary dm-excel-upload-button" onclick="dmOpenExcelImport('booking')"><i class="bi bi-file-earmark-spreadsheet"></i> Upload Excel</button><button class="btn btn-outline-secondary" onclick="openChannels()">Online Bookings</button><button class="btn-brand" id="addBookingBtn" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="resetBookingForm()"><i class="bi bi-plus-lg"></i> New Booking</button></div>
       </div>
       <!-- BOOKINGS: unified register toolbar -->
       <div class="booking-register-toolbar" id="bookingTools">
@@ -517,7 +517,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="guest-footer booking-footer"><label>Rows per page <select id="bookingSize" onchange="bookingPage=0;renderBookings()"><option selected>50</option><option>100</option><option>300</option><option>500</option></select></label><span id="bookingRange"></span><button class="btn btn-light" id="bookingPrev" onclick="bookingPage--;renderBookings()"><i class="bi bi-chevron-left"></i></button><button class="btn btn-light" id="bookingNext" onclick="bookingPage++;renderBookings()"><i class="bi bi-chevron-right"></i></button></div>
     </div>
 
-    <div id="page-fnb" class="page"><section class="fb-shell"><div class="fb-top"><h4>Food &amp; Beverage</h4><div><div class="btn-group"><button id="fbUploadTop" class="btn btn-outline-secondary" onclick="fbUploadOpen()"><i class="bi bi-upload"></i> Upload KOT</button><button id="dmKotImportToggle" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="KOT upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="dmOpenExcelImport('kot')">Import Excel / CSV</button></li></ul></div> <button id="fbAddOrder" class="btn btn-primary" onclick="fbOpen()">+ Add Order</button></div></div><div id="fbStats" class="fb-stats"></div><div id="fbTabs" class="fb-tabs"></div><div id="fbContent" class="fb-content"></div></section></div>
+    <div id="page-fnb" class="page"><section class="fb-shell"><div class="fb-top"><h4>Food &amp; Beverage</h4><div><button id="fbUploadTop" class="btn btn-outline-secondary" onclick="fbUploadOpen()"><i class="bi bi-upload"></i> Upload KOT</button> <button type="button" id="dmKotExcelUpload" class="btn btn-outline-secondary dm-excel-upload-button" onclick="dmOpenExcelImport('kot')"><i class="bi bi-file-earmark-spreadsheet"></i> Upload Excel</button> <button id="fbAddOrder" class="btn btn-primary" onclick="fbOpen()">+ Add Order</button></div></div><div id="fbStats" class="fb-stats"></div><div id="fbTabs" class="fb-tabs"></div><div id="fbContent" class="fb-content"></div></section></div>
     <div id="page-billing" class="page">
       <div class="dm-bill-title"><h4>Billing &amp; Checkout</h4></div>
       <div id="dmBillingHome">
@@ -1059,7 +1059,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/02-core-auth-state.js?v=20261230-1"></script>
 <script src="assets/js/03-organisation-payments-whatsapp.js?v=20261228-auth3"></script>
 <script src="assets/js/04-expenses-core.js?v=20261228-auth3"></script>
-<script src="assets/js/05-permissions.js?v=20261228-otp4"></script>
+<script src="assets/js/05-permissions.js?v=20261231-ui-hotfix1"></script>
 <script src="assets/js/06-dashboard.js?v=20261230-release2"></script>
 <script src="assets/js/07-rooms-core.js?v=20261228-auth3"></script>
 <script src="assets/js/08-guests-core.js?v=20261228-auth3"></script>
@@ -1083,7 +1083,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/17-housekeeping-automation.js?v=20261228-auth3"></script>
 
 
-<script src="assets/js/18-table-layout.js?v=20261228-auth3"></script>
+<script src="assets/js/18-table-layout.js?v=20261231-ui-hotfix1"></script>
 <script src="assets/js/19-guests-register.js?v=20261231-next-rc1"></script>
 <!-- Guest module: typography, register layout and profile drawer -->
 
@@ -1182,14 +1182,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/55-live-booking-documents.js?v=20261230-universal1"></script>
 <script src="assets/js/56-approved-ui.js?v=20261230-universal1"></script>
 <script src="assets/js/57-upload-flow.js?v=20261230-universal1"></script>
-<script src="assets/js/58-grid-and-workflow.js?v=20261231-next-rc1"></script>
+<script src="assets/js/58-grid-and-workflow.js?v=20261231-ui-hotfix1"></script>
 <script src="assets/js/59-document-viewer.js?v=20261230-1"></script>
-<script src="assets/js/60-universal-workspace.js?v=20261231-next-rc1"></script>
+<script src="assets/js/60-universal-workspace.js?v=20261231-ui-hotfix1"></script>
 <script src="assets/js/61-bulk-editor.js?v=20261231-next-rc1"></script>
 <script src="assets/js/62-form-standards.js?v=20261230-universal1"></script>
 <script src="assets/js/63-bank-reconciliation.js?v=20261231-ui1"></script>
 <script src="assets/js/64-gstr2b-reconciliation.js?v=20261230-gst2"></script>
-<script src="assets/js/65-excel-import.js?v=20261231-rc1"></script>
+<script src="assets/js/65-excel-import.js?v=20261231-ui-hotfix1"></script>
 <script src="assets/js/66-booking-charges.js?v=20261231-rc1"></script>
 </body>
 </html>

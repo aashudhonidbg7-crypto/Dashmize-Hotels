@@ -10,6 +10,7 @@ function applyPermissionsToUI() {
   toggleEl('roomMasterBtn', can('rooms','create') || can('rooms','edit') || can('rooms','delete'));
   toggleEl('dmGuestCreateGroup', can('guests','create'));
   toggleEl('addBookingBtn', can('bookings','create'));
+  toggleEl('dmBookingExcelUpload', can('bookings','create'));
   const firstAllowed = ['dashboard','rooms','guests','bookings','billing','expenses','reports'].find(m => can(m,'view'));
   if (firstAllowed && !can('dashboard','view')) showPage(firstAllowed);
 }

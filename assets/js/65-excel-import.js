@@ -42,11 +42,11 @@ function build(kind,rows,fields,now=localDay()){
  return records;
 }
 window.dmBuildExcelImport=(kind,rows,now)=>build(kind,rows,kind==='booking'?booking:kot,now);
-window.dmOpenExcelImport=kind=>{
+window.dmOpenExcelImport=(kind,staffContext=null)=>{
  if(!['booking','kot'].includes(kind))return;
- const module=kind==='booking'?'bookings':'fnb',fields=kind==='booking'?booking:kot,hotel=DB_KEY,actor=currentUser?.username;
- if(!can(module,'create'))return showToast('Permission denied.',true);
- const active=()=>DB_KEY===hotel&&currentUser?.username===actor&&can(module,'create');
+ const module=kind==='booking'?'bookings':'fnb',fields=kind==='booking'?booking:kot,hotel=staffContext?.hotel||DB_KEY,actor=staffContext?window.dmStaffUserId:currentUser?.username;
+ const active=()=>staffContext?!!actor&&staffContext.root.isConnected&&staffContext.root.classList.contains('active')&&staffContext.root.dataset.dmStaffModule===module&&window.dmStaffHotelId===hotel&&window.dmStaffUserId===actor&&staffContext.perms.includes('view')&&staffContext.perms.includes('create'):!!hotel&&DB_KEY===hotel&&currentUser?.username===actor&&can(module,'create');
+ if(!active())return showToast('Permission denied.',true);
  const d=el('dialog','dm-ops-dialog dm-excel-review'),f=el('form'),head=el('header','dm-dialog-heading'),title=el('h5','',kind==='booking'?'Import bookings from Excel':'Import KOTs from Excel'),close=el('button','btn btn-light','×');close.type='button';close.setAttribute('aria-label','Close');head.append(title,close);
  const body=el('div','dm-ops-fields'),note=el('p','small text-muted',kind==='booking'?'Upload new confirmed bookings only. Existing rooms are matched by room number. Historical stays and invoices are not posted by this import.':'Upload current pending KOTs, one row per item. Rows with the same KOT reference are grouped. Historical and paid orders are not posted by this import.');
  const source=el('input','form-control');source.required=true;source.maxLength=100;source.placeholder='Name of your previous software';const sourceLabel=el('label','dm-ops-field','Source software');sourceLabel.append(el('span','text-danger',' *'),source);
@@ -78,8 +78,23 @@ window.dmOpenExcelImport=kind=>{
   if(new TextEncoder().encode(JSON.stringify(payload)).length>28000){errors.textContent='Split this import into smaller batches.';return;}
   lock(true);if(!await dashmizeDeleteConfirm('Import '+records.length+' '+(kind==='booking'?'bookings':'KOTs')+'?','Records will be created together after server validation. No historical payments or invoices will be posted.')){if(d.isConnected)lock(false);return;}
   if(!active()||!d.isConnected){if(d.isConnected)lock(false);return;}
-  try{const result=await dmCoreCommand(kind==='booking'?'booking.excel_import':'fnb.excel_import',payload,hotel);showToast(result.count+' records imported.');d.close();if(kind==='booking')dmCoreView(()=>renderBookings());else{await dmReloadFnb(true);fbRender();}}catch(e){uncertain=!!e.uncertain||!!e.acknowledged||!!e.reported;errors.textContent=e.userSafe?e.message:'Import not confirmed. Check the register before retrying.';}finally{if(d.isConnected)lock(false);}
+  try{const result=await dmCoreCommand(kind==='booking'?'booking.excel_import':'fnb.excel_import',payload,hotel);showToast(result.count+' records imported.');d.close();if(staffContext){if(active())showPage(module);}else if(kind==='booking')dmCoreView(()=>renderBookings());else{await dmReloadFnb(true);fbRender();}}catch(e){uncertain=!!e.uncertain||!!e.acknowledged||!!e.reported;errors.textContent=e.userSafe?e.message:'Import not confirmed. Check the register before retrying.';}finally{if(d.isConnected)lock(false);}
  };
  d.showModal();
+};
+
+// Staff workspaces deliberately do not load the owner snapshot.
+const staffPanel=window.dmCoreStaffPanel;
+if(staffPanel)window.dmCoreStaffPanel=(host,hotel,rpc,choose,logout,module)=>{
+ const out=staffPanel(host,hotel,rpc,choose,logout,module);
+ if(['bookings','fnb'].includes(module)){
+  const perms=hotel.permissions?.[module]||[];
+  if(perms.includes('view')&&perms.includes('create')){
+   const b=el('button','btn btn-outline-secondary btn-sm dm-excel-upload-button','Upload Excel');
+   b.type='button';b.id='dmStaffExcelUpload';b.onclick=()=>window.dmOpenExcelImport(module==='bookings'?'booking':'kot',{hotel:hotel.id,root:host,perms:[...perms]});
+   const heading=host.querySelector(':scope > h4');if(heading)heading.after(b);else host.prepend(b);
+  }
+ }
+ return out;
 };
 })();
