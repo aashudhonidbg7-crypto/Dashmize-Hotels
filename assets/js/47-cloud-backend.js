@@ -55,13 +55,14 @@
     if(!d){d=el('dialog','','dm-support-dialog');d.id='dmSupportDialog';document.body.append(d);}
     const headings={'invoice.issue':'Tax invoice could not be generated','Generate invoice':'Tax invoice could not be generated','Invoice preview':'Invoice preview could not be loaded','View invoice':'Invoice could not be opened','Download invoice':'Invoice PDF could not be downloaded','booking.complete':'Past stay could not be recorded','booking.checkout':'Guest checkout could not be completed','booking.checkin':'Guest check-in could not be completed','booking.create':'Booking could not be created','booking.edit':'Booking could not be updated','gst.reconcile':'GST reconciliation could not be completed','bank.reconcile':'Bank reconciliation could not be completed','login':'Sign-in could not be completed','signup':'Account could not be created'};
     const [entity,action]=String(context).split('.'),generic=({room:'Room',guest:'Guest',expense:'Expense',vendor:'Vendor',purchase:'Procurement',stock:'Stock',fnb:'F&B',payment:'Payment',booking:'Booking',invoice:'Invoice',gst:'GST reconciliation',bank:'Bank reconciliation'})[entity];
-    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',headings[context]||(generic?generic+' '+(action==='create'?'creation':action==='edit'?'update':'operation')+' could not be completed':'Operation could not be completed')));
+    d.replaceChildren(el('div','!','dm-support-icon'),el('h3',options.acknowledged?'Saved, but records could not refresh':headings[context]||(generic?generic+' '+(action==='create'?'creation':action==='edit'?'update':'operation')+' could not be completed':'Operation could not be completed')));
     if(options.booking&&options.confirmed)d.append(el('p','Booking '+options.booking+' remains pending for invoicing.','dm-support-detail'));
     if(detail)d.append(el('p',detail,'dm-support-detail'));
     const reason=options.reason||userError(error);
     if(reason){const p=el('p','','dm-support-detail');p.append(el('strong','Reason: '),document.createTextNode(reason));d.append(p);}
     d.append(el('p','Review the relevant details or contact support.','dm-support-detail'),el('p','Reference: '+reference,'dm-support-reference'));
     if(headings[context]==='Tax invoice could not be generated'&&/GST registration|GSTIN|tax policy/i.test(reason||'')&&currentUser?.role==='Owner')d.append(button('Review GST settings',()=>{d.close();window.dmCoreTaxConfig();},'btn btn-outline-primary me-2'));
+    if(options.reload)d.append(button('Refresh records',()=>{d.close();location.reload();},'btn btn-outline-primary me-2'));
     d.append(button('Close',()=>d.close(),'btn btn-primary'));
     if(!d.open)d.showModal();
   };
@@ -180,20 +181,28 @@
     if(pendingInvitation)for(const inv of identity.invitations)p.append(button('Join '+inv.hotel+' · '+inv.role,()=>openInviteSetup(inv,false),'btn btn-outline-primary d-block w-100 mb-2'));
     p.append(button('Sign out',doLogout,'btn btn-outline-secondary'));
   }
+  // A rejected preflight must not look like a database rejection.
+  const blockedCommand=(message,code='DM_CLIENT_BLOCKED')=>Object.assign(new Error(message),{userSafe:true,code});
   // Core commands are server transactions. Do not report success before an acknowledged RPC.
   window.dmCoreCommand=async(action,input,hotelId=DB_KEY)=>{
-    if(!client||!hotelId||commandBusy||uncertainCommand)throw Error('Another operation is pending or requires a refresh.');
+    if(!client||!hotelId)throw blockedCommand('Your hotel session is not ready. Refresh and sign in again if needed.','DM_SESSION_NOT_READY');
+    if(uncertainCommand)throw blockedCommand('A previous operation needs confirmation. Refresh and check the saved records before trying again.','DM_PREVIOUS_UNCERTAIN');
+    if(commandBusy)throw blockedCommand('Another save is in progress. Wait for it to finish, then try again.','DM_COMMAND_BUSY');
+    if(failure)throw blockedCommand('A workspace settings save was interrupted. Resolve or reload those settings before trying again.','DM_SETTINGS_SAVE_BLOCKED');
     const ownerPortal=ready&&active&&hotelId===DB_KEY;
-    commandBusy=true;
     const requestId=crypto.randomUUID();
     const args={p_hotel:hotelId,p_request:requestId,p_action:action,p_input:input};
+    commandBusy=true;
+    let acknowledged=false;
     try {
-      if(ownerPortal)await flush();
+      if(ownerPortal){
+        try{await flush();}catch(e){throw blockedCommand('Workspace settings could not be saved. Resolve the settings save or reload before trying again.','DM_SETTINGS_SAVE_BLOCKED');}
+      }
       let result;
       // An HTTP/transport interruption may mean the server committed. Retry only with the SAME key.
       for(let attempt=0;attempt<2;attempt++){
         let response;try{response=await client.rpc('dm_core_command',args);}catch{response=null;}
-        if(response&&!response.error){result=response.data;break;}
+        if(response&&!response.error){result=response.data;acknowledged=true;break;}
         const e=response?.error;
         if(e?.code&&/^[0-9A-Z]{5}$/.test(e.code)&&!e.code.startsWith('08'))fail(e);
         if(attempt===1){uncertainCommand=args;throw Error('Connection interrupted. Operation status is uncertain. Reload your workspace before any new action.');}
@@ -203,7 +212,7 @@
         try{
           const data=await rpc('dm_get_workspace',{p_hotel:hotelId});
           revision=data.revision;DB={...loadDB(),...data.data,users:data.users};
-          const wasReady=ready;ready=false;DB=migrateDB(DB);ready=wasReady;roomSnapshot=clone(DB.rooms);
+          const wasReady=ready;ready=false;try{DB=migrateDB(DB);}finally{ready=wasReady;}roomSnapshot=clone(DB.rooms);
           lastSaved=payload(DB);canonicalCore=clone(Object.fromEntries(coreKeys.map(k=>[k,DB[k]])));legacyBaseline=clone(Object.fromEntries(legacyKeys.map(k=>[k,DB[k]??loadDB()[k]])));
           currentUser=DB.users.find(u=>u.userId===identity.profile.id&&dmUserIsActive(u));
           if(!currentUser||currentUser.role!=='Owner')throw Error('Hotel access changed.');
@@ -212,11 +221,11 @@
       if(action==='invoice.issue'&&result?.id&&typeof window.dmSendInvoiceEmail==='function')void Promise.resolve().then(()=>window.dmSendInvoiceEmail(hotelId,Number(result.id))).catch(()=>{});
       return result;
     }catch(e){
-      const safe=userError(e);
+      const safe=e.userSafe?e.message:userError(e);
       const invoice=action==='invoice.issue',booking=invoice&&ownerPortal?DB.bookings.find(b=>Number(b.id)===Number(input.bookingId)):null;
-      if(safe&&!invoice){const err=new Error(safe);err.userSafe=true;throw err;}
-      const detail=uncertainCommand?'The operation could not be confirmed. Refresh and check your records before retrying.':'';
-      window.dmSupportError(e,action,requestId,detail,{booking:booking?dmBookingReference(booking):null,confirmed:!!(booking&&safe&&!uncertainCommand&&!/already exists/i.test(safe)),reason:safe});const err=new Error(detail||safe||'Kindly contact our support team.');err.reported=true;err.uncertain=!!uncertainCommand;throw err;
+      if(safe&&!invoice){const err=new Error(safe);err.userSafe=true;err.code=e.code;throw err;}
+      const detail=uncertainCommand?(acknowledged?'The server confirmed the save, but the workspace could not refresh. Reload to see your saved records. Do not submit the same transaction again.':'The operation could not be confirmed. Refresh and check your records before retrying.'):'';
+      window.dmSupportError(e,action,requestId,detail,{booking:booking?dmBookingReference(booking):null,confirmed:!!(booking&&safe&&!uncertainCommand&&!/already exists/i.test(safe)),reason:safe,acknowledged,reload:!!uncertainCommand});const err=new Error(detail||safe||'Kindly contact our support team.');err.reported=true;err.uncertain=!!uncertainCommand;err.acknowledged=acknowledged;throw err;
     }finally{commandBusy=false;}
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);

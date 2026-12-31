@@ -9,16 +9,20 @@ const hotel={id:'hotel-1',role:'Owner',name:'Test Hotel'};
 const member={userId:owner.id,username:owner.email,role:'Owner',name:'Test User'};
 let mockHotels=null,mockInvitations=[];
 let otpRequests=0,provisionCalls=0,signups=0,resends=0,verifications=0,resets=0,lastPane='';
-let session=null, saved=null, conflict=false, revision=0, rooms=[], commandCalls=[], committed=new Map(), lostOnce=true;
+let session=null, saved=null, conflict=false, revision=0, rooms=[], bookings=[], commandCalls=[], committed=new Map(), lostOnce=true, holdCommand=null, failRefresh=false;
 const client={auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user:owner}}),signInWithPassword:async({password})=>password==='TestPass1!'?(session={user:owner},{data:{session}}):password==='Unverified1!'?({error:{message:'Email not confirmed',code:'email_not_confirmed'}}):({error:{message:'Invalid login',code:'invalid_credentials'}}),signInWithOtp:async({email,options})=>{assert.equal(email,owner.email);assert.equal(options.shouldCreateUser,false);otpRequests++;return {data:{session:null}}},signUp:async()=>{signups++;return {data:{session:null,user:owner}}},resend:async()=>{resends++;return {data:{}}},verifyOtp:async({token_hash,token})=>{verifications++;return (token_hash==='valid'||token==='123456')?(session={user:owner},{data:{session,user:owner}}):{error:{code:'otp_expired',message:'Expired'}}},resetPasswordForEmail:async()=>({data:{}}),updateUser:async()=>{resets++;return {data:{user:owner}}},signOut:async()=>{session=null;return {data:{}}},onAuthStateChange(){},},rpc:async(name,args)=>{
  if(name==='dm_bootstrap')return {data:{profile:{id:owner.id},hotels:mockHotels??(provisionCalls?[hotel]:[]),invitations:mockInvitations}};
  if(name==='dm_provision_first_hotel'){assert.equal(args.p_name,hotel.name);assert.equal(++provisionCalls,1);return {data:hotel.id};}
  if(name==='dm_accept_invite'){assert.ok(mockInvitations.some(i=>i.id===args.p_invite));const invite=mockInvitations.find(i=>i.id===args.p_invite);mockInvitations=[];mockHotels=[{id:invite.hotelId,role:invite.role,name:invite.hotel}];return {data:invite.hotelId};}
  if(name==='dm_update_profile_field')return {data:null};
- if(name==='dm_get_workspace')return {data:{revision,data:{settings:{legalName:(mockHotels??[hotel]).find(h=>h.id===args.p_hotel)?.name??hotel.name},rooms:JSON.parse(JSON.stringify(rooms))},users:[member]}};
+ if(name==='dm_get_workspace'){if(failRefresh)return {error:{code:'P0001',message:'Refresh failed'}};return {data:{revision,data:{bookings:JSON.parse(JSON.stringify(bookings)),settings:{legalName:(mockHotels??[hotel]).find(h=>h.id===args.p_hotel)?.name??hotel.name},rooms:JSON.parse(JSON.stringify(rooms))},users:[member]}};}
  if(name==='dm_save_core_settings'){await new Promise(r=>setTimeout(r,5));if(conflict)return {error:{message:'Workspace revision conflict'}};assert.equal(args.p_revision,revision);saved=args.p_settings;return {data:{revision:++revision}};}
  if(name==='dm_core_command'){
   commandCalls.push(args.p_request);if(committed.has(args.p_request))return {data:committed.get(args.p_request)};
+  if(args.p_action==='booking.create'){
+   if(holdCommand)await holdCommand;
+   const result={id:bookings.length+1,revision:++revision};bookings.push({id:result.id,...args.p_input});committed.set(args.p_request,result);return {data:result};
+  }
   if(args.p_action!=='room.create')return {error:{code:'P0001',message:'Rejected'}};
   const id=rooms.length+1;rooms.push({id,number:args.p_input.number});const result={id,revision:++revision};committed.set(args.p_request,result);
   if(lostOnce){lostOnce=false;throw Error('Network interrupted after commit');}
@@ -46,11 +50,25 @@ ctx.window=ctx;vm.createContext(ctx);const core=fs.readFileSync(path.join(__dirn
  const result=await ctx.dmCoreCommand('room.create',{number:'101'});assert.equal(result.id,1);
  assert.equal(ctx.DB.rooms.length,1);assert.equal(commandCalls.length,2);assert.equal(commandCalls[0],commandCalls[1]);assert.equal(rooms.length,1);
  await assert.rejects(ctx.dmCoreCommand('room.invalid',{}),/contact our support team/);
+ // Report the actual preflight blocker rather than a generic booking.save popup.
+ const before=commandCalls.length;
+ let release;holdCommand=new Promise(resolve=>{release=resolve;});
+ const booking=ctx.dmCoreCommand('booking.create',{roomId:1,guestId:1});
+ await assert.rejects(ctx.dmCoreCommand('booking.create',{roomId:1,guestId:1}),e=>e.userSafe&&/Another save is in progress/.test(e.message));
+ release();await booking;holdCommand=null;
+ assert.equal(commandCalls.length,before+1);assert.equal(ctx.DB.bookings.length,1);
+ // A real preflight problem must not be interpreted as a new server request.
+ await assert.rejects(ctx.dmCoreCommand('booking.create',{},''),e=>e.userSafe&&/session is not ready/.test(e.message));
+
  ctx.DB.settings.legalName='New name';ctx.dmCloudQueueSave(ctx.DB);await new Promise(r=>setTimeout(r,50));
- assert.equal(saved.legalName,'New name');assert(!Object.hasOwn(saved,'rooms'));assert.equal(revision,2);
+ assert.equal(saved.legalName,'New name');assert(!Object.hasOwn(saved,'rooms'));assert.equal(revision,3);
  ctx.DB.fnb.orders=[{id:'bad'}];assert.throws(()=>ctx.dmCloudQueueSave(ctx.DB),/preview module/);
- conflict=true;ctx.DB.settings.legalName='Conflict';ctx.dmCloudQueueSave(ctx.DB);await new Promise(r=>setTimeout(r,40));assert.equal(revision,2);
+ conflict=true;ctx.DB.settings.legalName='Conflict';ctx.dmCloudQueueSave(ctx.DB);await new Promise(r=>setTimeout(r,40));assert.equal(revision,3);
  assert.throws(()=>ctx.dmCloudQueueSave(ctx.DB),/paused/);
+ const blockedCount=commandCalls.length;
+ await assert.rejects(ctx.dmCoreCommand('booking.create',{roomId:1}),e=>e.userSafe&&/settings save was interrupted/.test(e.message));
+ assert.equal(commandCalls.length,blockedCount);
+
  // Exercise the unconsumed link states in an isolated VM; no real tokens are used.
  async function linkContext(query){
    session=null;elements.clear();lastPane='';
@@ -99,6 +117,16 @@ ctx.window=ctx;vm.createContext(ctx);const core=fs.readFileSync(path.join(__dirn
  get('dmInviteName').value='Test User';await get('dmInviteAcceptForm').listeners.submit({preventDefault:noop});await new Promise(r=>setTimeout(r,10));
  assert.equal(mockInvitations.length,0);assert.equal(test.DB_KEY,'hotel-invited');assert.equal(test.currentUser.userId,owner.id);
  assert.equal(provisionCalls,beforeProvision);mockHotels=null;mockInvitations=[];
+ // A committed booking with a failed read-back must not be presented as unsaved.
+ mockHotels=[hotel];mockInvitations=[];
+ test=await linkContext('');await login(test);
+ failRefresh=true;
+ await assert.rejects(test.dmCoreCommand('booking.create',{roomId:1,guestId:1}),e=>e.reported&&e.uncertain&&e.acknowledged&&/server confirmed the save/.test(e.message));
+ const failedRefreshCount=commandCalls.length;
+ await assert.rejects(test.dmCoreCommand('booking.create',{roomId:1,guestId:1}),e=>e.userSafe&&/previous operation needs confirmation/.test(e.message));
+ assert.equal(commandCalls.length,failedRefreshCount);
+ failRefresh=false;
+ console.log('PASS: booking preflight blockers, normal save, acknowledged-but-refresh-failed handling and no unsafe duplicate retry.');
  console.log('PASS: verified account accepts pending invitation without email, no automatic hotel creation or acceptance.');
  console.log('PASS: multi-hotel login, pending invitation does not block login, remembered hotel, explicit switch and stale preference fallback.');
  console.log('PASS: signup OTP, resend cooldown, incorrect OTP, owner provisioning before confirmation, password reset OTP, legacy links, and login (mock Auth/RPC).');

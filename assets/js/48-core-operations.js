@@ -88,10 +88,13 @@
    const advance=paise(val('b_advanceAmount'));
    if(editingBookingId){input.id=editingBookingId;const original=DB.bookings.find(b=>b.id===editingBookingId);if(advance!==paise(original?.advanceAmount||0)){bookingMessage('Record advances as separate receipts.');return false;}}
    else if(advance){input.advancePaise=advance;input.advanceMode=val('b_advancePaymentMode')||'Cash';input.advanceReference=reference;if(input.advanceMode!=='Cash'&&!reference.trim()){bookingMessage('Enter the payment reference.');return false;}}
+   const isEdit=!!editingBookingId,action=isEdit?'booking.edit':'booking.create';
    bookingBusy=true;const button=get('confirmBookingBtn'),label=button.textContent;button.disabled=true;button.textContent='Saving…';
+   let savedOnServer=false,needsRefresh=false;
    try{
-     const isEdit=!!editingBookingId;
-     const result=await window.dmCoreCommand(isEdit?'booking.edit':'booking.create',input);
+     if(typeof window.dmCoreCommand!=='function')throw Object.assign(new Error('Booking service is not ready. Refresh the page and try again.'),{userSafe:true});
+     const result=await window.dmCoreCommand(action,input);
+     savedOnServer=true;
      const saved=DB.bookings.find(row=>row.id===Number(result.id));
      const modal=get('bookingModal');
      const announce=()=>{if(isEdit){showToast('Reservation updated successfully.');return;}
@@ -109,10 +112,21 @@
 
      };
      if(modal.classList.contains('show')){modal.addEventListener('hidden.bs.modal',announce,{once:true});close('bookingModal');}else announce();
-     try{rerender();}catch(e){window.dmSupportError(e,'booking.refresh',undefined,'Reservation saved. Refresh to see the booking.');}
+     try{rerender();}catch(e){window.dmSupportError(e,'booking.refresh',undefined,'Reservation saved. Refresh to see the booking.',{acknowledged:true});}
      return !!result;
-   }catch(e){if(e.userSafe)bookingMessage(e.message);else if(!e.reported)window.dmSupportError(e,'booking.save');return false;}
-   finally{bookingBusy=false;button.textContent=label;button.disabled=false;}
+   }catch(e){
+     needsRefresh=savedOnServer||!!e.uncertain||!!e.acknowledged;
+     if(savedOnServer||e.acknowledged){
+       bookingMessage('Booking saved. Refresh the workspace to view it; do not submit it again.');
+       if(!e.reported)window.dmSupportError(e,'booking.refresh',undefined,'Booking saved. Refresh the workspace to see it.',{acknowledged:true});
+     }else if(e.userSafe){
+       bookingMessage(e.message);
+       if(String(e.code||'').startsWith('DM_'))window.dmSupportError(e,action,undefined,'',{reason:e.message,reload:['DM_SESSION_NOT_READY','DM_PREVIOUS_UNCERTAIN'].includes(e.code)});
+     }
+     else if(!e.reported)window.dmSupportError(e,action,undefined,'The booking could not be submitted. Please check the booking register before retrying.');
+     return false;
+   }
+   finally{bookingBusy=false;button.textContent=needsRefresh?'Refresh to check booking':label;button.disabled=needsRefresh||savedOnServer;}
   }catch(e){bookingMessage(e.message);return false;}
  }
  saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
