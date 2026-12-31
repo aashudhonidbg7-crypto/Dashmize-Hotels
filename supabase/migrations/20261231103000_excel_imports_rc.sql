@@ -259,7 +259,9 @@ begin
   if advance_amt>0 then
    perform dm_private.core_finance(p_hotel,'payment.advance',jsonb_build_object('bookingId',result->'id','amountPaise',advance_amt,'mode',p_input->'advanceMode','reference',coalesce(p_input->'advanceReference','""'::jsonb)));
   end if;
- elsif p_action='booking.edit' then charge_input:=dm_private.booking_charge_input(p_hotel,p_action,p_input-'guestDetails');result:=dm_private.core_ops(p_hotel,p_action,charge_input->'body');
+ elsif p_action='booking.edit' then
+  if not (p_input ? 'guestDetails') and exists(select 1 from dm_private.booking_guest_details where hotel_id=p_hotel and booking_id=bid) then raise exception 'DM_VALIDATION:Reload Dashmize before editing companion guest details.';end if;
+  charge_input:=dm_private.booking_charge_input(p_hotel,p_action,p_input-'guestDetails');result:=dm_private.core_ops(p_hotel,p_action,charge_input->'body');
  elsif split_part(p_action,'.',1) in ('menu','fnb','vendor','expense','stock','purchase','gst','bank') then result:=dm_private.ops_command(p_hotel,p_action,p_input);
  elsif p_action='document.review' then result:=dm_private.booking_document_review(p_hotel,p_input);
  elsif split_part(p_action,'.',1) in ('resource','banquet') then result:=dm_private.resource_command(p_hotel,p_action,p_input);

@@ -1,7 +1,7 @@
--- Run ONLY on an isolated UAT DB after the candidate migration.
+-- Run on an isolated UAT database before deployment; fixtures are rolled back.
 -- All fixture data is removed at the end via the inner exception.
 do $test$
-declare h uuid:=gen_random_uuid();u uuid;room bigint;guest bigint;d date:=(now() at time zone 'Asia/Kolkata')::date;body jsonb; q jsonb; cfg jsonb; req uuid:=gen_random_uuid(); bid bigint; initial_count bigint;
+declare h uuid:=gen_random_uuid();u uuid;room bigint;guest bigint;d date:=(now() at time zone 'Asia/Kolkata')::date;body jsonb; q jsonb; cfg jsonb; req uuid:=gen_random_uuid(); bid bigint; initial_count bigint; blocked boolean; other uuid:=gen_random_uuid();
 begin
  select user_id into u from dm_private.memberships where role='Owner' and active limit 1;
  if u is null then raise exception 'No authenticated test owner';end if;
@@ -21,6 +21,7 @@ begin
   perform public.dm_core_command(h,gen_random_uuid(),'booking.excel_import',body);
   raise exception 'Duplicate wrongly accepted';
  exception when raise_exception then if sqlerrm not like 'DM_VALIDATION:Duplicate%' then raise;end if; end;
+ perform dm_private.core_finance(h,'tax.configure',jsonb_build_object('registration','unregistered','effectiveFrom',make_date(dm_private.food_gst_year(),4,1)));
  perform public.dm_set_food_gst_settings(h,dm_private.food_gst_year(),'unregistered',true);
  perform public.dm_core_command(h,gen_random_uuid(),'menu.create','{"name":"Test tea","category":"Drinks","unit":"Cup","pricePaise":2000,"taxBps":0}');
  body:=jsonb_build_object('sourceSystem','POS','rows',jsonb_build_array(jsonb_build_object('externalId','K01','date',d,'status','pending','label','Table 1','items',jsonb_build_array(jsonb_build_object('name','Test tea','qty',2,'ratePaise',2000,'taxBps',0)))));
@@ -34,6 +35,21 @@ begin
  if (select extra_paise+early_paise from dm_private.core_bookings where hotel_id=h and id=bid)<>125000 then raise exception 'Charge amount mismatch';end if;
  if public.dm_booking_guest_details(h,bid)->0->>'idLast4'<>'1234' then raise exception 'Companion not saved';end if;
  if public.dm_booking_charge_policy(h,bid)->>'arrivalTime'<>'07:15' then raise exception 'Snapshot not saved';end if;
+ begin
+  perform public.dm_core_command(h,gen_random_uuid(),'booking.edit',(body-'guestDetails')||jsonb_build_object('id',bid));
+  raise exception 'Stale booking edit accepted';
+ exception when raise_exception then if sqlerrm not like 'DM_VALIDATION:Reload Dashmize%' then raise;end if;end;
+ insert into dm_private.hotels(id,legal_name,created_by) values(other,'Rollback access check',u);
+ blocked:=false;begin perform public.dm_excel_templates(other,'booking');exception when insufficient_privilege then blocked:=true;end;
+ if not blocked then raise exception 'Cross-hotel template read accepted';end if;
+ blocked:=false;begin perform public.dm_booking_guest_details(other,bid);exception when insufficient_privilege then blocked:=true;end;
+ if not blocked then raise exception 'Cross-hotel companion read accepted';end if;
+ if has_function_privilege('anon','public.dm_excel_templates(uuid,text)','EXECUTE') or has_function_privilege('anon','public.dm_booking_guest_details(uuid,bigint)','EXECUTE') then raise exception 'Anonymous access accepted';end if;
+ update dm_private.memberships set role='Member',permissions='{"bookings":["view"],"fnb":["view"]}' where hotel_id=h and user_id=u;
+ blocked:=false;begin perform public.dm_excel_template_save(h,'booking','Denied','{}');exception when insufficient_privilege then blocked:=true;end;
+ if not blocked then raise exception 'Viewer allowed to save template';end if;
+ blocked:=false;begin perform public.dm_booking_charge_policy_save(h,'{}');exception when insufficient_privilege then blocked:=true;end;
+ if not blocked then raise exception 'Viewer allowed to set charge policy';end if;
  raise exception 'EXCEL_RC_ROLLBACK_OK' using errcode='P0002';
 exception when no_data_found then if sqlerrm<>'EXCEL_RC_ROLLBACK_OK' then raise;end if;
 end $test$;
