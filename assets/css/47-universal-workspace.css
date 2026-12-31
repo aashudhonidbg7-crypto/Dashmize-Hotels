@@ -1,10 +1,10 @@
 /* Universal workspace tokens: operational modules share one grid, palette and spacing. */
 :root{--dm-grid-head:#fcfcfc;--dm-grid-line:#e9ebee;--dm-grid-ink:#252a34;--dm-grid-label:#5c6572;--dm-grid-selected:#f0f1fa;--dm-grid-hover:#f8f9fc;--dm-grid-blue:#35439b;--dm-workspace-inset:22px}
-#appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) {padding-inline:0!important}
-#appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.dm-page-heading,.dm-register-heading,.dm-bill-title,.fb-top,.dm-report-current,.dmv-toolbar,.guest-toolbar,.booking-register-toolbar,.fb-toolbar,.expense-toolbar,.dm-invoice-filters,.dm-invoice-toolbar,.dm-ops-heading,.dm-ops-tabs){padding-inline:var(--dm-workspace-inset)!important}
-#appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.exp-tabs,.fb-tabs,.dmv-tabs){padding-inline:var(--dm-workspace-inset)!important}
-#appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.dm-register-scroll,.guest-table-wrap,.booking-table-wrap,.fb-table,.dm-tax-table,.exp-register,.page#page-guests>.panel,.page#page-bookings>.panel){border-radius:0!important;border-left:0!important;border-right:0!important;margin-inline:0!important;width:100%!important}
-#appShell .main:has(.page.active:is(#page-guests,#page-bookings,#page-fnb,#page-billing,#page-expenses,#page-inventory,#page-procurement,#page-reconciliation,#page-reports,#page-administration)) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-ops-pager){padding-inline:var(--dm-workspace-inset)!important}
+#appShell .main:has(.page.active:not(#page-dashboard,#dmStaffPage[data-dm-staff-module=dashboard])) {padding-inline:var(--dm-workspace-inset)!important}
+#appShell .main:has(.page.active:not(#page-dashboard,#dmStaffPage[data-dm-staff-module=dashboard])) :is(.dm-page-heading,.dm-register-heading,.dm-bill-title,.fb-top,.dm-report-current,.dmv-toolbar,.guest-toolbar,.booking-register-toolbar,.fb-toolbar,.expense-toolbar,.dm-invoice-filters,.dm-invoice-toolbar,.dm-ops-heading,.dm-ops-tabs){padding-inline:0!important}
+#appShell .main:has(.page.active:not(#page-dashboard,#dmStaffPage[data-dm-staff-module=dashboard])) :is(.exp-tabs,.fb-tabs,.dmv-tabs){padding-inline:0!important}
+#appShell .main:has(.page.active:not(#page-dashboard,#dmStaffPage[data-dm-staff-module=dashboard])) :is(.dm-register-scroll,.guest-table-wrap,.booking-table-wrap,.fb-table,.dm-tax-table,.exp-register,.dm-ops-table-wrap,.dm-police-table,.page#page-guests>.panel,.page#page-bookings>.panel){box-sizing:border-box;border:1px solid var(--dm-grid-line)!important;border-radius:8px!important;margin-inline:0!important;width:100%!important;background:#fff}
+#appShell .main:has(.page.active:not(#page-dashboard,#dmStaffPage[data-dm-staff-module=dashboard])) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-ops-pager){padding-inline:0!important}
 #appShell .page:not(#page-dashboard) :is(.dm-register-scroll,.dm-tax-table,.booking-file-table,.fb-table,.exp-register,.dm-ops-table-wrap,.guest-table-wrap,.booking-table-wrap),#appShell :is(#page-guests,#page-bookings)>.panel{min-width:0;overflow:auto!important}
 #appShell .page:not(#page-dashboard) :is(.dmv-register,.dmv-fill,.fb-content,.fb-shell,.dm-billing-register,.dm-tax-register){min-width:0;max-width:100%}
 #appShell :is(.dm-interactive-grid,.dm-data-grid) :is(th,td),#v2Modal :is(.dm-interactive-grid,.dm-data-grid) :is(th,td),#userAccessModal .dm-interactive-grid :is(th,td){
@@ -113,11 +113,11 @@
 #appShell .dm-ops-toolbar{padding:0!important;border:0!important;flex-shrink:0}
 #appShell .dm-ops-tabs{margin-bottom:8px!important;width:100%}
 #appShell .dm-ops-content{padding-top:0!important;min-height:0;display:flex;flex-direction:column;flex:1;overflow:hidden}
-#appShell .dm-ops-dates{padding:0 var(--dm-workspace-inset) 7px;flex-shrink:0}
+#appShell .dm-ops-dates{padding:0 0 7px;flex-shrink:0}
 #v2Modal:has(.booking-upload):not(.dm-compact-upload-active) .modal-dialog{max-width:min(1100px,calc(100vw - 24px))!important}
-#appShell .main:has(#dmStaffPage.active:not([data-dm-staff-module=dashboard])){padding-inline:0!important}
-#appShell #dmStaffPage.active:not([data-dm-staff-module=dashboard]) :is(.dm-page-heading,.dm-ops-tabs,.dmv-toolbar,.dmv-footer){padding-inline:var(--dm-workspace-inset)!important}
-#appShell #dmStaffPage.active:not([data-dm-staff-module=dashboard]) .dm-register-scroll{border-left:0;border-right:0;border-radius:0}
+#appShell .main:has(#dmStaffPage.active:not([data-dm-staff-module=dashboard])){padding-inline:var(--dm-workspace-inset)!important}
+#appShell #dmStaffPage.active:not([data-dm-staff-module=dashboard]) :is(.dm-page-heading,.dm-ops-tabs,.dmv-toolbar,.dmv-footer){padding-inline:0!important}
+#appShell #dmStaffPage.active:not([data-dm-staff-module=dashboard]) .dm-register-scroll{border:1px solid var(--dm-grid-line)!important;border-radius:8px!important}
 /* Generic legacy forms keep their existing field-specific validation and layout. */
 :is(#roomModal,#guestModal,#bookingModal,#userFormModal,#businessSettingsModal) .modal-header{padding:12px 18px!important;flex-shrink:0}
 :is(#roomModal,#guestModal,#bookingModal,#userFormModal,#businessSettingsModal) .modal-body{padding:15px 18px!important}
@@ -160,14 +160,20 @@
 #appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) button{color:#505a68!important}
 #appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer) button:disabled{color:#bdc3cc!important;opacity:1}
 #appShell :is(#page-reconciliation,#dmStaffPage[data-dm-staff-module=reconciliation],#dmStaffPage[data-dm-staff-module=gstReconciliation]).active{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-#appShell .dm-reco-heading{justify-content:flex-start!important;flex-wrap:wrap;gap:12px!important;border-bottom:1px solid var(--dm-grid-line);padding-block:5px 10px}
-#appShell .dm-reco-heading h4{flex-shrink:0}
-#appShell .dm-reco-header-tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-#appShell .dm-reco-header-tab{height:32px;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:5px;padding:5px 10px;background:white;color:var(--dm-grid-label);white-space:nowrap;font-size:13px}
-#appShell .dm-reco-header-tab.active{color:var(--dm-grid-blue);background:#f3f4fa;border-color:#e3e6f2;font-weight:500}
-#appShell .dm-reco-header-tab:hover{background:#f6f7fa}
-#appShell .dm-reco-current{font-size:12px;color:#5c6572;border-left:1px solid #e0e3e6;padding-left:12px}
-#appShell .dm-reco-heading [data-header-actions]{margin-left:auto}
+/* One module heading and a compact, F&B-style navigation strip. */
+#appShell .page:not(#page-dashboard) .dm-reco-heading{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start!important;flex-wrap:nowrap;gap:5px!important;padding-block:0!important;border:0;margin-bottom:10px!important;min-width:0}
+#appShell .dm-reco-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;flex-wrap:wrap}
+#appShell .dm-reco-title-row h4{margin:0!important;flex-shrink:0}
+#appShell .dm-reco-header-tabs{display:flex;align-items:stretch;gap:8px;min-width:0;min-height:37px;flex-wrap:wrap;border-bottom:1px solid var(--dm-grid-line)}
+#appShell .dm-reco-tab-group{display:inline-flex;align-items:stretch;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--dm-grid-label)}
+#appShell .dm-reco-tab-group.active{color:var(--dm-grid-blue);border-bottom-color:var(--dm-grid-blue)}
+#appShell .dm-reco-tab-group :is(.dm-reco-header-tab,.dm-reco-tab-menu){display:inline-flex;align-items:center;justify-content:center;min-height:36px;border:0;background:white;color:inherit;font-size:13px;line-height:1.3;border-radius:0;padding:7px 8px;white-space:nowrap}
+#appShell .dm-reco-tab-group .dm-reco-header-tab{padding-left:10px;padding-right:4px;font-weight:500}
+#appShell .dm-reco-tab-group .dm-reco-tab-menu{padding-left:4px;padding-right:10px}
+#appShell .dm-reco-tab-group button:hover{background:#f7f8fc}
+#appShell .dm-reco-tab-group button:focus-visible{outline:2px solid var(--dm-grid-blue);outline-offset:-3px;border-radius:4px}
+#appShell .dm-reco-current{align-self:center;font-size:12px;font-weight:400;color:var(--dm-grid-label);border-left:1px solid var(--dm-grid-line);padding-left:12px;margin:3px 0;white-space:nowrap}
+#appShell .dm-reco-title-row [data-header-actions]{margin-left:auto}
 #appShell .dm-bank-register{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 #appShell .dm-bank-register>.dmv-register{min-height:0;flex:1}
 #appShell .dm-bank-register .dm-grid-date,#appShell .dm-bank-register .dm-bank-date{min-width:105px;width:112px;max-width:125px;white-space:nowrap}
@@ -205,7 +211,7 @@
 .dm-bank-candidate>input[type=checkbox],.dm-bank-exclude input{accent-color:#35439b;width:15px;height:15px}
 .dm-bank-allocation-total{font-size:13px;font-weight:500;text-align:right}
 .dm-bank-exclude{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dm-grid-label)}
-@media(max-width:640px){#appShell .dm-reco-heading{gap:6px!important}#appShell .dm-reco-heading h4{width:100%}.dm-bank-mapping{grid-template-columns:1fr}.dm-bank-candidate{grid-template-columns:18px minmax(0,1fr) 88px}.dm-bank-dialog .dm-bank-account-row{align-items:stretch;flex-direction:column}.dm-bank-dialog .dm-bank-account-row label{width:100%}}
+@media(max-width:640px){#appShell .dm-reco-heading{gap:6px!important}#appShell .dm-reco-header-tabs{gap:4px}#appShell .dm-reco-current{border-left:0;padding-left:10px;flex-basis:100%;margin-bottom:7px}.dm-bank-mapping{grid-template-columns:1fr}.dm-bank-candidate{grid-template-columns:18px minmax(0,1fr) 88px}.dm-bank-dialog .dm-bank-account-row{align-items:stretch;flex-direction:column}.dm-bank-dialog .dm-bank-account-row label{width:100%}}
 
 /* Consistent typography and subtle table chrome. */
 #appShell .page:not(#page-dashboard) :is(.dm-page-heading,.dm-register-heading,.fb-top,.dm-bill-title,.dm-ops-heading) h4{font-weight:500!important;color:#252d3c}
@@ -277,3 +283,15 @@
 .dm-bill-review-dialog .dm-dialog-footer{margin-top:auto;flex-shrink:0}
 .dm-bill-review-dialog .dm-dialog-footer>button:first-child{margin-right:auto}
 @media(max-width:720px){.dm-bill-review-dialog{height:calc(100dvh - 24px)}.dm-bill-review-split{grid-template-columns:1fr;overflow:auto;display:flex;flex-direction:column}.dm-bill-review-document{min-height:245px;flex:none;height:245px}.dm-bill-review-details{overflow:visible;flex:none}.dm-bill-review-details .dm-ops-fields{overflow:visible!important}.dm-account-row{grid-template-columns:minmax(0,1fr) auto}.dm-bill-review-tabs{gap:7px!important}}
+
+/* Inset register alignment: same left/right edge for title, controls, card and pagination. */
+#appShell .page:not(#page-dashboard) :is(.dmv-footer,.guest-footer,.booking-footer,.fb-footer,.dm-inv-footer,.expense-footer,.dm-police-footer,.dm-ops-pager,.dm-reco-footer){padding-inline:0!important;border-top:0!important;box-sizing:border-box}
+#appShell .page:not(#page-dashboard) :is(.dm-register-scroll,.guest-table-wrap,.booking-table-wrap,.fb-table,.dm-tax-table,.exp-register,.dm-ops-table-wrap,.dm-police-table,.page#page-guests>.panel,.page#page-bookings>.panel) table tr>:last-child{border-right:0!important}
+#appShell .page:not(#page-dashboard) :is(.dm-register-scroll,.guest-table-wrap,.booking-table-wrap,.fb-table,.dm-tax-table,.exp-register,.dm-ops-table-wrap,.dm-police-table,.page#page-guests>.panel,.page#page-bookings>.panel) table:not(:has(tfoot)) tbody tr:last-child>td{border-bottom:0!important}
+#appShell .page:not(#page-dashboard) .dmv-toolbar{min-width:0}
+@media(max-width:900px){:root{--dm-workspace-inset:12px}}
+@media(max-width:720px){:root{--dm-workspace-inset:10px}}
+/* Use the same indigo only for IDs that really open records. */
+#appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]){font:inherit;font-weight:500;color:var(--dm-grid-blue)!important;text-decoration:none;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]):hover{text-decoration:underline}
+#appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]):focus-visible{outline:2px solid var(--dm-grid-blue);outline-offset:2px}

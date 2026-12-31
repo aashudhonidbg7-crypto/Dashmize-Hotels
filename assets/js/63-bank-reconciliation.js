@@ -157,11 +157,24 @@ async function selectBankForRecord(ctx,r){
 }
 const states=new WeakMap();
 function header(root,ctx){
- root.replaceChildren();const head=make('div','dm-page-heading dm-register-heading dm-reco-heading'),title=make('h4','','Reconciliation'),tabs=make('div','dm-reco-header-tabs');
- if(can(ctx,'gstReconciliation')){const b=btn('GSTR-2B Reconciliation',()=>bookingPopup(b,[['All Transactions',()=>changeGst('portal')],['Dashmize Records',()=>changeGst('books')]]),'dm-reco-header-tab'+(ctx.state.tab==='gst'?' active':''));b.setAttribute('aria-haspopup','menu');b.append(make('i','bi bi-chevron-down'));tabs.append(b);}function changeGst(view){ctx.state.tab='gst';ctx.state.gstView=view;render(root,ctx);}
- if(can(ctx,'reconciliation')){const b=btn('Bank Reconciliation',()=>bookingPopup(b,[...(can(ctx,'reconciliation','upload')?[['Upload statement',()=>upload(ctx).catch(report)]]:[]),['All Transactions',()=>change('all')],['Dashmize Records',()=>change('records')],['Mismatched records',()=>change('mismatch')]]),'dm-reco-header-tab'+(ctx.state.tab==='bank'?' active':''));b.setAttribute('aria-haspopup','menu');b.append(make('i','bi bi-chevron-down'));tabs.append(b);}
- function change(view){ctx.state.tab='bank';ctx.state.view=view;render(root,ctx);}
- head.append(title,tabs);if(ctx.state.tab==='bank')head.append(make('span','dm-reco-current',({all:'All Transactions',records:'Dashmize Records',mismatch:'Mismatched records'})[ctx.state.view]));if(ctx.state.tab==='gst')head.append(make('span','dm-reco-current',ctx.state.gstView==='books'?'Dashmize Records':'All Transactions'));const actions=make('div','dm-header-actions');actions.dataset.headerActions='';head.append(actions);const host=make('div','dmv-fill dm-bank-register');host.dataset.register='';root.append(head,host);return host;
+ root.replaceChildren();
+ const head=make('header','dm-page-heading dm-register-heading dm-reco-heading'),titleRow=make('div','dm-reco-title-row'),title=make('h4','','Reconciliation'),tabs=make('nav','dm-reco-header-tabs');
+ tabs.setAttribute('aria-label','Reconciliation views');
+ const actions=make('div','dm-header-actions');actions.dataset.headerActions='';titleRow.append(title,actions);
+ function changeGst(view){ctx.state.tab='gst';ctx.state.gstView=view;return render(root,ctx);}
+ function change(view){ctx.state.tab='bank';ctx.state.view=view;return render(root,ctx);}
+ function tab(label,selected,select,options){
+  const group=make('div','dm-reco-tab-group'+(selected?' active':''));
+  const main=btn(label,select,'dm-reco-header-tab');if(selected)main.setAttribute('aria-current','page');
+  const menu=btn('',()=>bookingPopup(menu,options),'dm-reco-tab-menu');menu.setAttribute('aria-label',label+' options');menu.setAttribute('aria-haspopup','menu');
+  const icon=make('i','bi bi-chevron-down');icon.setAttribute('aria-hidden','true');menu.append(icon);group.append(main,menu);tabs.append(group);
+ }
+ if(can(ctx,'gstReconciliation'))tab('GSTR-2B Reconciliation',ctx.state.tab==='gst',()=>changeGst(ctx.state.gstView||'portal'),[['All Transactions',()=>changeGst('portal')],['Dashmize Records',()=>changeGst('books')]]);
+ if(can(ctx,'reconciliation'))tab('Bank Reconciliation',ctx.state.tab==='bank',()=>change(ctx.state.view||'all'),[...(can(ctx,'reconciliation','upload')?[['Upload statement',()=>upload(ctx).catch(report)]]:[]),['All Transactions',()=>change('all')],['Dashmize Records',()=>change('records')],['Mismatched records',()=>change('mismatch')]]);
+ const current=ctx.state.tab==='bank'?({all:'All Transactions',records:'Dashmize Records',mismatch:'Mismatched records'})[ctx.state.view]:(ctx.state.gstView==='books'?'Dashmize Records':'All Transactions');
+ const view=make('span','dm-reco-current',current||'All Transactions');view.setAttribute('aria-label','Current view: '+(current||'All Transactions'));tabs.append(view);
+ head.append(titleRow,tabs);
+ const host=make('div','dmv-fill dm-bank-register');host.dataset.register='';root.append(head,host);return host;
 }
 const col=(key,label,value,filter=false,num=false)=>({key,label,...(value?{value}:{}),filter,num});
 const statusCol={key:'status',label:'Status',filter:true,html:r=>'<span class="dm-bank-status '+({'Reconciled':'dm-bank-ok','Needs review':'dm-bank-review','Unmatched':'dm-bank-unmatched','Excluded':'dm-bank-excluded'}[r.status]||'')+'">'+safeText(r.status)+'</span>'};
