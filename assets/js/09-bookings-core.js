@@ -60,7 +60,7 @@ function openEditBookingModal(id) {
       const nEl = document.querySelectorAll('.guest-extra-name')[i];
       const iEl = document.querySelectorAll('.guest-extra-id')[i];
       const aEl = document.querySelectorAll('.guest-extra-address')[i];
-      if (nEl) nEl.value = ag.name; if (iEl) iEl.value = ag.idNum; if (aEl) aEl.value = ag.address || '';
+      if (nEl && !nEl.closest('[data-guest-slot]')) nEl.value = typeof ag==='string'?ag:ag.name||''; if (iEl) iEl.value = ag.idNum; if (aEl) aEl.value = ag.address || '';
     });
   }, 0);
   new bootstrap.Modal(document.getElementById('bookingModal')).show();

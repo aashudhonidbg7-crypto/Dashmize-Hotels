@@ -18,17 +18,17 @@
  async function busyButton(button,run){if(!button)return run();if(button.disabled)return;const original=button.innerHTML;button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving…';try{return await run();}finally{button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=original;}}
  let formId=0;
  function form(title,fields,run){
-  const d=document.createElement('dialog');d.className='dm-add-dialog';d.style.maxWidth='min(95vw,540px)';d.style.width='540px';
-  const f=document.createElement('form');f.append(txt('h5',title));const fieldsByName={};const errors=txt('p','','text-danger small');
+  const d=document.createElement('dialog');d.className='dm-add-dialog dm-core-compact-dialog';
+  const f=document.createElement('form'),head=txt('header','','dm-dialog-heading'),body=txt('div','','dm-core-fields'),foot=txt('footer','','dm-dialog-footer');const fieldsByName={};const errors=txt('p','','text-danger small');const x=btn('×',()=>d.close(),'btn btn-light');x.setAttribute('aria-label','Close');head.append(txt('h5',title),x);f.append(head,body,foot);
   for(const field of fields){
    const label=txt('label',field.label,'d-block mb-2');const input=document.createElement(field.options?'select':'input');input.id='dm-core-field-'+(++formId);label.htmlFor=input.id;
-   input.className='form-control mt-1';input.name=field.name;input.required=field.required!==false;
+   input.className=(field.options?'form-select':'form-control')+' mt-1';input.name=field.name;input.required=field.required!==false;if(input.required)label.append(txt('span',' *','text-danger'));
    if(field.options){for(const [value,display] of field.options){const o=txt('option',display);o.value=value;input.append(o);}}
    else{input.type=field.type||'text';if(input.type==='number'){input.min=field.min??0;input.step=field.step??'1';}}
-   input.value=field.value??'';label.append(input);f.append(label);fieldsByName[field.name]=input;
+   input.value=field.value??'';if(field.placeholder)input.placeholder=field.placeholder;label.append(input);body.append(label);fieldsByName[field.name]=input;
   }
-  const submit=txt('button','Save','btn btn-primary me-2');submit.type='submit';f.append(errors,submit,btn('Cancel',()=>d.close(),'btn btn-outline-secondary'));d.append(f);document.body.append(d);
-  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();if(submit.disabled)return;const original=submit.innerHTML;submit.disabled=true;submit.setAttribute('aria-busy','true');submit.innerHTML='<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving…';errors.textContent='';try{const result=await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));if(result!==false)d.close();}catch(err){if(err.userSafe)errors.textContent=err.message;else if(!err.reported)window.dmSupportError(err,'operation');}finally{submit.disabled=false;submit.removeAttribute('aria-busy');submit.innerHTML=original;}});
+  const submit=txt('button','Save','btn btn-primary');submit.type='submit';const cancel=btn('Cancel',()=>d.close(),'btn btn-outline-secondary');body.append(errors);foot.append(cancel,submit);d.addEventListener('cancel',e=>{if(submit.disabled)e.preventDefault();});d.append(f);document.body.append(d);
+  d.addEventListener('close',()=>d.remove(),{once:true});f.addEventListener('submit',async e=>{e.preventDefault();if(submit.disabled)return;const original=submit.innerHTML;submit.disabled=x.disabled=cancel.disabled=true;submit.setAttribute('aria-busy','true');submit.innerHTML='<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving…';errors.textContent='';try{const result=await run(Object.fromEntries(Object.entries(fieldsByName).map(([k,v])=>[k,v.value])));if(result!==false)d.close();}catch(err){if(err.userSafe)errors.textContent=err.message;else if(!err.reported)window.dmSupportError(err,'operation');}finally{submit.disabled=x.disabled=cancel.disabled=false;submit.removeAttribute('aria-busy');submit.innerHTML=original;}});
   d.showModal();
  }
  // Existing room, guest and booking forms keep all visible styling.
@@ -68,13 +68,37 @@
   const b=get('confirmBookingBtn');b.disabled=true;b.textContent='Select a room first';
  }
  for(const id of ['b_checkin','b_checkout'])get(id).addEventListener('change',resetAvailability);
- renderGuestDetailFields=()=>{const host=get('guestDetailsBox'),n=Math.min(30,Math.max(1,Number(val('b_numguests'))||1)),prior=[...host.querySelectorAll('.guest-extra-name')].map(e=>e.value);host.replaceChildren();if(n<2)return;host.append(txt('label','Additional guest names','form-label small'));for(let i=2;i<=n;i++){const input=document.createElement('input');input.className='form-control form-control-sm guest-extra-name mb-2';input.placeholder='Guest '+i+' name';input.maxLength=160;input.value=prior[i-2]||'';host.append(input);}};
- const resetBooking=resetBookingForm;resetBookingForm=()=>{resetBooking();bookingMessage();for(const o of Array.from(get('b_guest').options)){if(DB.guests.find(g=>g.id===Number(o.value))?.archived)o.remove();}renderPrimaryGuest();get('b_checkin').value=todayISO();get('b_checkout').value=addDays(todayISO(),1);setDateLimits();};
- const editBooking=openEditBookingModal;openEditBookingModal=id=>{editBooking(id);bookingMessage();setDateLimits();};
+
+ let detailsLoading=false,detailsGeneration=0,detailsFailure=false;
+ const detailKeys=['name','mobile','address','idType','idLast4'];
+ const collectDetails=()=>[...get('guestDetailsBox').querySelectorAll('[data-guest-slot]')].map(box=>({slot:Number(box.dataset.guestSlot),...Object.fromEntries(detailKeys.map(k=>[k,box.querySelector('[data-detail="'+k+'"]').value.trim()]))}));
+ function showGuestDetails(prior){
+  const host=get('guestDetailsBox'),n=Math.min(30,Math.max(1,Number(val('b_numguests'))||1));host.replaceChildren();if(n<2)return;
+  host.append(txt('label','Additional guests','form-label'));
+  for(let i=2;i<=n;i++){
+   const box=txt('details','','dm-companion-card'),summary=txt('summary','Guest '+i),grid=txt('div','','dm-companion-fields'),old=prior.find(x=>x.slot===i)||{};box.dataset.guestSlot=String(i);box.append(summary,grid);
+   for(const [key,label,max] of [['name','Guest name',160],['mobile','Mobile number',16],['address','Address',300],['idType','ID type',40],['idLast4','ID last four characters',4]]){
+    const lab=txt('label',label),input=document.createElement(key==='idType'?'select':'input');input.dataset.detail=key;input.className=key==='idType'?'form-select':'form-control';if(key==='name')input.classList.add('guest-extra-name');
+    if(key==='idType'){for(const value of ['','Aadhaar','PAN','Passport','Driving License','Voter ID','Other'])input.append(new Option(value||'Select ID type',value));}else{input.maxLength=max;input.type=key==='mobile'?'tel':'text';}
+    input.value=old[key]||'';if(key==='name')input.addEventListener('input',()=>{summary.textContent='Guest '+i+(input.value.trim()?' · '+input.value.trim():'');});lab.append(input);grid.append(lab);
+   }
+   summary.textContent='Guest '+i+(old.name?' · '+old.name:'');box.open=i===2;host.append(box);
+  }
+  host.append(txt('p','Only masked ID details are stored. Document attachment upload is not enabled.','text-muted small mt-2'));
+ }
+ renderGuestDetailFields=()=>showGuestDetails(collectDetails());
+ const resetBooking=resetBookingForm;resetBookingForm=()=>{++detailsGeneration;detailsLoading=detailsFailure=false;get('guestDetailsBox').replaceChildren();resetBooking();bookingMessage();for(const o of Array.from(get('b_guest').options)){if(DB.guests.find(g=>g.id===Number(o.value))?.archived)o.remove();}renderPrimaryGuest();get('b_checkin').value=todayISO();get('b_checkout').value=addDays(todayISO(),1);setDateLimits();};
+ const editBooking=openEditBookingModal;openEditBookingModal=id=>{
+  const seq=++detailsGeneration,hotel=DB_KEY,b=DB.bookings.find(x=>x.id===id);detailsLoading=true;detailsFailure=false;get('guestDetailsBox').replaceChildren();editBooking(id);bookingMessage();setDateLimits();
+  const initial=(b?.additionalGuests||[]).map((a,i)=>({slot:i+2,name:typeof a==='string'?a:a.name||''}));
+  showGuestDetails(initial);get('guestDetailsBox').querySelectorAll('input,select').forEach(i=>i.disabled=true);
+  window.dmCoreQuery('dm_booking_guest_details',{p_hotel:hotel,p_booking:Number(id)}).then(rows=>{if(seq!==detailsGeneration||hotel!==DB_KEY||editingBookingId!==id)return;showGuestDetails(rows.length?rows:initial);detailsLoading=false;}).catch(()=>{if(seq!==detailsGeneration||hotel!==DB_KEY)return;detailsLoading=false;detailsFailure=true;bookingMessage('Additional guest details could not be loaded. Reopen this booking before editing.');});
+ };
  const checkAvailability=findAvailableRooms;findAvailableRooms=()=>{bookingMessage();setDateLimits();const error=stayError();if(error){resetAvailability();bookingMessage(error);return;}checkAvailability();};
  let bookingBusy=false;
  async function submitBooking(reference=''){
   if(bookingBusy)return false;
+  if(typeof detailsLoading!=='undefined'&&(detailsLoading||detailsFailure)){bookingMessage('Load the additional guest details before saving.');return false;}
   bookingMessage();
   try{
    const dates=stayError();if(dates){bookingMessage(dates);return false;}
@@ -83,6 +107,8 @@
    if(!isRoomAvailable(room.id,val('b_checkin'),val('b_checkout'),editingBookingId)){bookingMessage('This room is already reserved for these dates.');return false;}
    if([...document.querySelectorAll('.guest-extra-doc')].some(x=>x.files?.length)){bookingMessage('Guest document uploads are not available yet. Remove the files before saving.');return false;}
    const input={roomId:room.id,guestId:guest.id,checkIn:val('b_checkin'),checkOut:val('b_checkout'),numGuests:int(val('b_numguests'),'guest count'),source:val('b_source')||'Walk-in',sourceRef:val('b_source')==='Walk-in'?'':val('b_sourceBookingId'),extraPaise:paise(val('b_extraPersonCharge')),earlyPaise:paise(val('b_earlyMorningCharge')),additionalGuests:[...document.querySelectorAll('.guest-extra-name')].map(e=>e.value.trim()).filter(Boolean)};
+   const guestCards=[...document.querySelectorAll('#guestDetailsBox [data-guest-slot]')];if(guestCards.length||editingBookingId&&typeof detailsLoading!=='undefined'){const details=guestCards.map(box=>({slot:Number(box.dataset.guestSlot),...Object.fromEntries(['name','mobile','address','idType','idLast4'].map(k=>[k,box.querySelector('[data-detail="'+k+'"]').value.trim()]))})).filter(x=>Object.entries(x).some(([k,v])=>k!=='slot'&&v));if(details.some(x=>!x.name||x.idLast4&&(!x.idType||!/^[A-Za-z0-9]{4}$/.test(x.idLast4))||x.mobile&&!/^\+?\d{7,15}$/.test(x.mobile))){bookingMessage('Complete guest names, valid mobile numbers and masked ID details.');return false;}input.guestDetails=details;input.additionalGuests=details.map(x=>x.name);}
+   if(typeof window.dmBookingChargeInput==='function')Object.assign(input,window.dmBookingChargeInput());
    if(!editingBookingId&&['Booking.com','Agoda','OYO','MakeMyTrip'].includes(input.source)&&!input.sourceRef.trim()){bookingMessage('Enter the reservation ID.');return false;}
    if(input.numGuests<1||input.numGuests>30||input.additionalGuests.length>input.numGuests-1){bookingMessage('Select between 1 and 30 guests and check the guest details.');return false;}
    const advance=paise(val('b_advanceAmount'));
@@ -129,7 +155,7 @@
    finally{bookingBusy=false;button.textContent=needsRefresh?'Refresh to check booking':label;button.disabled=needsRefresh||savedOnServer;}
   }catch(e){bookingMessage(e.message);return false;}
  }
- saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&val('b_advancePaymentMode')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'Payment reference / transaction ID'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
+ saveBooking=async()=>{if(bookingBusy)return;try{if(!editingBookingId&&paise(val('b_advanceAmount'))>0&&(val('b_advancePaymentMode')||'Cash')!=='Cash'){form('Advance receipt reference',[{name:'ref',label:'UTR / Transaction ID / Reference ID',placeholder:'Enter the payment reference'}],v=>submitBooking(v.ref));return;}await submitBooking();}catch(e){bookingMessage(e.message);}};
  checkIn=id=>command('booking.checkin',{id},()=>{const b=DB.bookings.find(x=>x.id===id),r=DB.rooms.find(x=>x.id===b?.roomId);bookingSuccess('Guest Checked In Successfully','Room '+(r?.number||'—')+' · Booking '+dmBookingReference(b||{id}),{kind:'checkin',actions:[{label:'View Bookings',run:()=>showPage('bookings')}]});});
  window.dmCompletePastStay=async id=>{if(!await dmReviewConfirm('Record this completed past stay? This does not change the room’s current status or backdate the invoice.'))return;await command('booking.complete',{id:Number(id)},()=>{showToast('Past stay recorded. Generate the invoice from Billing.');});};
  checkOut=id=>command('booking.checkout',{id},()=>{showToast('Guest checked out successfully. Generate the invoice from Billing.');});

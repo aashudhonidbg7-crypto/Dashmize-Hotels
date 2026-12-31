@@ -295,3 +295,36 @@
 #appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]){font:inherit;font-weight:500;color:var(--dm-grid-blue)!important;text-decoration:none;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 #appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]):hover{text-decoration:underline}
 #appShell .page :is(.dm-record-link,.dm-invoice-link,button[onclick^="dmOpenBookingInvoice("]):focus-visible{outline:2px solid var(--dm-grid-blue);outline-offset:2px}
+
+/* Consistent signup fields and the corner of the vertically frozen grid. */
+:is(#appShell,#v2Modal,#userAccessModal) table:is(.dm-interactive-grid,.dm-data-grid)>thead th:is(.dm-grid-select,.dm-grid-gutter){
+ position:sticky!important;top:0!important;left:0!important;z-index:12!important;background:var(--dm-grid-head)!important;
+}
+#loginScreen .dm-auth-form .dm-person-fields>div>label{display:block;font-size:13px;font-weight:600;letter-spacing:-.005em;line-height:1.4;margin:0 0 6px}
+#loginScreen .dm-auth-form .dm-person-fields>div>input{display:block;width:100%;height:42px;box-sizing:border-box;padding:10px 13px;border:1px solid var(--auth-line);border-radius:8px;background:#fff;color:var(--auth-ink);font:400 14px var(--auth-font);outline:none}
+#loginScreen .dm-auth-form .dm-person-fields{margin-bottom:12px;gap:10px}
+@media(max-height:760px){#loginScreen #signupFormBox .dm-person-fields>div>input{height:40px}}
+.dm-core-compact-dialog{width:min(440px,calc(100vw - 32px))!important;max-width:100%!important;padding:0!important}
+.dm-core-compact-dialog>form{margin:0;display:flex;flex-direction:column}
+.dm-core-compact-dialog .dm-dialog-heading,.dm-core-compact-dialog .dm-dialog-footer{padding:14px 18px;display:flex;align-items:center;gap:10px}
+.dm-core-compact-dialog .dm-dialog-heading{justify-content:space-between;border-bottom:1px solid var(--dm-grid-line)}
+.dm-core-compact-dialog .dm-dialog-heading h5{font-weight:500;margin:0}
+.dm-core-compact-dialog .dm-core-fields{padding:16px 18px;display:grid;gap:12px}
+.dm-core-compact-dialog .dm-dialog-footer{justify-content:flex-end;border-top:1px solid var(--dm-grid-line)}
+.dm-core-compact-dialog .dm-core-fields>label{margin:0!important}
+.dm-core-compact-dialog .dm-core-fields>p:empty{display:none}
+.dm-import-mapping .dm-extra-preview{overflow:auto;max-height:190px;margin-top:8px}
+.dm-import-mapping .dm-extra-preview table{white-space:nowrap;font-size:12px}
+.dm-excel-review .dm-extra-preview{overflow:auto;max-height:48vh;border:1px solid var(--dm-grid-line);border-radius:8px}
+.dm-excel-review .dm-extra-preview table{margin:0;white-space:nowrap;font-size:13px}
+.dm-excel-review .dm-extra-preview thead th{position:sticky;top:0;background:var(--dm-grid-head);z-index:2}
+.dm-excel-review{max-width:min(1050px,calc(100vw - 24px))!important;width:min(1050px,calc(100vw - 24px))!important}
+
+#dmResourcePrev[hidden],#dmResourceNext[hidden],#dmKotImportToggle[hidden],#fbUploadTop[hidden]{display:none!important}
+#g_district:not([hidden]),#g_city:not([hidden]){margin-top:6px}
+#g_district[hidden],#g_city[hidden]{display:none!important}
+.dm-companion-card{border:1px solid var(--dm-grid-line);background:#fff;border-radius:8px;margin-bottom:8px}
+.dm-companion-card>summary{padding:10px 14px;cursor:pointer;font-weight:500;color:var(--dm-grid-blue)}
+.dm-companion-fields{padding:4px 14px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dm-companion-fields>label{font-size:13px;display:flex;flex-direction:column;gap:5px}
+@media(max-width:520px){.dm-companion-fields{grid-template-columns:1fr}}

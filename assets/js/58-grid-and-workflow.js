@@ -23,7 +23,9 @@ function enableGridScroll(table){
   if(scroller.scrollLeft!==before)e.preventDefault();
  },{passive:false});
  scroller.addEventListener('keydown',e=>{
-  if(e.target!==scroller||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(e.target!==scroller)return;
+  if(['ArrowDown','ArrowUp','>','<'].includes(e.key)){const body=table.tBodies[0],rows=body?.rows;if(!rows?.length||table.classList.contains('dm-grid-is-empty'))return;const row=(e.key==='ArrowUp'||e.key==='<')?rows[rows.length-1]:rows[0];const c=[...row.cells].find(x=>x.colSpan===1&&!x.matches('.dm-grid-gutter,.dm-grid-select,.dm-grid-action-cell,.dm-grid-actions'));if(c){e.preventDefault();focusCell(c,true);}return;}
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const before=scroller.scrollLeft;scroller.scrollLeft+=(e.key==='ArrowRight'?1:-1)*Math.max(100,Math.round(scroller.clientWidth*.4));
   if(scroller.scrollLeft!==before)e.preventDefault();
  });
@@ -58,8 +60,9 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('keydown',ev=>{
  const cell=ev.target.closest?.('td.dm-cell-active');if(!cell||ev.target!==cell)return;
+ if(ev.key==='Escape'){ev.preventDefault();cell.classList.remove('dm-cell-active');cell.removeAttribute('tabindex');selected=null;cell.closest('.dm-grid-scroll')?.focus({preventScroll:true});return;}
  const row=cell.parentElement,rows=[...cell.closest('tbody').rows],r=rows.indexOf(row),c=cell.cellIndex;
- let next;switch(ev.key){case 'ArrowLeft':next=row.cells[c-1];break;case 'ArrowRight':next=row.cells[c+1];break;case 'ArrowUp':next=rows[r-1]?.cells[c];break;case 'ArrowDown':next=rows[r+1]?.cells[c];break;default:return;}
+ let next;switch(ev.key){case 'ArrowLeft':next=row.cells[c-1];break;case 'ArrowRight':next=row.cells[c+1];break;case '<':case 'ArrowUp':next=rows[r-1]?.cells[c];break;case '>':case 'ArrowDown':next=rows[r+1]?.cells[c];break;default:return;}
  if(next&&!next.classList.contains('dm-grid-gutter')&&!next.classList.contains('dm-grid-pin-action')&&!next.classList.contains('dm-grid-action-cell')&&!next.classList.contains('dm-grid-actions')){ev.preventDefault();focusCell(next,true);}
 });
 let pendingTables=new Set(),scheduled=false;

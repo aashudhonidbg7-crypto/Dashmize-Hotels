@@ -12,14 +12,14 @@ function dmResBy(k,id){return dmResourceRows(k).find(x=>String(x.id)===String(id
 function dmResName(k,r){return k===0?'Room '+r.number:r.name;}
 function dmResReservations(k,id){return dmvData().reservations.filter(x=>x.kind===k&&String(x.resourceId)===String(id));}
 function dmResStatus(k,r){if(k===0)return r.status;if(r.active===false)return 'inactive';const rows=dmResReservations(k,r.id).filter(x=>x.date===dmResourceDate);return rows.some(x=>x.status==='in_use')?'occupied':rows.some(x=>x.status==='confirmed')?'booked':'available';}
-function dmResourceSwitch(dir){dmResourceKind=Math.max(0,Math.min(2,dmResourceKind+dir));dmResourceDetailId=null;dmResourceDetailTab='overview';renderRooms();}
+function dmResourceSwitch(dir){dmResourceKind=({0:2,2:1,1:0})[dmResourceKind]??0;dmResourceDetailId=null;dmResourceDetailTab='overview';renderRooms();}
 function dmResourceOpen(id){dmResourceDetailId=String(id);dmResourceDetailTab='overview';renderRooms();if(can('fnb','view'))void window.dmReloadFnb?.().then(()=>{if(dmResourceDetailId===String(id))renderRooms();}).catch(e=>window.dmSupportError(e,'resource details'));}
 function dmResourceBack(){dmResourceDetailId=null;renderRooms();}
 function renderRooms(){
  const grid=byId('roomGrid');if(!grid)return;
  const d=dmResourceInit();if(dmRestaurantFilter&&!d.restaurants.some(x=>x.id===dmRestaurantFilter))dmRestaurantFilter='';const k=dmResourceKind,detail=dmResourceDetailId&&dmResBy(k,dmResourceDetailId);
  byId('dmResourceTitle').textContent=dmResourceNames[k];
- byId('dmResourcePrev').hidden=k===0;byId('dmResourceNext').hidden=k===2;
+ byId('dmResourcePrev').hidden=true;byId('dmResourceNext').hidden=false;const next=({0:2,2:1,1:0})[k];byId('dmResourceNext').title='Next: '+dmResourceNames[next];byId('dmResourceNext').setAttribute('aria-label','Next: '+dmResourceNames[next]);
  byId('dmResourceTools').innerHTML=detail?'':k===0?'': '<div class="d-flex gap-2 align-items-center mb-3 flex-wrap"><label class="small text-muted">Availability date <input type="date" class="form-control form-control-sm" value="'+dmResourceDate+'" onchange="dmResourceDate=this.value;renderRooms()"></label>'+(k===2?'<label class="small text-muted">Restaurant <select class="form-select form-select-sm" onchange="dmRestaurantFilter=this.value;renderRooms()"><option value="">All restaurants</option>'+d.restaurants.map(r=>'<option value="'+r.id+'" '+(r.id===dmRestaurantFilter?'selected':'')+'>'+dmvEscape(r.name)+'</option>').join('')+'</select></label>':'')+'</div>';
  grid.hidden=!!detail;byId('dmResourceDetail').hidden=!detail;
  if(detail){dmRenderResourceDetail(k,detail);return;}

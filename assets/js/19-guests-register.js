@@ -3,10 +3,33 @@ const guestStates = 'Andaman and Nicobar Islands|Andhra Pradesh|Arunachal Prades
 for(const id of ['g_state']) for(const state of guestStates) byId(id).add(new Option(state,state));
 // Backend adapter: supply a verified state-to-district directory here.
 window.dashmizeDistrictDirectory = window.dashmizeDistrictDirectory || {};
-function guestDistricts(value=''){byId('guestDistrictList').replaceChildren(...(window.dashmizeDistrictDirectory[byId('g_state').value]||[]).slice().sort((a,b)=>a.localeCompare(b)).map(x=>new Option(x,x)));byId('g_district').value=value;}
+// Use standard select controls, dependent on state and district. Existing entered
+// locations remain selectable; a manual value is possible when a verified directory has no match.
+const stateInput=byId('g_state'),cityInput=byId('g_city'),districtInput=byId('g_district');
+const guestLocationOther='__dm_other_location__';
+const guestLocationSelect=(input,label)=>{const select=document.createElement('select');select.className='form-select';select.setAttribute('aria-label',label);input.removeAttribute('list');input.placeholder='Enter '+label.toLowerCase();input.hidden=true;select.id=input.id+'_select';input.before(select);return select;};
+const districtSelect=guestLocationSelect(districtInput,'District'),citySelect=guestLocationSelect(cityInput,'City');
+function guestLocationFill(select,input,options,value=''){
+ const list=[...new Set(options.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ if(value&&!list.includes(value))list.push(value);
+ select.replaceChildren(new Option('Select '+select.getAttribute('aria-label').toLowerCase(),''),...list.map(x=>new Option(x,x)),new Option('Enter manually',guestLocationOther));
+ select.value=value||'';input.value=value||'';input.hidden=true;
+}
+function guestCities(value=''){
+ const state=stateInput.value,district=districtInput.value,existing=(DB.guests||[]).filter(g=>g.state===state&&(!district||g.district===district)).map(g=>g.city);
+ const directory=window.dashmizeCityDirectory?.[state]?.[district]||[];
+ guestLocationFill(citySelect,cityInput,[...existing,...directory],value);
+}
+function guestDistricts(value='',city=''){
+ const state=stateInput.value,existing=(DB.guests||[]).filter(g=>g.state===state).map(g=>g.district),directory=window.dashmizeDistrictDirectory[state]||[];
+ guestLocationFill(districtSelect,districtInput,[...existing,...directory],value);guestCities(city);
+}
+districtSelect.onchange=()=>{const manual=districtSelect.value===guestLocationOther;districtInput.hidden=!manual;districtInput.value=manual?'':districtSelect.value;guestCities();if(manual)districtInput.focus();};
+districtInput.addEventListener('change',()=>guestCities());
+citySelect.onchange=()=>{const manual=citySelect.value===guestLocationOther;cityInput.hidden=!manual;cityInput.value=manual?'':citySelect.value;if(manual)cityInput.focus();};
 const guestCreateBase=openCreateGuestModal,guestEditBase=openEditGuestModal,guestPlaceholderBase=updateIdPlaceholder;
 openCreateGuestModal=function(){guestCreateBase();guestDistricts();};
-openEditGuestModal=function(id){guestEditBase(id);guestDistricts(DB.guests.find(g=>g.id===id)?.district||'');};
+openEditGuestModal=function(id){guestEditBase(id);const g=DB.guests.find(g=>g.id===id);guestDistricts(g?.district||'',g?.city||'');};
 updateIdPlaceholder=function(){guestPlaceholderBase();const el=byId('g_idnum'),type=byId('g_idtype').value;el.maxLength=({'Aadhaar':12,'PAN':10,'Passport':8,'Driving License':16})[type]||16;el.inputMode=type==='Aadhaar'?'numeric':'text';};
 byId('g_idnum').addEventListener('input',e=>{const el=e.target;el.value=el.value.toUpperCase().replace(byId('g_idtype').value==='Aadhaar'?/[^0-9]/g:/[^A-Z0-9]/g,'').slice(0,el.maxLength);});
 let guestPage=0;function guestReset(){guestPage=0;renderGuests();}function guestClear(){byId('guestSearch').value='';Object.values(guestFilters).forEach(set=>set.clear());guestCloseFilter();guestReset();}

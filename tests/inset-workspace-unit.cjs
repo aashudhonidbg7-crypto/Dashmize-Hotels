@@ -51,7 +51,7 @@ const find=(n,cls)=>[n,...n.children.flatMap(c=>typeof c==='object'?find(c,cls):
  assert.match(css,/--dm-grid-head:#fcfcfc/);
  assert.match(css,/\.dm-grid-action-cell,\.dm-grid-pin-action,\.dm-grid-actions\)\{position:static!important\}/);
  for(const path of ['frontend/index.html','frontend/login/index.html','frontend/signup/index.html']){
-  const html=fs.readFileSync(path,'utf8');assert.ok(html.includes('47-universal-workspace.css?v=20261231-ui1'));assert.ok(html.includes('63-bank-reconciliation.js?v=20261231-ui1'));
+  const html=fs.readFileSync(path,'utf8');assert.ok(html.includes('47-universal-workspace.css?v=20261231-next-rc1'));assert.ok(html.includes('63-bank-reconciliation.js?v=20261231-ui1'));
  }
  console.log('PASS: inset workspace CSS contract, owner and staff navigation, direct tabs, subview menus, bank upload permission and cache versions.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

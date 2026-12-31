@@ -224,7 +224,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/44-approved-consistency.css?v=20261229-grid1">
 <link rel="stylesheet" href="assets/css/45-grid-and-workflow.css?v=20261229-workflow2">
 <link rel="stylesheet" href="assets/css/46-workspace-refinements.css?v=20261230-ai1">
-<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=20261231-ui1">
+<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=20261231-next-rc1">
 </head>
 <body>
 <div id="dmResumeScreen" role="status" aria-live="polite"><div class="dm-resume-spinner" aria-hidden="true"></div><span>Loading...</span><button id="dmResumeRetry" class="btn btn-outline-primary" hidden onclick="location.reload()">Retry</button></div>
@@ -493,7 +493,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="page-bookings" class="page">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="fw-bold mb-0">Bookings</h4>
-        <div class="d-flex gap-2"><div class="btn-group"><button class="btn btn-primary" onclick="openBulkBooking(false)"><i class="bi bi-upload"></i> Upload</button><button class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="Upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="openBulkBooking(true)"><i class="bi bi-scissors"></i> Split GRC / Register<br><small>One document, multiple bookings</small></button></li></ul></div><button class="btn btn-outline-secondary" onclick="openChannels()">Online Bookings</button><button class="btn-brand" id="addBookingBtn" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="resetBookingForm()"><i class="bi bi-plus-lg"></i> New Booking</button></div>
+        <div class="d-flex gap-2"><div class="btn-group"><button class="btn btn-primary" onclick="openBulkBooking(false)"><i class="bi bi-upload"></i> Upload</button><button class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="Upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="openBulkBooking(true)"><i class="bi bi-scissors"></i> Split GRC / Register<br><small>One document, multiple bookings</small></button></li><li><button class="dropdown-item" onclick="dmOpenExcelImport('booking')"><i class="bi bi-file-earmark-spreadsheet"></i> Import Excel / CSV</button></li></ul></div><button class="btn btn-outline-secondary" onclick="openChannels()">Online Bookings</button><button class="btn-brand" id="addBookingBtn" data-bs-toggle="modal" data-bs-target="#bookingModal" onclick="resetBookingForm()"><i class="bi bi-plus-lg"></i> New Booking</button></div>
       </div>
       <!-- BOOKINGS: unified register toolbar -->
       <div class="booking-register-toolbar" id="bookingTools">
@@ -516,7 +516,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="guest-footer booking-footer"><label>Rows per page <select id="bookingSize" onchange="bookingPage=0;renderBookings()"><option selected>50</option><option>100</option><option>300</option><option>500</option></select></label><span id="bookingRange"></span><button class="btn btn-light" id="bookingPrev" onclick="bookingPage--;renderBookings()"><i class="bi bi-chevron-left"></i></button><button class="btn btn-light" id="bookingNext" onclick="bookingPage++;renderBookings()"><i class="bi bi-chevron-right"></i></button></div>
     </div>
 
-    <div id="page-fnb" class="page"><section class="fb-shell"><div class="fb-top"><h4>Food &amp; Beverage</h4><div><button id="fbUploadTop" class="btn btn-outline-secondary" onclick="fbUploadOpen()"><i class="bi bi-upload"></i> Upload KOT</button> <button id="fbAddOrder" class="btn btn-primary" onclick="fbOpen()">+ Add Order</button></div></div><div id="fbStats" class="fb-stats"></div><div id="fbTabs" class="fb-tabs"></div><div id="fbContent" class="fb-content"></div></section></div>
+    <div id="page-fnb" class="page"><section class="fb-shell"><div class="fb-top"><h4>Food &amp; Beverage</h4><div><div class="btn-group"><button id="fbUploadTop" class="btn btn-outline-secondary" onclick="fbUploadOpen()"><i class="bi bi-upload"></i> Upload KOT</button><button id="dmKotImportToggle" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="KOT upload options"></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item" onclick="dmOpenExcelImport('kot')">Import Excel / CSV</button></li></ul></div> <button id="fbAddOrder" class="btn btn-primary" onclick="fbOpen()">+ Add Order</button></div></div><div id="fbStats" class="fb-stats"></div><div id="fbTabs" class="fb-tabs"></div><div id="fbContent" class="fb-content"></div></section></div>
     <div id="page-billing" class="page">
       <div class="dm-bill-title"><h4>Billing &amp; Checkout</h4></div>
       <div id="dmBillingHome">
@@ -728,9 +728,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="col-md-6"><label class="form-label">Full Name <span class="required-star">*</span></label><input id="g_name" class="form-control"></div>
       <div class="col-md-6"><label class="form-label">Mobile <span class="required-star">*</span></label><input id="g_mobile" class="form-control" maxlength="10"></div>
       <div class="col-md-12"><label class="form-label">Address</label><input id="g_address" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">City</label><input id="g_city" class="form-control" list="cityList"></div>
-      <div class="col-md-6"><label class="form-label">State</label><select id="g_state" class="form-select" onchange="guestDistricts()"></select></div>
-      <div class="col-12"><label class="form-label">District</label><input id="g_district" class="form-control" list="guestDistrictList" placeholder="Select or enter district"><datalist id="guestDistrictList"></datalist></div><div class="col-md-6"><label class="form-label">ID Type</label>
+      <div class="col-md-4"><label class="form-label">State</label><select id="g_state" class="form-select" onchange="guestDistricts()"></select></div>
+      <div class="col-md-4"><label class="form-label">District</label><input id="g_district" class="form-control" placeholder="Enter district"></div>
+      <div class="col-md-4"><label class="form-label">City</label><input id="g_city" class="form-control" placeholder="Enter city"></div><div class="col-md-6"><label class="form-label">ID Type</label>
         <select id="g_idtype" class="form-select" onchange="document.getElementById('g_idnum').value='';updateIdPlaceholder()"><option>Aadhaar</option><option>PAN</option><option>Passport</option><option>Driving License</option></select></div>
       <div class="col-md-6"><label class="form-label">ID Number <span class="required-star">*</span></label><input id="g_idnum" class="form-control"></div>
       <div class="col-12"><label>Masked ID document (optional)</label><input type="file" id="guestDocument" class="form-control" accept="image/*,.pdf"><small class="text-muted">Masked files only · Maximum 2 MB · Temporary document storage.</small></div><div class="col-md-12"><label class="form-label">GSTIN (optional)</label><input id="g_gstin" class="form-control" maxlength="15"></div>
@@ -779,7 +779,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="col-md-4"><label class="form-label">GST Applicable</label>
         <select id="b_gstApplicable" class="form-select" disabled title="Tax is determined by the hotel tax policy"><option value="yes">Yes</option><option value="no">No</option></select></div>
       <div class="col-md-4"><label class="form-label">Extra Person Charge (₹)</label><input type="number" id="b_extraPersonCharge" value="0" class="form-control"></div>
-      <div class="col-md-4"><label class="form-label">Early Morning Charge (₹)</label><input type="number" id="b_earlyMorningCharge" value="0" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">Early Morning Charge (₹)</label><input type="number" id="b_earlyMorningCharge" value="0" class="form-control"></div><label class="col-md-4 form-label" hidden>Planned arrival time<input type="time" id="b_arrivalTime" class="form-control"></label>
       <div class="col-md-6"><label class="form-label">Advance Amount (₹)</label><input type="number" id="b_advanceAmount" value="0" class="form-control"></div>
       <div class="col-md-6"><label class="form-label">Advance Payment Mode</label>
         <select id="b_advancePaymentMode" class="form-select"><option>Cash</option><option>UPI</option><option>Net Banking</option><option>Card</option></select></div>
@@ -1062,7 +1062,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/06-dashboard.js?v=20261230-release2"></script>
 <script src="assets/js/07-rooms-core.js?v=20261228-auth3"></script>
 <script src="assets/js/08-guests-core.js?v=20261228-auth3"></script>
-<script src="assets/js/09-bookings-core.js?v=20261230-release2"></script>
+<script src="assets/js/09-bookings-core.js?v=20261231-next-rc1"></script>
 <script src="assets/js/10-billing-core.js?v=20261228-auth3"></script>
 <script src="assets/js/11-reports.js?v=20261228-auth3"></script>
 <script src="assets/js/12-gst-reconciliation-core.js?v=20261228-restore2"></script>
@@ -1083,7 +1083,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/js/18-table-layout.js?v=20261228-auth3"></script>
-<script src="assets/js/19-guests-register.js?v=20261229-grid1"></script>
+<script src="assets/js/19-guests-register.js?v=20261231-next-rc1"></script>
 <!-- Guest module: typography, register layout and profile drawer -->
 
 <aside class="offcanvas offcanvas-end" tabindex="-1" id="guestProfileDrawer" aria-labelledby="guestProfileTitle">
@@ -1155,7 +1155,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/js/37-review-foundation.js?v=20261230-gst2"></script>
-<script src="assets/js/38-resource-management.js?v=20261229-premium1"></script>
+<script src="assets/js/38-resource-management.js?v=20261231-next-rc1"></script>
 <script src="assets/js/39-stock-procurement.js?v=20261228-auth3"></script>
 <script src="assets/js/40-finance-night-audit.js?v=20261228-auth3"></script>
 <script src="assets/js/41-workflow-integration.js?v=20261229-upload1"></script>
@@ -1171,22 +1171,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="assets/js/47-cloud-backend.js?v=20261231-bookingfix1"></script>
-<script src="assets/js/48-core-operations.js?v=20261231-bookingfix1"></script>
+<script src="assets/js/48-core-operations.js?v=20261231-next-rc1"></script>
 <script src="assets/js/49-account-polish.js?v=20261230-1"></script>
 <script src="assets/js/50-operating-modules.js?v=20261230-release2"></script>
-<script src="assets/js/51-restored-workspaces.js?v=20261230-release2"></script>
+<script src="assets/js/51-restored-workspaces.js?v=20261231-next-rc1"></script>
 <script src="assets/js/52-expense-register.js?v=20261230-release2"></script>
 <script src="assets/js/53-staff-workspace.js?v=20261230-universal1"></script>
 <script src="assets/js/54-native-registers.js?v=20261230-reco1"></script>
 <script src="assets/js/55-live-booking-documents.js?v=20261230-universal1"></script>
 <script src="assets/js/56-approved-ui.js?v=20261230-universal1"></script>
 <script src="assets/js/57-upload-flow.js?v=20261230-universal1"></script>
-<script src="assets/js/58-grid-and-workflow.js?v=20261230-release2"></script>
+<script src="assets/js/58-grid-and-workflow.js?v=20261231-next-rc1"></script>
 <script src="assets/js/59-document-viewer.js?v=20261230-1"></script>
-<script src="assets/js/60-universal-workspace.js?v=20261230-universal1"></script>
-<script src="assets/js/61-bulk-editor.js?v=20261230-universal1"></script>
+<script src="assets/js/60-universal-workspace.js?v=20261231-next-rc1"></script>
+<script src="assets/js/61-bulk-editor.js?v=20261231-next-rc1"></script>
 <script src="assets/js/62-form-standards.js?v=20261230-universal1"></script>
 <script src="assets/js/63-bank-reconciliation.js?v=20261231-ui1"></script>
 <script src="assets/js/64-gstr2b-reconciliation.js?v=20261230-gst2"></script>
+<script src="assets/js/65-excel-import.js?v=20261231-rc1"></script>
+<script src="assets/js/66-booking-charges.js?v=20261231-rc1"></script>
 </body>
 </html>

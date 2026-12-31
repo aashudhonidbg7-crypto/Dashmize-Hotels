@@ -56,7 +56,28 @@ fbSaveMenu=id=>{try{const item=menuRow(['name','category','unit','rate','tax'].m
 fbBulkSave=()=>{try{const rows=[...$('fbBulkRows').rows].map(row=>[...row.querySelectorAll('input,select')].map(i=>i.value)).filter(r=>r[0]||r[3]).map(menuRow);if(!rows.length)throw valid('Enter at least one complete item.');void save('menu.bulk',{rows},()=>{fbAfterClose(()=>bookingSuccess('Menu Items Saved Successfully',rows.length+' items added',{kind:'upload'}));fbRender();});}catch(e){error(e,'Bulk menu');}};
 fbDeleteMenu=async ids=>{if(!ids.length||!await ask('Archive menu items?','Existing kitchen orders keep their original rates.'))return;await save('menu.bulk_archive',{rows:ids.map(id=>({id:Number(id)}))},()=>{fbSelected.clear();fbRender();showToast('Menu items archived.');});};
 fbBulkMove=async(ids,status)=>{if(!ids.length)return;if(status==='cancelled'&&!await ask('Cancel kitchen orders?','Selected orders will be cancelled.'))return;await save('fnb.bulk_status',{rows:ids.map(id=>({id:Number(id)})),status},()=>{fbSelected.clear();fbRender();showToast('Order status updated.');});};
-const baseOpen=fbOpen;fbOpen=(id,u)=>{baseOpen(id,u);if($('fbBooking')&&u)$('fbBooking').value=u.reservationId?'res:'+u.reservationId:String(u.bookingId??0);const served=$('fbAlreadyServed');if(served){served.closest('label').remove();}for(const key of ['fbOrderedBy','fbPriority','fbInstructions']){const item=$(key);if(item)item.closest('label')?.remove();}for(const item of document.querySelectorAll('.fb-note-cell'))item.hidden=true;};
+function createMenuFromOrder(){
+ const hotel=DB_KEY,form=$('fbLines')?.closest('form'),rate=dmFoodRate();if(!form||!can('fnb','create'))return;
+ if(rate==null)return showToast('Configure F&B GST in Administration first.',true);
+ const cats=fbData().categories||[],units=fbData().units||[],options=v=>[['','Select'],...v.map(x=>[x,x])];
+ window.dmOpsHelpers.modal('Create menu item',[
+ {key:'name',label:'Item name',type:'text',maxLength:160,wide:true},
+ {key:'category',label:'Category',type:'select',options:options(cats)},
+ {key:'unit',label:'Unit',type:'select',options:options(units)},
+ {key:'rate',label:'Rate before GST (₹)',type:'number',min:'0.01',step:'0.01'},
+ {key:'tax',label:'GST % (configured)',type:'text',value:String(rate)}
+ ],async v=>{
+  if(DB_KEY!==hotel||!form.isConnected||!can('fnb','create'))throw valid('Order is no longer open.');
+  const item=menuRow([v.name,v.category,v.unit,v.rate,String(rate)]);
+  const result=await run('menu.create',item);
+  try{await loadFnb(true);if(DB_KEY!==hotel||!form.isConnected)return;const created=fbData().menu.find(m=>String(m.id)===String(result.id))||fbData().menu.find(m=>m.name===item.name);
+  if(!created){showToast('Menu item saved. Refresh the menu to select it.',true);return;}
+  let line=fbDraft.findIndex(l=>!l.menuId&&!l.name);if(line<0){line=fbDraft.length;fbDraft.push({name:'',qty:1,rate:0,tax:0,remarks:''});}fbPick(line,created.id);showToast('Menu item created and added to the order.');
+  }catch{showToast('Menu item saved. Refresh the menu before retrying.',true);}
+ });
+ const dialog=[...document.querySelectorAll('dialog[open]')].at(-1),tax=dialog?.querySelector('[name=tax]');if(tax)tax.readOnly=true;
+}
+const baseOpen=fbOpen;fbOpen=(id,u)=>{baseOpen(id,u);const add=$('fbLines')?.closest('form')?.querySelector('button[onclick*="fbDraft.push"]');if(add&&can('fnb','create')){const create=document.createElement('button');create.type='button';create.className='btn btn-outline-primary btn-sm ms-2';create.textContent='+ Create Item';create.onclick=createMenuFromOrder;add.after(create);}if($('fbBooking')&&u)$('fbBooking').value=u.reservationId?'res:'+u.reservationId:String(u.bookingId??0);const served=$('fbAlreadyServed');if(served){served.closest('label').remove();}for(const key of ['fbOrderedBy','fbPriority','fbInstructions']){const item=$(key);if(item)item.closest('label')?.remove();}for(const item of document.querySelectorAll('.fb-note-cell'))item.hidden=true;};
 fbSaveOrder=()=>{try{const select=$('fbBooking');if(!select.value)throw valid('Select a room or restaurant table.');const target=targetValue(select.value),label=[$('fbTableNo')?.value,$('fbRef')?.value].map(clean).filter(Boolean).join(' · ');if(!target.bookingId&&!target.reservationId&&!label)throw valid('Enter a table or customer reference.');if(!fbDraft.length||fbDraft.some(l=>!l.menuId||!Number.isInteger(l.qty)||l.qty<1))throw valid('Select menu items and enter valid quantities.');const items=fbDraft.map(l=>({menuId:Number(l.menuId),qty:units(l.qty)}));const uploadId=fbUploadId;void save(uploadId?'fnb.review_order':'fnb.create',{...target,label,items,...(uploadId?{uploadId}:{})},r=>{fbRender();fbAfterClose(()=>bookingSuccess('Order Created Successfully','KOT-'+String(r.id).padStart(5,'0'),{subtitle:'Kitchen order saved.',actions:[{label:'View KOT',run:()=>fbTicket(String(r.id))}]}));});}catch(e){error(e,'Create KOT');}};
 fbFileStore=(op,id,file)=>window.dmKotFile(op,id,file);
 const baseUploadOpen=fbUploadOpen;
