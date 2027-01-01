@@ -47,8 +47,9 @@ async function linkStock(c,item,menu){
 async function procurement(force=false){
  const root=$('page-procurement'),n=++seq,hotel=DB_KEY;
  try{
- const [items,moves,uploads]=await Promise.all([get('purchases',force),get('stock_moves',force),window.dmCoreQuery('dm_bill_uploads',{p_hotel:hotel})]);
+ const [items,moves,allBills]=await Promise.all([get('purchases',force),get('stock_moves',force),window.dmCoreQuery('dm_bill_uploads',{p_hotel:hotel})]);
  if(n!==seq||DB_KEY!==hotel||!root.classList.contains('active'))return;
+ const uploads=allBills.filter(u=>u.source==='procurement');
  const c=ctx('procurement',()=>procurement(true)),pending=items.filter(r=>r.status==='submitted');
  const host=header(root,'Procurement',[],[['orders','All Requests & POs'],['pending','Pending Approval'],['receive','Goods Receipts'],['review','Needs Review ('+uploads.filter(u=>u.status==='review').length+')'],['uploads','Bill Uploads ('+uploads.length+')']],procTab,k=>{procTab=k;void procurement();},[['+ New request',()=>h.purchaseForm(c),true],['↑ Upload Bills',()=>window.dmOpenSupplierUpload('procurement',()=>procurement(true),()=>{procTab='review';void procurement(true);}),true]]);
  host.id='dmProcRegister';

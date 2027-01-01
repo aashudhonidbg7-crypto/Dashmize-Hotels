@@ -6,17 +6,17 @@ window.dashmizeDistrictDirectory = window.dashmizeDistrictDirectory || {};
 // Use standard select controls, dependent on state and district. Existing entered
 // locations remain selectable; a manual value is possible when a verified directory has no match.
 const stateInput=byId('g_state'),cityInput=byId('g_city'),districtInput=byId('g_district');
-const guestLocationOther='__dm_other_location__';
+
 const guestLocationSelect=(input,label)=>{const select=document.createElement('select');select.className='form-select';select.setAttribute('aria-label',label);input.removeAttribute('list');input.placeholder='Enter '+label.toLowerCase();input.hidden=true;select.id=input.id+'_select';input.before(select);return select;};
 const districtSelect=guestLocationSelect(districtInput,'District'),citySelect=guestLocationSelect(cityInput,'City');
 function guestLocationFill(select,input,options,value=''){
  const list=[...new Set(options.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  if(value&&!list.includes(value))list.push(value);
- select.replaceChildren(new Option('Select '+select.getAttribute('aria-label').toLowerCase(),''),...list.map(x=>new Option(x,x)),new Option('Enter manually',guestLocationOther));
+ select.replaceChildren(new Option('Select '+select.getAttribute('aria-label').toLowerCase(),''),...list.map(x=>new Option(x,x)));
  select.value=value||'';input.value=value||'';input.hidden=true;
 }
 function guestCities(value=''){
- const state=stateInput.value,district=districtInput.value,existing=(DB.guests||[]).filter(g=>g.state===state&&(!district||g.district===district)).map(g=>g.city);
+ const state=stateInput.value,district=districtInput.value,existing=(DB.guests||[]).filter(g=>g.state===state&&district&&g.district===district).map(g=>g.city);
  const directory=window.dashmizeCityDirectory?.[state]?.[district]||[];
  guestLocationFill(citySelect,cityInput,[...existing,...directory],value);
 }
@@ -24,9 +24,21 @@ function guestDistricts(value='',city=''){
  const state=stateInput.value,existing=(DB.guests||[]).filter(g=>g.state===state).map(g=>g.district),directory=window.dashmizeDistrictDirectory[state]||[];
  guestLocationFill(districtSelect,districtInput,[...existing,...directory],value);guestCities(city);
 }
-districtSelect.onchange=()=>{const manual=districtSelect.value===guestLocationOther;districtInput.hidden=!manual;districtInput.value=manual?'':districtSelect.value;guestCities();if(manual)districtInput.focus();};
-districtInput.addEventListener('change',()=>guestCities());
-citySelect.onchange=()=>{const manual=citySelect.value===guestLocationOther;cityInput.hidden=!manual;cityInput.value=manual?'':citySelect.value;if(manual)cityInput.focus();};
+districtSelect.onchange=()=>{districtInput.value=districtSelect.value;guestCities();};
+citySelect.onchange=()=>{cityInput.value=citySelect.value;};
+stateInput.onchange=()=>guestDistricts();
+citySelect.setAttribute('aria-label','City / locality');
+async function loadGuestPlaces(){
+ try{
+  const res=await fetch('/assets/india-locations.json');
+  if(!res.ok)throw Error();
+  const places=await res.json();
+  window.dashmizeCityDirectory=places;
+  window.dashmizeDistrictDirectory=Object.fromEntries(Object.entries(places).map(([state,items])=>[state,Object.keys(items)]));
+  guestDistricts(districtInput.value,cityInput.value);
+ }catch{districtSelect.title='Location directory unavailable. Reload to retry.';}
+}
+void loadGuestPlaces();
 const guestCreateBase=openCreateGuestModal,guestEditBase=openEditGuestModal,guestPlaceholderBase=updateIdPlaceholder;
 openCreateGuestModal=function(){guestCreateBase();guestDistricts();};
 openEditGuestModal=function(id){guestEditBase(id);const g=DB.guests.find(g=>g.id===id);guestDistricts(g?.district||'',g?.city||'');};

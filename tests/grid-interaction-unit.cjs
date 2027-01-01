@@ -17,7 +17,7 @@ listeners.keydown({target:next,key:'ArrowDown',preventDefault(){}});assert.ok(do
 listeners.click({target:{closest:q=>q==='td'?first:{}}});assert.ok(down.classList.contains('dm-cell-active'));
 console.log('PASS: per-cell selection (not row edit), keyboard navigation, checkbox gutter, numeric header/body alignment, pinned actions and control isolation.');
 
-// Bookings actions remain accessible controls but do not attach the pinned class.
+// Bookings actions stay pinned.
 const attributes=new Map(),scrollListeners={};
 let scrollLeft=0,addCount=0;
 const scroller={classList:classes(),clientWidth:400,scrollWidth:1000,
@@ -26,7 +26,7 @@ const scroller={classList:classes(),clientWidth:400,scrollWidth:1000,
  addEventListener:(type,fn)=>{addCount++;scrollListeners[type]=fn}};
 table.closest=q=>q.startsWith('#page-bookings,')?table:q.startsWith('.dm-register-scroll')?scroller:null;
 ctx.window.dmEnhanceRegister({querySelector:()=>table});
-assert.ok(!body.rows[0].cells[3].classList.contains('dm-grid-pin-action'));
+assert.ok(body.rows[0].cells[3].classList.contains('dm-grid-pin-action'));
 assert.ok(body.rows[0].cells[3].classList.contains('dm-grid-action-cell'));
 assert.ok(scroller.classList.contains('dm-grid-scroll'));assert.equal(scroller.tabIndex,0);
 assert.equal(attributes.get('role'),'region');
@@ -41,4 +41,4 @@ assert.ok(scrollLeft>70);
 let actionPrevented=false;
 listeners.keydown({target:down,key:'ArrowRight',preventDefault(){actionPrevented=true}});
 assert.equal(actionPrevented,false);assert.ok(down.classList.contains('dm-cell-active'));
-console.log('PASS: booking actions unpinned; scroll container keyboard and Shift+wheel navigation; no duplicate listeners or accidental action focus.');
+console.log('PASS: booking actions pinned; scroll container keyboard and Shift+wheel navigation; no duplicate listeners or accidental action focus.');

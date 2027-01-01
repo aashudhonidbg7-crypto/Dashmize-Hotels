@@ -139,9 +139,6 @@
 #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) th{white-space:nowrap}
 #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) td:not([colspan]){white-space:nowrap}
 #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) td:not([colspan]):not(:has(button,input,select,textarea,a,.dm-document-link)){max-width:300px;overflow:hidden;text-overflow:ellipsis}
-#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) :is(td,th):is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){right:auto!important;left:auto!important;box-shadow:none!important;white-space:nowrap;text-align:center}
-#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) td:is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){position:static!important}
-#appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) th:is(.dm-grid-action-cell,.dm-grid-pin-action,.dm-grid-actions){position:sticky!important;top:0;z-index:5}
 .dm-interactive-grid tbody td.dm-grid-action-cell{cursor:default}
 #appShell .dm-column-nav{display:none!important}
 
@@ -341,7 +338,6 @@
  #appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])),
  #v2Modal :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])),
  #userAccessModal .dm-interactive-grid>thead>tr>th:is(.dm-grid-gutter,.dm-grid-select,:has(input[type=checkbox])){left:0!important;z-index:16!important;background:var(--dm-grid-head)!important}
- #appShell :is(#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th:is(.dm-grid-action-cell,.dm-grid-actions,.dm-grid-pin-action){left:auto!important;right:auto!important;z-index:10!important}
 }
 #loginScreen #signupFormBox .dm-auth-form{--dm-signup-label-gap:6px;--dm-signup-field-gap:12px;--dm-signup-control-height:42px}
 #loginScreen #signupFormBox .dm-auth-form>label,
@@ -359,3 +355,23 @@
 #appShell #page-bookings>.d-flex:first-child{flex-wrap:wrap;gap:8px}
 #appShell #page-bookings>.d-flex:first-child>.d-flex{flex-wrap:wrap}
 #appShell .fb-top>.dm-header-actions{flex-wrap:wrap}
+/* Shared register treatment, including the checkbox and reference as one pinned region. */
+#appShell{--dm-grid-head:#f6f8fc;--dm-grid-label:#536078;--dm-grid-line:#e3e7ef}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th{height:48px!important;font-family:inherit!important;color:#536078!important;font-size:14px!important;font-weight:600!important}
+#appShell .page :is(.dm-interactive-grid,.dm-data-grid)>tbody>tr>td{height:54px!important}
+#appShell .page table tr>*.dm-pin-id{position:sticky!important;left:56px!important;min-width:130px;white-space:nowrap;box-shadow:3px 0 5px -4px #33415555}
+#appShell .page table tbody tr>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:white!important;z-index:4}
+#appShell .page table tbody tr:hover>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:var(--dm-grid-hover)!important}
+#appShell .page table tbody tr:has(input:checked)>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:var(--dm-grid-selected)!important}
+#appShell .page:not(#page-dashboard) table:is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th.dm-pin-id{z-index:15!important}
+#appShell .page :is(.dm-grid-action-cell,.dm-grid-actions) button:is(.fb-dots,:has(.bi-three-dots-vertical),[aria-label*="actions" i]){display:inline-grid!important;place-items:center;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;font-size:16px!important;border:0!important;background:#f4f6fa!important;color:#34425b!important;border-radius:7px!important}
+#appShell .dm-kot-upload:has(#fbUploadTop[hidden]),#appShell .dm-kot-upload:has(#dmKotExcelUpload[hidden]){display:none!important}
+#appShell .dm-kot-upload .dropdown-menu{min-width:165px}
+.dm-excel-review.dm-browse{width:min(480px,94vw)!important}
+.dm-browse-file{padding:20px;border:1px dashed #abbbe4;border-radius:9px;background:#f7f9ff}
+.dm-excel-review [hidden],.dm-transaction-map [hidden]{display:none!important}
+dialog.dm-transaction-map{width:min(1120px,96vw)!important;max-width:96vw!important}
+.dm-map-wrap{max-height:46vh;overflow:auto;border:1px solid #dee4f0;border-radius:8px}
+.dm-map-wrap table{margin:0;table-layout:fixed;min-width:680px;font-size:14px}
+.dm-map-wrap :is(th,td){padding:10px 14px;overflow-wrap:anywhere}
+.dm-map-wrap th{position:sticky;top:0;background:#f6f8fc;color:#536078;z-index:2}

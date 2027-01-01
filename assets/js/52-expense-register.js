@@ -13,7 +13,7 @@ const ctx=()=>({hotel:DB_KEY,owner:true,perms:{},module:'expenses',refresh:()=>o
 async function all(reg){const out=[];let offset=0;while(true){const r=await h.read(ctx(),reg,offset,200);out.push(...r.rows);if(out.length>=r.total||!r.rows.length)return out;offset+=r.rows.length;}}
 async function open(force=false){
  const token=++seq,hotel=DB_KEY;if(!force&&baseHotel===hotel&&loaded&&Date.now()-loadTime<15000){render();return;}
- try{const [expenses,vendors,uploads]=await Promise.all([all('expenses'),all('vendors'),window.dmCoreQuery('dm_bill_uploads',{p_hotel:hotel})]);if(token!==seq||DB_KEY!==hotel)return;loaded={expenses,vendors,uploads};baseHotel=hotel;loadTime=Date.now();if($('page-expenses').classList.contains('active'))render();}catch(e){failure(e,'Expense register');}
+ try{const [expenses,vendors,uploads]=await Promise.all([all('expenses'),all('vendors'),window.dmCoreQuery('dm_bill_uploads',{p_hotel:hotel})]);if(token!==seq||DB_KEY!==hotel)return;loaded={expenses,vendors,uploads:uploads.filter(u=>u.source==="expenses")};baseHotel=hotel;loadTime=Date.now();if($('page-expenses').classList.contains('active'))render();}catch(e){failure(e,'Expense register');}
 }
 function render(){
  if(!loaded||baseHotel!==DB_KEY)return;

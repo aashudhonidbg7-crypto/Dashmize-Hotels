@@ -67,6 +67,8 @@ window.supabase={createClient(){
  await page.evaluate(()=>dmInvoicePayment(1));await page.locator('.dm-receipt-dialog').waitFor({state:'visible'});await page.locator('.dm-receipt-dialog [name=mode]').selectOption('UPI');assert(await page.locator('.dm-receipt-dialog [name=reference]').evaluate(e=>e.required));await page.locator('.dm-receipt-dialog').getByRole('button',{name:'Cancel'}).click();
  await page.evaluate(()=>dmProfileOpen());await page.locator('.dm-account-dialog').waitFor({state:'visible'});assert((await page.locator('.dm-account-dialog').boundingBox()).width<=521);await page.locator('.dm-account-dialog [aria-label=Close]').click();
  await page.evaluate(()=>showPage('expenses'));await page.getByRole('button',{name:/Needs Review/}).first().click();await page.getByText('test.png',{exact:true}).click();await page.locator('.dm-bill-review-dialog').waitFor({state:'visible'});assert(await page.locator('.dm-bill-review-preview').isVisible());assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isVisible());assert(await page.locator('.dm-bill-review-dialog .dm-required-mark').count()>0);
+ assert.equal(await page.getByText('Extract with AI',{exact:true}).count(),0);
+ assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isEditable());
  await page.screenshot({path:'/tmp/dm-release-review.png'});await page.locator('.dm-bill-review-dialog').getByRole('button',{name:'Cancel'}).click();
  assert.deepEqual(errors,[]);console.log('PASS: dashboard live data projection, invoice preview/download, structured receipt, compact profile, direct side-by-side supplier review (synthetic records).');
  }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

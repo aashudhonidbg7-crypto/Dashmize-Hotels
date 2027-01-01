@@ -57,18 +57,45 @@ function detectedHeader(raw,fields){
  const mapping=Object.fromEntries(fields.map((f,i)=>{const matches=header.map((v,j)=>names[i].has(headingKey(v))?j:-1).filter(j=>j>=0);return [f.key,matches.length===1?matches[0]:-1];}));
  const count=new Map();for(const i of Object.values(mapping))if(i>=0)count.set(i,(count.get(i)||0)+1);
  for(const k in mapping)if(count.get(mapping[k])>1)mapping[k]=-1;
- return {header,rows,mapping};
+ return {header,rows,mapping,headerRow:h.index+1};
 }
 window.dmDetectImportHeader=detectedHeader;
-async function readMapping(file,fields){
+function chooseSheet(sheets){
+ return new Promise(resolve=>{
+  const d=el('dialog','dm-ops-dialog'),box=el('div','p-4'),list=el('select','form-select my-3'),ok=el('button','btn btn-primary','Map fields'),cancel=el('button','btn btn-light me-2','Cancel');
+  for(const sheet of sheets) list.append(new Option(sheet.name,String(list.length)));
+  list.setAttribute('aria-label','Worksheet');
+  box.append(el('h5','','Select worksheet'),list,cancel,ok);d.append(box);document.body.append(d);
+  ok.onclick=()=>d.close('ok');cancel.onclick=()=>d.close();
+  d.onclose=()=>{d.remove();resolve(d.returnValue==='ok'?sheets[list.selectedIndex]:null);};d.showModal();
+ });
+}
+async function readMapping(file,fields,transaction=false){
  if(!file||file.size>5000000)throw warn('Choose an Excel or CSV file up to 5 MB.');
- if(/.csv$/i.test(file.name))return detectedHeader(window.dmOpsHelpers.parseCSV((await file.text()).replace(/^\uFEFF/,'')),fields);
- if(!/.xlsx$/i.test(file.name))throw warn('Only .xlsx or .csv is supported.');
+ if(/\.csv$/i.test(file.name))return detectedHeader(window.dmOpsHelpers.parseCSV((await file.text()).replace(/^\uFEFF/,'')),fields);
+ if(!/\.xlsx$/i.test(file.name))throw warn('Only .xlsx or .csv is supported.');
  await window.dmLoadExcel();const book=new ExcelJS.Workbook();await book.xlsx.load(await file.arrayBuffer());
- const sheets=book.worksheets.filter(s=>s.actualRowCount>0);if(sheets.length!==1)throw warn('Choose a workbook with one populated worksheet for this import.');
- const sheet=sheets[0];if(sheet.rowCount>5000||sheet.columnCount>100)throw warn('Workbook exceeds the supported size.');
- const rows=[];for(let i=1;i<=sheet.rowCount;i++){const row=sheet.getRow(i),values=[];for(let j=1;j<=sheet.columnCount;j++){const c=row.getCell(j);if(c.formula||c.value?.formula||c.value?.sharedFormula)throw warn('Paste values instead of formulas before uploading.');values.push(c.value instanceof Date?c.value.toISOString().slice(0,10):c.text||'');}rows.push(values);}
- return detectedHeader(rows,fields);
+ const sheets=book.worksheets.filter(s=>s.actualRowCount>0&&s.state!=='hidden'&&s.state!=='veryHidden');
+ if(!sheets.length||(!transaction&&sheets.length!==1))throw warn('Choose a workbook with one populated worksheet for this import.');
+ const sheet=sheets.length===1?sheets[0]:await chooseSheet(sheets);if(!sheet)return null;
+ if(sheet.rowCount>5000||sheet.columnCount>100)throw warn('Workbook exceeds the supported size.');
+ const rows=[];let formulas=0;
+ for(let i=1;i<=sheet.rowCount;i++){
+  const row=sheet.getRow(i),values=[];
+  for(let j=1;j<=sheet.columnCount;j++){
+   const c=row.getCell(j);let v=c.value;
+   if(c.isMerged&&c.master!==c){values.push('');continue;}
+   if(v?.formula||v?.sharedFormula){
+    if(!transaction)throw warn('Paste values instead of formulas before uploading.');
+    formulas++;v=v.result;
+    if(v==null)throw warn('Recalculate and save the workbook. Missing result at '+c.address);
+   }
+   if(v?.error)throw warn('Correct the Excel error at '+c.address+' before importing.');
+   values.push(v instanceof Date?v.toISOString().slice(0,10):typeof v==='object'?c.text||'':String(v??''));
+  }
+  rows.push(values);
+ }
+ return {...detectedHeader(rows,fields),sheetName:sheet.name,formulas};
 }
 window.dmReadMappedImport=readMapping;
 function mappingDialog(data,fields,options={}){
@@ -85,12 +112,41 @@ function mappingDialog(data,fields,options={}){
    select.disabled=field.fixed!=null;select.value=String(field.fixed!=null?-1:data.mapping[field.key]??-1);
    label.append(select);selects[field.key]=select;body.append(label);
   }
+  const columns=[];
+  if(options.kind){
+   d.classList.add('dm-transaction-map');
+   notice.textContent=[data.sheetName,'Header row '+data.headerRow,data.rows.length+' rows',data.formulas?'Check '+data.formulas+' saved formula results before importing.':''].filter(Boolean).join(' · ');
+   for(const s of Object.values(selects))s.parentElement.hidden=true;
+   const wrap=el('div','dm-form-wide dm-map-wrap'),grid=el('table','table align-middle'),h=grid.createTHead().insertRow(),tb=grid.createTBody();
+   for(const title of ['Excel Header Fields','Dashmize Fields','Data Preview'])h.append(el('th','',title));
+   names.forEach((name,i)=>{
+    if(!trim(data.header[i])&&!data.rows.some(r=>trim(r[i])))return;
+    const row=tb.insertRow(),choice=el('select','form-select');
+    row.insertCell().textContent=name;row.insertCell().append(choice);
+    row.insertCell().textContent=data.rows.map(r=>trim(r[i])).filter(Boolean).slice(0,3).join(' · ');
+    choice.setAttribute('aria-label','Map '+name);choice.append(new Option('Skip column',''));
+    for(const field of fields)choice.append(new Option(field.label+(field.required?' *':''),field.key));
+    choice.onchange=()=>{
+     for(const s of Object.values(selects))if(Number(s.value)===i)s.value='-1';
+     if(choice.value)selects[choice.value].value=String(i);
+     update();
+    };columns.push({i,choice});
+   });
+   wrap.append(grid);body.append(wrap);
+  }
   const unused=el('p','small text-muted'),ignore=el('label','dm-form-wide small'),check=el('input','form-check-input me-2');check.type='checkbox';ignore.append(check,document.createTextNode('Continue without importing these unmapped columns.'));
   const extraDetails=el('details','dm-form-wide'),summary=el('summary','small','Inspect unmapped data'),extraWrap=el('div','dm-extra-preview');extraDetails.append(summary,extraWrap);
   const errors=el('p','text-danger small');errors.setAttribute('role','alert');body.append(unused,extraDetails,ignore,errors);
-  const ft=el('footer','dm-dialog-footer'),cancel=el('button','btn btn-outline-secondary','Cancel'),next=el('button','btn btn-primary','Review records');cancel.type='button';next.type='submit';ft.append(cancel,next);f.append(head,body,ft);d.append(f);document.body.append(d);
+  const ft=el('footer','dm-dialog-footer'),cancel=el('button','btn btn-outline-secondary','Cancel'),next=el('button','btn btn-primary','Review records');cancel.type='button';next.type='submit';if(options.kind){
+   const reset=el('button','btn btn-outline-secondary me-auto','Reset mapping');reset.type='button';
+   reset.onclick=()=>{templateChoice.value='';for(const field of fields)selects[field.key].value=String(data.mapping[field.key]??-1);update();};
+   ft.append(reset);next.textContent='Preview';
+  }
+  ft.append(cancel,next);f.append(head,body,ft);d.append(f);document.body.append(d);
   let result=null,extras=[];
-  function update(){const used=new Set(Object.values(selects).map(s=>Number(s.value)));extras=names.map((name,i)=>({name,i})).filter(x=>!used.has(x.i)&&data.rows.some(r=>trim(r[x.i])));unused.textContent=extras.length?'Unmapped columns: '+extras.map(x=>x.name).join(', '):'';ignore.hidden=extraDetails.hidden=!extras.length;extraWrap.replaceChildren();if(extras.length){const t=el('table','table table-sm'),h=el('thead'),r=el('tr');for(const x of extras)r.append(el('th','',x.name));h.append(r);const tb=el('tbody');for(const record of data.rows){const tr=el('tr');for(const x of extras)tr.append(el('td','',trim(record[x.i])));tb.append(tr);}t.append(h,tb);extraWrap.append(t);}check.checked=false;errors.textContent='';}
+  function update(){
+   for(const {i,choice} of columns)choice.value=fields.find(f=>Number(selects[f.key].value)===i)?.key||'';
+   const used=new Set(Object.values(selects).map(s=>Number(s.value)));extras=names.map((name,i)=>({name,i})).filter(x=>!used.has(x.i)&&data.rows.some(r=>trim(r[x.i])));unused.textContent=extras.length?'Unmapped columns: '+extras.map(x=>x.name).join(', '):'';ignore.hidden=extraDetails.hidden=!extras.length;extraWrap.replaceChildren();if(extras.length){const t=el('table','table table-sm'),h=el('thead'),r=el('tr');for(const x of extras)r.append(el('th','',x.name));h.append(r);const tb=el('tbody');for(const record of data.rows){const tr=el('tr');for(const x of extras)tr.append(el('td','',trim(record[x.i])));tb.append(tr);}t.append(h,tb);extraWrap.append(t);}check.checked=false;errors.textContent='';}
   for(const s of Object.values(selects))s.addEventListener('change',update);if(templateChoice)templateChoice.onchange=()=>{const template=options.templates.find(t=>t.name===templateChoice.value);if(!template)return;for(const field of fields){const v=template.mapping[field.key];const matches=data.header.map((h,i)=>headingKey(h)===headingKey(v)&&trim(v)?i:-1).filter(i=>i>=0);selects[field.key].value=String(matches.length===1?matches[0]:-1);}update();};update();
   f.onsubmit=async e=>{e.preventDefault();if(next.disabled)return;const ids=Object.values(selects).map(s=>Number(s.value)).filter(i=>i>=0);if(new Set(ids).size!==ids.length){errors.textContent='Map each column to only one field.';return;}if(fields.some(f=>f.required&&f.fixed==null&&!f.catalog&&Number(selects[f.key].value)<0)){errors.textContent='Map all required fields. Categories and units may be completed in the review grid.';return;}if(extras.length&&!check.checked){errors.textContent='Review or confirm the unmapped columns.';return;}
    if(templateName?.value.trim()){const mapping=Object.fromEntries(fields.filter(f=>Number(selects[f.key].value)>=0).map(f=>[f.key,data.header[Number(selects[f.key].value)]]));if(Object.values(mapping).some(v=>!v||data.header.filter(h=>headingKey(h)===headingKey(v)).length!==1)){errors.textContent='Saved templates require unique, named source columns.';return;}if((options.templates||[]).some(t=>t.name===templateName.value.trim())&&!await dashmizeDeleteConfirm('Replace saved template?',templateName.value.trim()))return;next.disabled=cancel.disabled=close.disabled=true;try{await options.saveTemplate(templateName.value.trim(),mapping);}catch(e){errors.textContent='Template could not be saved. Review the name and try again.';return;}finally{next.disabled=cancel.disabled=close.disabled=false;}}

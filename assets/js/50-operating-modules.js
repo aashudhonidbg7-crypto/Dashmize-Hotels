@@ -108,9 +108,7 @@ async function expenseForm(ctx,row,purchase,upload){
   }header.after(tabs);
   const foot=d.querySelector('.dm-dialog-footer'),skip=b('Skip',async()=>{if(!upload.nextReview){d.close();return;}if(!await dmReviewConfirm('Keep this bill in Needs Review and open the next document?'))return;d.close();await upload.nextReview();},'btn btn-outline-secondary btn-sm');foot.prepend(skip);
   const save=d.querySelector('button[type=submit]');save.textContent='Save draft';
-  const extract=b('Extract with AI',async()=>{if(!await dmReviewConfirm('Replace the unsaved form with AI suggestions for this document?'))return;try{extract.disabled=true;const data=await window.dmExtractSupplierBill(ctx.hotel,upload.id);if(DB_KEY!==ctx.hotel||!d.isConnected)return;d.close();await upload.onExtract?.(data);}catch(ex){status.textContent=ex.message||'AI extraction unavailable. Continue manually.';}finally{if(extract.isConnected)extract.disabled=false;}},'btn btn-outline-secondary btn-sm');
-  const status=e('p','','small text-muted dm-review-ai-status');extract.disabled=true;right.prepend(extract,status);void window.dmSupplierExtractionStatus(ctx.hotel,upload.id).then(ok=>{if(d.isConnected){extract.disabled=!ok;status.textContent=ok?'':'Manual review available. AI extraction is not configured.';}}).catch(()=>{if(d.isConnected)status.textContent='Manual review available. AI extraction is not configured.';});
-  if(!upload.onExtract)extract.hidden=true;void window.dmViewDocument(pane,upload.previewBlob,upload.file_name);
+  void window.dmViewDocument(pane,upload.previewBlob,upload.file_name);
  }
  if(upload?.source==='procurement')d.querySelector('.dm-ops-fields').prepend(e('p','Link a received PO if applicable. Saving creates a bill draft only, not another goods receipt.','small text-muted'));
  return d;

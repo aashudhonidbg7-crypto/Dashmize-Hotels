@@ -39,10 +39,12 @@ function enhance(table){
  const gutter=header.cells[0]?.querySelector('input[type=checkbox]');
  const numeric=Array.from(header.cells).map(c=>/^(?:amount(?: due| \(excl\. GST\)| \(incl\. GST\))?|balance|net balance|total|net invoice total|gross|gross amount|gross revenue|net|net amount|net taxable|taxable|taxable amount|taxable value|taxable revenue|debit|credit|paid|outstanding|unit cost|unit price|price|rate|nightly rate|cost|value|invoice value|cgst(?: amount| %)?|sgst(?: amount| %)?|igst(?: amount| %)?|gst(?: amount| %)?|total gst|discount|quantity|qty|on hand|reorder level|received|documents)(?:\s*\(₹\))?$/i.test(c.textContent.trim()));
  const last=header.cells.length-1,actions=/^actions?$/i.test(header.cells[last]?.textContent.trim()||'');
- const pinActions=actions&&!table.closest?.('#page-bookings,#dmStaffPage[data-dm-staff-module=bookings]');
+ const pinActions=actions;
+ const pinId=gutter && /^(Booking ID|KOT No\.?)$/i.test(header.cells[1]?.textContent.trim());
  for(const row of table.rows){
   if(row.cells.length!==header.cells.length)continue;
   if(gutter)row.cells[0].classList.add('dm-grid-gutter');
+  if(pinId)row.cells[1].classList.add('dm-pin-id');
   if(actions){const c=row.cells[last];c.classList.add('dm-grid-action-cell');if(pinActions)c.classList.add('dm-grid-pin-action');else c.classList.remove('dm-grid-pin-action');}
   numeric.forEach((isNumber,i)=>{if(isNumber)row.cells[i].classList.add('dm-grid-numeric');});
  }
