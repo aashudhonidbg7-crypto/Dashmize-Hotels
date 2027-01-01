@@ -375,3 +375,11 @@ dialog.dm-transaction-map{width:min(1120px,96vw)!important;max-width:96vw!import
 .dm-map-wrap table{margin:0;table-layout:fixed;min-width:680px;font-size:14px}
 .dm-map-wrap :is(th,td){padding:10px 14px;overflow-wrap:anywhere}
 .dm-map-wrap th{position:sticky;top:0;background:#f6f8fc;color:#536078;z-index:2}
+#appShell :is(#page-fnb,#page-bookings) :is(.fb-pill,.booking-status){display:inline-flex;align-items:center;gap:7px;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:550;line-height:1.35}
+#appShell :is(#page-fnb,#page-bookings) :is(.fb-pill,.booking-status)::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.dm-excel-review details .dm-extra-preview{max-height:210px}
+.dm-excel-review details summary{padding:7px 0;font-weight:500}
+/* Give both accessible menu buttons the same optical size irrespective of icon font. */
+#appShell :is(#page-bookings,#page-fnb) .dm-grid-action-cell :is(.v3-actions>button[aria-label="Actions"],button.fb-dots){font-size:0!important}
+#appShell #page-fnb .dm-grid-action-cell button.fb-dots i{display:none}
+#appShell :is(#page-bookings,#page-fnb) .dm-grid-action-cell :is(.v3-actions>button[aria-label="Actions"],button.fb-dots)::before{content:'';display:block;width:4px;height:4px;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor;border-radius:50%}

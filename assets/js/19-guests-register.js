@@ -1,10 +1,10 @@
 /* V12 — Guest module: directory, validation, register and shared booking workflow. */
 const guestStates = 'Andaman and Nicobar Islands|Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chandigarh|Chhattisgarh|Dadra and Nagar Haveli and Daman and Diu|Delhi|Goa|Gujarat|Haryana|Himachal Pradesh|Jammu and Kashmir|Jharkhand|Karnataka|Kerala|Ladakh|Lakshadweep|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Puducherry|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal'.split('|').sort((a,b)=>a.localeCompare(b));
 for(const id of ['g_state']) for(const state of guestStates) byId(id).add(new Option(state,state));
-// Backend adapter: supply a verified state-to-district directory here.
+// The local postal directory is loaded once and shared by the guest forms.
 window.dashmizeDistrictDirectory = window.dashmizeDistrictDirectory || {};
 // Use standard select controls, dependent on state and district. Existing entered
-// locations remain selectable; a manual value is possible when a verified directory has no match.
+// locations remain selectable when missing from the postal directory.
 const stateInput=byId('g_state'),cityInput=byId('g_city'),districtInput=byId('g_district');
 
 const guestLocationSelect=(input,label)=>{const select=document.createElement('select');select.className='form-select';select.setAttribute('aria-label',label);input.removeAttribute('list');input.placeholder='Enter '+label.toLowerCase();input.hidden=true;select.id=input.id+'_select';input.before(select);return select;};
@@ -21,21 +21,54 @@ function guestCities(value=''){
  guestLocationFill(citySelect,cityInput,[...existing,...directory],value);
 }
 function guestDistricts(value='',city=''){
+ resetGuestPin();
  const state=stateInput.value,existing=(DB.guests||[]).filter(g=>g.state===state).map(g=>g.district),directory=window.dashmizeDistrictDirectory[state]||[];
  guestLocationFill(districtSelect,districtInput,[...existing,...directory],value);guestCities(city);
 }
-districtSelect.onchange=()=>{districtInput.value=districtSelect.value;guestCities();};
+districtSelect.onchange=()=>{resetGuestPin();districtInput.value=districtSelect.value;guestCities();};
 citySelect.onchange=()=>{cityInput.value=citySelect.value;};
 stateInput.onchange=()=>guestDistricts();
+const guestPinSearch=document.createElement('input'),guestPinList=document.createElement('select');
+guestPinSearch.className='form-control form-control-sm mt-2';
+guestPinSearch.placeholder='Find locality by PIN code';
+guestPinSearch.setAttribute('aria-label',guestPinSearch.placeholder);
+guestPinSearch.inputMode='numeric';guestPinSearch.maxLength=6;
+guestPinList.className='form-select form-select-sm mt-2';guestPinList.hidden=true;
+guestPinList.setAttribute('aria-label','Matching localities');
+cityInput.after(guestPinSearch,guestPinList);
+let guestPinDirectory;
+function resetGuestPin(){guestPinSearch.value='';guestPinList.hidden=true;guestPinList.replaceChildren();}
+guestPinSearch.oninput=async()=>{
+ const pin=guestPinSearch.value.trim();guestPinList.hidden=true;
+ if(!/^[0-9]{6}$/.test(pin))return;
+ try{
+  guestPinDirectory??=await fetch('/assets/india-pins.json').then(r=>r.json());
+  if(guestPinSearch.value.trim()!==pin)return;
+  guestPinList.replaceChildren(new Option('Choose locality',''));
+  for(const [key,places] of Object.entries(guestPinDirectory[pin]||{})){
+   const [state,district]=key.split('|');
+   for(const city of new Set(places))guestPinList.append(new Option([city,district,state].join(' · '),JSON.stringify([state,district,city])));
+  }
+  if(guestPinList.length===1)guestPinList.options[0].text='No match for this PIN code';
+ }catch{guestPinList.replaceChildren(new Option('Directory unavailable. Retry PIN lookup.',''));}
+ if(guestPinSearch.value.trim()===pin)guestPinList.hidden=false;
+};
+guestPinList.onchange=()=>{
+ if(!guestPinList.value)return;
+ const [state,district,city]=JSON.parse(guestPinList.value);
+ stateInput.value=state;guestDistricts(district,city);
+};
+
 citySelect.setAttribute('aria-label','City / locality');
 async function loadGuestPlaces(){
  try{
-  const res=await fetch('/assets/india-locations.json');
+  const res=await fetch('/assets/india-locations.json?v=2');
   if(!res.ok)throw Error();
   const places=await res.json();
   window.dashmizeCityDirectory=places;
   window.dashmizeDistrictDirectory=Object.fromEntries(Object.entries(places).map(([state,items])=>[state,Object.keys(items)]));
-  guestDistricts(districtInput.value,cityInput.value);
+  guestLocationFill(districtSelect,districtInput,window.dashmizeDistrictDirectory[stateInput.value]||[],districtInput.value);
+  guestCities(cityInput.value);
  }catch{districtSelect.title='Location directory unavailable. Reload to retry.';}
 }
 void loadGuestPlaces();

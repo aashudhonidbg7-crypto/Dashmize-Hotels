@@ -70,5 +70,11 @@ window.supabase={createClient(){
  assert.equal(await page.getByText('Extract with AI',{exact:true}).count(),0);
  assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isEditable());
  await page.screenshot({path:'/tmp/dm-release-review.png'});await page.locator('.dm-bill-review-dialog').getByRole('button',{name:'Cancel'}).click();
+ await page.waitForFunction(()=>window.dashmizeDistrictDirectory?.Bihar?.includes('Darbhanga'));
+ await page.evaluate(()=>{const st=document.getElementById('g_state');st.value='Bihar';st.onchange();const d=document.getElementById('g_district_select');d.value='Darbhanga';d.onchange();});
+ assert(await page.locator('#g_city_select option').evaluateAll(list=>list.some(o=>o.value==='Darbhanga')&&!list.some(o=>o.text==='Enter manually')));
+ await page.evaluate(async()=>{const q=document.querySelector('[aria-label="Find locality by PIN code"]');q.value='560001';await q.oninput();const v=document.querySelector('[aria-label="Matching localities"]');v.selectedIndex=1;v.onchange();});
+ assert.equal(await page.locator('#g_state').inputValue(),'Karnataka');
+ assert.equal(await page.locator('#g_district').inputValue(),'Bengaluru Urban');
  assert.deepEqual(errors,[]);console.log('PASS: dashboard live data projection, invoice preview/download, structured receipt, compact profile, direct side-by-side supplier review (synthetic records).');
  }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
