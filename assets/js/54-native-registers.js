@@ -26,7 +26,8 @@ const prior=showPage;
 showPage=page=>{if(!['inventory','procurement','reconciliation','reports'].includes(page)||currentUser?.role!=='Owner')return prior(page);document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-link[data-page]').forEach(n=>n.classList.remove('active'));const root=$('page-'+page);root.classList.remove('dm-live-ops-page');root.classList.add('active');document.querySelector('.nav-link[data-page="'+(['inventory','procurement'].includes(page)?'expenses':page)+'"]')?.classList.add('active');if(['inventory','procurement'].includes(page)){ $('dmExpenseSubnav').hidden=false;for(const b of $('dmExpenseSubnav').querySelectorAll('button'))b.classList.toggle('active',b.textContent.trim().toLowerCase()===page);}sessionStorage.setItem('dm_page:'+DB_KEY,page);if(page==='inventory')void inventory();if(page==='procurement')void procurement();if(page==='reconciliation')void reconciliation();if(page==='reports')void reports();};
 dmOpenExpenseSub=page=>showPage(page);openGST=()=>showPage('reconciliation');
 const change=(root,fn)=>{if(root.classList.contains('active'))return fn();};
-async function inventory(force=false){const root=$('page-inventory'),n=++seq;try{const [items,moves,menu]=await Promise.all([get('stock',force),get('stock_moves',force),get('menu',force)]);if(n!==seq||!root.classList.contains('active'))return;const low=items.filter(r=>r.active&&r.on_hand_milli<=r.reorder_milli),c=ctx('inventory',()=>inventory(true));const host=header(root,'Inventory',[['Stock items',items.length],['Low stock',low.length],['Stock movements',moves.length]],[['stock','Stock Register'],['movements','Stock Movements'],['low','Low Stock']],invTab,k=>{invTab=k;void inventory();});host.id='dmInventoryRegister';if(invTab==='movements')register(host,'stock-moves-live',moves,[col('created_at','Date',r=>date(r.created_at)),col('item_name','Item'),col('kind','Movement',r=>status(r.kind),true),col('delta_milli','Quantity',r=>q(r.delta_milli)),col('note','Reference')]);else register(host,'stock-live-'+invTab,invTab==='low'?low:items,[col('sku','SKU'),col('name','Item'),col('category','Category',null,true),col('unit','Unit'),col('on_hand_milli','On hand',r=>q(r.on_hand_milli)),col('reorder_milli','Reorder level',r=>q(r.reorder_milli)),col('cost_paise','Unit cost',r=>money(r.cost_paise)),col('fnb','F&B sale',r=>menu.some(m=>m.active&&m.stock_item_id===r.id)?'Linked':'Not linked',true),col('status','Status',r=>!r.active?'Inactive':r.on_hand_milli<=r.reorder_milli?'Low stock':'Available',true)],{onAdd:()=>h.stockForm(c),addLabel:'Add item',onBulkAdd:()=>window.dmBulkStock(c),bulkAddLabel:'Add bulk stock items',actions:r=>[...acts(c,'stock',r),...(r.active&&!menu.some(m=>m.active&&m.stock_item_id===r.id)?[['Link to F&B',()=>linkStock(c,r,menu)]]:[])],selectable:true});}catch(e){error(e,'Inventory');}}
+async function inventory(force=false){const root=$('page-inventory'),n=++seq;try{const [items,moves,menu]=await Promise.all([get('stock',force),get('stock_moves',force),get('menu',force)]);if(n!==seq||!root.classList.contains('active'))return;const low=items.filter(r=>r.active&&r.on_hand_milli<=r.reorder_milli),c=ctx('inventory',()=>inventory(true));const host=header(root,'Inventory',[['Stock items',items.length],['Low stock',low.length],['Stock movements',moves.length]],[['stock','Stock Register'],['movements','Stock Movements'],['low','Low Stock']],invTab,k=>{invTab=k;void inventory();});host.id='dmInventoryRegister';
+ const upload=btn('Upload',()=>{});root.querySelector('[data-header-actions]').append(upload);window.dmUploadMenu(upload,'inventory');if(invTab==='movements')register(host,'stock-moves-live',moves,[col('created_at','Date',r=>date(r.created_at)),col('item_name','Item'),col('kind','Movement',r=>status(r.kind),true),col('delta_milli','Quantity',r=>q(r.delta_milli)),col('note','Reference')]);else register(host,'stock-live-'+invTab,invTab==='low'?low:items,[col('sku','SKU'),col('name','Item'),col('hsn_sac','HSN / SAC',null,true),col('category','Category',null,true),col('unit','Unit'),col('on_hand_milli','On hand',r=>q(r.on_hand_milli)),col('reorder_milli','Reorder level',r=>q(r.reorder_milli)),col('cost_paise','Unit cost',r=>money(r.cost_paise)),col('fnb','F&B sale',r=>menu.some(m=>m.active&&m.stock_item_id===r.id)?'Linked':'Not linked',true),col('status','Status',r=>!r.active?'Inactive':r.on_hand_milli<=r.reorder_milli?'Low stock':'Available',true)],{onAdd:()=>h.stockForm(c),addLabel:'Add item',onBulkAdd:()=>window.dmBulkStock(c),bulkAddLabel:'Add bulk stock items',actions:r=>[...acts(c,'stock',r),...(r.active&&!menu.some(m=>m.active&&m.stock_item_id===r.id)?[['Link to F&B',()=>linkStock(c,r,menu)]]:[])],selectable:true});}catch(e){error(e,'Inventory');}}
 async function linkStock(c,item,menu){
  const existing=menu.filter(m=>m.active&&!m.stock_item_id&&String(m.unit).toLowerCase()===String(item.unit).toLowerCase());
  const same=existing.find(m=>m.name.toLowerCase()===item.name.toLowerCase());
@@ -53,6 +54,7 @@ async function procurement(force=false){
  const c=ctx('procurement',()=>procurement(true)),pending=items.filter(r=>r.status==='submitted');
  const host=header(root,'Procurement',[],[['orders','All Requests & POs'],['pending','Pending Approval'],['receive','Goods Receipts'],['review','Needs Review ('+uploads.filter(u=>u.status==='review').length+')'],['uploads','Bill Uploads ('+uploads.length+')']],procTab,k=>{procTab=k;void procurement();},[['+ New request',()=>h.purchaseForm(c),true],['↑ Upload Bills',()=>window.dmOpenSupplierUpload('procurement',()=>procurement(true),()=>{procTab='review';void procurement(true);}),true]]);
  host.id='dmProcRegister';
+ const upload=root.querySelector('[data-header-actions] button:last-child');window.dmUploadMenu(upload,'procurement',upload.onclick);
  if(['review','uploads'].includes(procTab)){window.dmRenderSupplierRegister(host,uploads,procTab==='review','procurement',()=>procurement(true));return;}
  if(procTab==='receive')register(host,'receipts-live',moves.filter(r=>r.purchase_id),[col('created_at','Date',r=>date(r.created_at)),col('purchase_id','Purchase order',r=>'PO-'+r.purchase_id),col('item_name','Item'),col('delta_milli','Qty',r=>q(r.delta_milli)),col('note','Reference')]);
  else register(host,'purchases-live-'+procTab,procTab==='pending'?pending:items,[col('id','Request',r=>'PR-'+r.id),col('po_number','PO No.',r=>['approved','received'].includes(r.status)?'PO-'+r.id:'—'),col('created_at','Date',r=>date(r.created_at)),col('vendor_name','Vendor',null,true),col('item_name','Item',null,true),col('qty_milli','Quantity',r=>q(r.qty_milli)),col('received','Received',r=>r.status==='received'?q(r.qty_milli):0),col('total_paise','Value',r=>money(r.total_paise)),col('status','Status',r=>status(r.status),true)],{actions:r=>acts(c,'purchases',r),selectable:true});
@@ -79,9 +81,9 @@ function choose(label,options,value,fn){const wrap=document.createElement('label
 function note(host,message){const p=document.createElement('p');p.className='small text-muted my-2';p.textContent=message;host.append(p);}
 async function reports(){
  const root=$('page-reports'),n=++seq,host=$('dmReportWorkspace'),hotel=DB_KEY;if(!host)return;
- if(reportHotel!==hotel){reportHotel=hotel;try{const y=await window.dmCoreQuery('dm_financial_year',{p_hotel:hotel});if(n!==seq||DB_KEY!==hotel)return;from=y+'-04-01';to=Math.min(Date.parse((y+1)+'-03-31'),Date.parse(day()))===Date.parse(day())?day():(y+1)+'-03-31';reportDefaults={from,to};}catch(e){reportHotel=null;if(n!==seq||DB_KEY!==hotel)return;}}
+ if(reportHotel!==hotel){reportHotel=hotel;try{const y=await window.dmCoreQuery('dm_financial_year',{p_hotel:hotel});if(n!==seq||DB_KEY!==hotel)return;if(!Number.isInteger(y)||y<2000)throw Error('Financial year unavailable');from=y+'-04-01';to=Math.min(Date.parse((y+1)+'-03-31'),Date.parse(day()))===Date.parse(day())?day():(y+1)+'-03-31';reportDefaults={from,to};}catch(e){reportHotel=null;if(n!==seq||DB_KEY!==hotel)return;}}
  $('dmLegacyReports').hidden=true;host.hidden=false;
- const hotelReports=[['revenue','Revenue Report'],['gst','GST Report · GSTR-1 preparation'],['police','Police Report'],['expenses','Expenses Report'],['itc','Purchase & ITC register']];
+ const hotelReports=[['revenue','Revenue Report'],['gst','GST Report · GSTR-1 preparation'],['police','Police Report'],['expenses','Expenses Report'],['itc','Purchase & ITC register'],['classification','HSN / SAC summary']];
  const financeReports=[['trial','Trial balance'],['ledger','General ledger'],['vouchers','All posted vouchers'],['pnl','Profit & loss (management)'],['balance','Balance sheet (management)'],['sales','Sales invoices & receipts'],['purchases','Purchase bills'],['po','Purchase orders'],['receipts','Room receipts']];
  const groups=[['hotel','Hotel Reports',hotelReports],['night','Night Audit',[['review','Arrivals & departures']]],['finance','Accounting & Finance',financeReports]];
  const tabs=$('dmReportTabs');tabs.replaceChildren();
@@ -117,6 +119,19 @@ async function reports(){
   }else if(reportType==='revenue'){
    rows=allSales(await get('orders',true));columns=saleCols;
    if(reportView!=='detail'){const key=reportView==='daily'?'date':'source';rows=grouped(rows,[key],['taxable','tax','total','paid','outstanding']);columns=[col(key,key==='date'?'Date':'Source',null,true),col('count','Documents'),formatted('taxable','Taxable revenue'),formatted('tax','GST'),formatted('total','Gross revenue'),formatted('paid','Received'),formatted('outstanding','Outstanding')];}
+  }else if(reportType==='classification'){
+   const lines=gstLines(invoiceRows()).map(l=>({...l,side:'Sales'}));
+   for(const o of await get('orders',true)){
+    if(o.status!=='paid'||!inRange(o.paid_at))continue;
+    for(const l of o.items||[])lines.push({side:'Sales',hsn:l.hsn_sac||'Not recorded',rate:l.tax_bps/100,taxable:l.net_paise,tax:l.tax_paise});
+   }
+   for(const bill of await get('expenses',true)){
+    if(!inRange(bill.invoice_date)||!['approved','paid'].includes(bill.status))continue;
+    if(!bill.line_items?.length)lines.push({side:'Purchases',hsn:'Not recorded',rate:'—',taxable:bill.taxable_paise,tax:bill.total_paise-bill.taxable_paise});
+    for(const l of bill.line_items||[])lines.push({side:'Purchases',hsn:l.hsnSac||'Not recorded',rate:l.taxBps/100,taxable:l.taxablePaise,tax:(l.cgstPaise||0)+(l.sgstPaise||0)+(l.igstPaise||0)});
+   }
+   rows=grouped(lines,['side','hsn','rate'],['taxable','tax']).map(r=>({...r,total:r.taxable+r.tax}));
+   columns=[col('side','Register'),col('hsn','HSN / SAC'),col('rate','GST %'),formatted('taxable','Taxable value'),formatted('tax','GST'),formatted('total','Total')];
   }else if(reportType==='expenses'||reportType==='itc'){
    rows=(await get('expenses',true)).filter(r=>inRange(r.invoice_date));columns=expenseCols;
    if(reportType==='itc'){rows=rows.filter(r=>['approved','paid'].includes(r.status)&&r.vendor_gstin);}
@@ -139,7 +154,17 @@ async function reports(){
   const y=Number(day().slice(0,4))-(Number(day().slice(5,7))<4?1:0);
   const extra=opts.length>1?'<select class="form-select form-select-sm dm-report-view" aria-label="Report view">'+opts.map(([k,t])=>'<option value="'+safeText(k)+'" '+(k===reportView?'selected':'')+'>'+safeText(t)+'</option>').join('')+'</select>':'';
   const totalColumns=reportTab==='finance'&&financeView==='trial'?['debit_paise','credit_paise','balance']:columns.filter(c=>c.num&&rows.every(r=>typeof r[c.key]==='number')).map(c=>c.key);
-  register(target,'report-'+reportTab+'-'+(reportTab==='finance'?financeView:reportTab==='night'?'review':reportType+'-'+reportView),rows,columns,{extra,totalColumns,reportTitle:title.textContent+' · '+period.textContent,reportDate:{dates:[{key:'reportDate',label:'Report date'}],asOf,state:{from:asOf?'':from,to},defaults:{from:asOf?'':reportDefaults.from||y+'-04-01',to:reportDefaults.to||day()},apply:v=>{if(!asOf)from=v.from;to=v.to;void reports();}},onPage:(_,r)=>{const v=r.querySelector('.dm-report-view');if(v)v.onchange=()=>{reportView=v.value;void reports();};}});
+  register(target,'report-'+reportTab+'-'+(reportTab==='finance'?financeView:reportTab==='night'?'review':reportType+'-'+reportView),rows,columns,{extra,totalColumns,reportTitle:title.textContent+' · '+period.textContent,reportDate:{dates:[{key:'reportDate',label:'Report date'}],asOf,state:{from:asOf?'':from,to},defaults:{from:asOf?'':reportDefaults.from||y+'-04-01',to:reportDefaults.to||day()},apply:v=>{if(!asOf)from=v.from;to=v.to;void reports();}},onPage:(_,r)=>{
+    const range=document.createElement('span');range.className='dm-report-period d-flex gap-2';
+    for(const key of asOf?['to']:['from','to']){
+     const input=document.createElement('input');input.type='date';input.value=key==='to'?to:from;
+     input.setAttribute('aria-label',asOf?'As of':key);if(key==='from')input.max=to;else if(!asOf)input.min=from;
+     input.onchange=()=>{if(input.value&&input.reportValidity()){if(key==='to')to=input.value;else from=input.value;void reports();}};
+     range.append(input);
+    }
+    period.replaceChildren(range);
+    const exp=r.querySelector('[data-export]');if(exp){actions.querySelector('[data-export]')?.remove();actions.prepend(exp);}
+    const v=r.querySelector('.dm-report-view');if(v)v.onchange=()=>{reportView=v.value;void reports();};}});
 
  }catch(e){if(n===seq&&hotel===DB_KEY){target.textContent='Unable to load report.';error(e,'Reports');}}
 }

@@ -230,6 +230,51 @@
   };
   window.dmCoreQuery=(name,args={})=>rpc(name,args);
   window.dmSendInvoiceEmail=async(hotelId,invoiceId)=>{const {data,error}=await client.functions.invoke('invoice-email',{body:{hotelId,invoiceId}});if(error)throw error;return data;};
+  const sheetFolder=(hotel,module)=>[hotel,identity.profile.id,module].join('/');
+  const sheetBucket=()=>client.storage.from('hotel-spreadsheets');
+  window.dmArchiveSheet=async(hotel,module,file)=>{
+    const name=file.name.replace(/[^a-zA-Z0-9_. -]/g,'_').slice(-120);
+    const contentType=/\.csv$/i.test(name)?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const result=await sheetBucket().upload(sheetFolder(hotel,module)+'/'+crypto.randomUUID()+'_'+name,file,{upsert:false,contentType});
+    if(result.error)throw Object.assign(Error('Spreadsheet upload failed. Check your connection and access, then retry.'),{userSafe:true});
+  };
+  window.dmSheetHistory=async(host,module,hotel=DB_KEY)=>{
+    const folder=sheetFolder(hotel,module),bucket=sheetBucket();
+    const details=document.createElement('details'),title=document.createElement('summary');
+    title.textContent='Excel history';details.className='my-2';details.append(title);host.prepend(details);
+    const list=document.createElement('div');details.append(list);
+    const current=()=>details.isConnected&&identity?.profile&&folder===sheetFolder(hotel,module);
+    try{
+      const files=[];
+      for(;;){
+       const {error,data}=await bucket.list(folder,{limit:100,offset:files.length,sortBy:{column:'created_at',order:'desc'}});
+       if(error)throw error;if(!current())return;files.push(...data);if(data.length<100)break;
+      }
+      title.textContent='Excel history ('+files.length+')';
+      if(!files.length)list.textContent='No spreadsheets uploaded.';
+      for(const file of files){
+       const name=file.name.slice(37),row=document.createElement('div');row.className='d-flex align-items-center gap-2 border-bottom py-2';
+       const text=document.createElement('span');text.className='me-auto text-break';text.textContent=name+' · '+new Date(file.created_at).toLocaleString('en-IN');row.append(text);
+       for(const action of ['View','Download']){
+        const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-secondary';b.textContent=action;
+        b.onclick=async()=>{
+         try{
+          const {data,error}=await bucket.download(folder+'/'+file.name);if(error)throw error;if(!current())return;
+          if(action==='Download')return fbSaveBlob(data,name);
+          const sheet=await dmReadMappedImport(new File([data],name),[],true);if(!sheet||!current())return;
+          const dialog=document.createElement('dialog'),close=document.createElement('button'),table=document.createElement('table');
+          dialog.className='dm-ops-dialog';close.className='btn btn-light';close.textContent='Back';close.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+          table.className='table table-sm';for(const line of [sheet.header,...sheet.rows]){
+           const tr=table.insertRow();for(const value of line)tr.insertCell().textContent=value;
+          }
+          const scroll=document.createElement('div');scroll.style.cssText='overflow:auto;max-height:70vh';scroll.append(table);dialog.append(close,scroll);document.body.append(dialog);dialog.showModal();
+         }catch{showToast('Unable to open spreadsheet. Try downloading the original.',true);}
+        };row.append(b);
+       }
+       list.append(row);
+      }
+    }catch{title.textContent='Excel history unavailable';}
+  };
   window.dmCoreFlush=flush;
   const privateFile=async(kind,operation,id,file)=>{if(!ready||!active||!DB_KEY||!/^[-a-f0-9]{36}$/i.test(id))throw Error('Invalid KOT document.');const bucket=client.storage.from('dashmize-private'),path=DB_KEY+'/attachments/'+kind+'_'+id;const response=operation==='put'?await bucket.upload(path,file,{upsert:false,contentType:file.type}):operation==='get'?await bucket.download(path):await bucket.remove([path]);if(response.error)throw response.error;return response.data;};
   window.dmKotFile=(operation,id,file)=>privateFile('kot',operation,id,file);

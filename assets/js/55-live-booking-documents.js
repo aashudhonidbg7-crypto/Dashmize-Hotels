@@ -36,10 +36,18 @@ openBulkBooking=(bulk=false)=>{
  refresh().catch(e=>{if($('bookingUploadList'))$('bookingUploadList').textContent='Unable to load documents.';fail(e,'booking.documents.list');});
 };
 const oldBookingTab=bookingTab;
-bookingTab=tab=>{oldBookingTab(tab);const modal=$('v2Modal');modal.classList.toggle('dm-compact-upload-active',tab==='uploads');$('dmBookingHistoryTab')?.classList.toggle('active',tab==='history');$('bookingQueueTab')?.classList.toggle('active',['queue','review'].includes(tab));};
-bookingViewFile=async i=>{
+bookingTab=tab=>{oldBookingTab(tab);
+ const bar=$('bookingUploadsTab').parentElement;
+ bar.querySelectorAll('button').forEach(b=>b.hidden=tab==='review');
+ if(tab==='review'){const back=document.createElement('button');back.className='btn btn-light';back.textContent='← Back';back.onclick=()=>{back.remove();bookingTab('queue');};bar.append(back);}
+ $('dmBookingExcelHistory')?.remove();
+ if(tab==='history'){const host=document.createElement('div');host.id='dmBookingExcelHistory';$('bookingUploadList').before(host);dmSheetHistory(host,'bookings');}
+ const modal=$('v2Modal');modal.classList.toggle('dm-compact-upload-active',tab==='uploads');$('dmBookingHistoryTab')?.classList.toggle('active',tab==='history');$('bookingQueueTab')?.classList.toggle('active',['queue','review'].includes(tab));};
+bookingViewFile=async (i,download=false)=>{
  const record=uploadList()[i],hotel=DB_KEY;if(!record)return;
- try{const blob=await window.dmBookingFile('get',record.id);if(hotel===DB_KEY)fbSaveBlob(blob,record.file.name);}catch(e){fail(e,'booking.documents.view');}
+ try{const blob=await window.dmBookingFile('get',record.id);if(hotel!==DB_KEY)return;if(download)return fbSaveBlob(blob,record.file.name);
+ const d=document.createElement('dialog'),back=document.createElement('button'),pane=document.createElement('div');
+ d.className='dm-ops-dialog';back.textContent='Back';back.className='btn btn-light';back.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(back,pane);document.body.append(d);d.showModal();await dmViewDocument(pane,blob,record.file.name);}catch(e){fail(e,'booking.documents.view');}
 };
 bookingDeleteFiles=async indices=>{
  if(busy||!can('bookings','delete'))return;
@@ -116,6 +124,6 @@ window.dmNewOnlineBooking=()=>{
 openChannels=()=>{
  if(!can('bookings','view'))return;
  const rows=onlineRows();
- previewModal('Online Bookings',`<div class="d-flex justify-content-end gap-2 mb-3">${can('bookings','create')?'<button class="btn btn-primary" onclick="dmNewOnlineBooking()">+ Add online booking</button>':''}${can('bookings','export')?'<button class="btn btn-outline-secondary" onclick="exportOnlineBookings()">Export</button>':''}</div><div class="booking-channel-grid">${Object.entries(bookingChannelLogos).map(([c,logo])=>`<div class="booking-channel"><img class="ota-logo" src="${logo}" alt="${safeText(c)}"><small>${rows.filter(b=>String(b.source).toLowerCase()===c.toLowerCase()).length} reservations</small><span>Not connected</span></div>`).join('')}</div><h6 class="mt-3">Incoming reservations</h6><div class="booking-file-table"><table><thead><tr><th>Channel</th><th>Reservation ID</th><th>Guest</th><th>Arrival</th><th>Departure</th><th>Actions</th></tr></thead><tbody><tr><td colspan="6">No incoming reservations</td></tr></tbody></table></div><h6 class="mt-3">Reservation history</h6><div class="booking-file-table"><table><thead><tr>${['Channel','Reservation ID','Guest','Mobile','Room','Arrival','Departure','Guests','Amount (excl. GST)','GST','Status'].map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${rows.map(b=>`<tr>${onlineCells(b).map((v,i)=>`<td>${safeText(i===9?'—':i===8?inr(v):v??'—')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="11">No online reservations yet</td></tr>'}</tbody></table></div>`);
+ previewModal('Online Bookings',`<div class="d-flex justify-content-end gap-2 mb-3">${can('bookings','create')?'<button class="btn btn-primary" onclick="dmNewOnlineBooking()">+ Add online booking</button>':''}${can('bookings','export')?'<button class="btn btn-outline-secondary" onclick="exportOnlineBookings()">Export</button>':''}</div><div class="booking-channel-grid">${Object.entries(bookingChannelLogos).map(([c,logo])=>`<div class="booking-channel"><img class="ota-logo" src="${logo}?v=3" alt="${safeText(c)}"><small>${rows.filter(b=>String(b.source).toLowerCase()===c.toLowerCase()).length} reservation${rows.filter(b=>String(b.source).toLowerCase()===c.toLowerCase()).length===1?'':'s'}</small><span>Not connected</span></div>`).join('')}</div><h6 class="mt-3">Incoming reservations</h6><div class="booking-file-table"><table><thead><tr><th>Channel</th><th>Reservation ID</th><th>Guest</th><th>Arrival</th><th>Departure</th><th>Actions</th></tr></thead><tbody><tr><td colspan="6">No incoming reservations</td></tr></tbody></table></div><h6 class="mt-3">Reservation history</h6><div class="booking-file-table"><table><thead><tr>${['Channel','Reservation ID','Guest','Mobile','Room','Arrival','Departure','Guests','Amount (excl. GST)','GST','Status'].map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${rows.map(b=>`<tr>${onlineCells(b).map((v,i)=>`<td>${safeText(i===9?'—':i===8?inr(v):v??'—')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="11">No online reservations yet</td></tr>'}</tbody></table></div>`);
 };
 })();

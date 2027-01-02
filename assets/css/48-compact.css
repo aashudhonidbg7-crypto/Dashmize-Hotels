@@ -1,0 +1,69 @@
+/* Application surface. Preserve the sign-in and print layouts. */
+@media screen {
+#appShell {--dm-grid-head:#fff;--dm-grid-line:#e1e6ef;font-size:14px;background:white}
+body #appShell .dm-global-header {background:#fff!important;border-bottom:1px solid #dfe5ef!important;box-shadow:none!important}
+body #appShell .dm-global-header :is(.dm26-ribbon-wordmark,.dm26-golden-i,.dm-org-button,.dm-bell,.user-menu-btn,.user-menu-name,.dm-mobile-menu,.dm-org-button *, .user-menu-btn i){color:#20304a!important;text-shadow:none!important}
+#appShell .dm-global-header .dm-ribbon-separator{background:#dfe4ed!important}
+#appShell .dm-global-header .dm-slogan-crop img{display:none!important}
+#appShell .dm-slogan-crop{background:white!important;display:flex!important;align-items:center}
+#appShell .dm-slogan-crop:after{content:"Unify · Automate · Grow Hospitality";font:italic 15px Georgia;color:#495970}
+body #appShell .page:not(#page-dashboard) table thead tr th,body #appShell .page table:is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th,body .modal-header,body dialog header,body dialog table thead tr th,body #appShell .page legend{background:#fff!important;--bs-table-bg:#fff;--bs-table-accent-bg:#fff;color:#41516b!important}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid) :is(td,th){font-size:13px!important;padding-block:8px!important}
+#appShell .page:not(#page-dashboard) :is(h4,.h4){font-size:20px}
+#appShell .page .btn:not(.dropdown-item){font-size:13px}
+#appShell .page .btn-group:has(.dropdown-toggle-split){gap:0!important}
+#appShell .page .btn-group:has(.dropdown-toggle-split)>.btn{background:#3646aa!important;color:#fff!important;border-color:#3646aa!important;border-radius:0 6px 6px 0!important;margin:0!important}
+#appShell .page .btn-group:has(.dropdown-toggle-split)>.btn:first-child{border-radius:6px 0 0 6px!important}
+body .modal-content,body dialog.dm-ops-dialog{font-size:13px}
+body :is(dialog.dm-ops-dialog,.modal-content) :is(.form-control,.form-select,.btn){font-size:13px;min-height:32px;padding-block:5px}
+body :is(dialog.dm-ops-dialog,.modal-content) :is(.modal-title,h5){font-size:18px}
+body dialog.dm-ops-dialog{border:1px solid #dee4ef!important;border-radius:12px;box-shadow:0 14px 55px #14244125}
+body dialog.dm-transaction-map{width:min(960px,96vw)!important}
+body dialog.dm-transaction-map .dm-map-wrap{max-height:57vh}
+body dialog.dm-transaction-map .dm-map-wrap :is(td,th){padding:5px 10px;font-size:13px}
+.dm-transaction-map .dm-map-wrap td:nth-child(2){display:flex;align-items:center;gap:5px}
+.dm-transaction-map .dm-ops-fields>p:empty,.dm-excel-review p:empty{display:none}
+.dm-excel-review .dm-extra-preview td input:not([type=checkbox]){min-width:145px}
+.dm-excel-review .dm-extra-preview tr>:last-child{position:sticky;right:0;background:#fff;box-shadow:-2px 0 4px #24365012}
+.dm-excel-review .dm-extra-preview th:last-child{z-index:4}
+.dm-excel-review .dm-extra-preview tr>:first-child{position:sticky;left:0;background:#fff}
+.dm-excel-review .dm-extra-preview th:first-child{z-index:4}
+.dm-excel-review .dm-extra-preview tr[hidden]{display:none!important}
+.dm-excel-review .dm-extra-preview td:last-child{min-width:125px}
+.dm-excel-review .dm-extra-preview tr:has(input:checked) td{background-color:#f6f8ff}
+.dm-excel-review .dm-extra-preview .dm-review-error{color:#b85400}
+.dm-excel-review .dm-extra-preview .dm-review-ready{color:#147346}
+.dm-excel-review .dm-review-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dm-review-tools>*{max-width:160px}
+body .dropdown-menu.dm-float-menu.show{position:fixed!important;transform:none!important;z-index:1090!important;font-size:14px;padding:5px;box-shadow:0 5px 18px #17243e20;border:1px solid #dce2ee}
+.dm-float-menu .dropdown-item{border-radius:4px;padding:7px 12px}
+.dm-report-period input{border:1px solid #d7dfeb;border-radius:5px;padding:5px;color:#384963;font-size:13px}
+}
+#dmGuestBatch:not([hidden]){display:flex;align-items:center;gap:8px}
+#dmGuestBatch button:last-child{white-space:nowrap}
+#appShell .dm-global-header .dm-slogan-crop:after{font-size:13px;white-space:nowrap}
+body #appShell .dropdown-menu.dm-float-menu.show{inset:var(--menu-y) auto auto var(--menu-x)!important;max-height:calc(100dvh - 12px);overflow-y:auto}
+[data-upload-menu][hidden],#dmGuestBatch[hidden]{display:none!important}
+.dm-excel-review .dm-upload-result-card{padding:18px;border:1px solid #dfe4ec;border-radius:9px}
+.dm-excel-review .dm-upload-visual{display:flex;justify-content:center;align-items:center;gap:15px;color:#3646aa;font-size:28px}
+.dm-excel-review .dm-upload-track{width:100%;accent-color:#3646aa}
+.dm-excel-review .dm-extra-preview td:last-child{white-space:normal;min-width:135px;max-width:180px}
+.dm-excel-review .dm-extra-preview :is(.dm-review-error,.dm-review-ready){display:inline-block}
+.dm-excel-review .dm-extra-preview th:last-child{z-index:6!important}
+.dm-excel-review .dm-review-tools{grid-column:1/-1}
+.dm-excel-review .dm-review-tools .btn{max-width:none}
+.dm-excel-review .dm-extra-preview td:last-child button{color:#147346}
+#appShell #page-expenses .dmv-toolbar{margin-top:0!important}
+.dm-inline{cursor:text}
+.dm-inline:hover{box-shadow:inset 0 -1px #3949aa}
+.dm-inline input{min-width:120px}
+#appShell #page-bookings #bookingTableBody td:has(.status-badge){min-width:150px}
+#appShell #page-expenses .dmv-toolbar{padding-block:4px!important}
+body dialog.dm-transaction-map .dm-ops-fields>p:first-child{grid-column:1;align-self:center}
+body dialog.dm-transaction-map .dm-ops-fields>div.d-flex.ms-auto{grid-column:2;justify-self:end}
+@media(max-width:720px){body dialog.dm-transaction-map .dm-ops-fields>div.d-flex.ms-auto{grid-column:1;flex-wrap:wrap}}
+#v2Modal .modal-dialog:has(.booking-channel-grid){max-width:min(910px,95vw)!important}
+#v2Modal .booking-channel-grid .booking-channel{padding:12px!important;margin:0;min-height:0!important}
+#v2Modal .booking-channel-grid .ota-logo{height:40px!important;width:122px!important;max-width:100%;object-fit:contain}
+#v2Modal .modal-body:has(.booking-channel-grid) .booking-file-table{min-height:115px!important}
+@media(min-width:420px) and (max-width:760px){#v2Modal .booking-channel-grid{grid-template-columns:1fr 1fr}}

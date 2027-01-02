@@ -70,20 +70,20 @@ function fbRender(){
   let heads=[],records=[];
   const bulk=['orders','menu'].includes(fbView);
   if(fbView==='orders'){
-    heads=['KOT No.','Resource','Guest','Created','Amount','GST','Total','Status','Actions'];
-    records=d.orders.slice().reverse().filter(o=>(!fbFilterBooking||o.bookingId===fbFilterBooking)&&(!window.dmFnbOrderDateMatch||window.dmFnbOrderDateMatch(o))).map(o=>{
+    heads=['KOT No.','Resource','Guest',dmUserHeading('kot'),'Created','HSN / SAC','Amount','GST','Total','Status','Actions'];
+    records=d.orders.filter(o=>dmUserFilterMatches('kot',o)).reverse().filter(o=>(!fbFilterBooking||o.bookingId===fbFilterBooking)&&(!window.dmFnbOrderDateMatch||window.dmFnbOrderDateMatch(o))).map(o=>{
       const b=fbBooking(o.bookingId),t=fbTotals(o.lines);
       return {id:o.id,search:[fbNumber(o),o.room||fbRoom(b),o.guest||fbGuest(b),fbStatus(o.status),...o.lines.map(l=>l.name)].join(' '),
-        cells:[`<button class="btn btn-link p-0 dm-kot-number" onclick="fbTicket('${o.id}')">${safeText(fbNumber(o))}</button>`,safeText(o.room||fbRoom(b)),safeText(o.guest||fbGuest(b)),safeText(fbDate(o.time)),inr(t.amount),inr(t.gst),inr(t.amount+t.gst),fbBadge(o.status),fbDots(o.id)]};
+        cells:[`<button class="btn btn-link p-0 dm-kot-number" onclick="fbTicket('${o.id}')">${safeText(fbNumber(o))}</button>`,safeText(o.room||fbRoom(b)),safeText(o.guest||fbGuest(b)),safeText(o.creator_label||'Unknown'),dmCreated(o.time),safeText([...new Set(o.lines.map(x=>x.hsnSac||'—'))].join(', ')),inr(t.amount),inr(t.gst),inr(t.amount+t.gst),fbBadge(o.status),fbDots(o.id)]};
     });
   }else if(fbView==='menu'){
-    heads=['Item',`Category ${can('fnb','edit')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage categories" onclick="fbCategoryPopup(this,false)">⋮</button>':''}`,`Unit ${can('fnb','edit')||can('fnb','create')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage units" onclick="dmUnitPopup(this)">⋮</button>':''}`,'Rate','GST %','Actions'];
-    records=d.menu.map(m=>({id:m.id,search:[m.name,m.category,m.unit,m.rate,m.tax].join(' '),cells:[safeText(m.name),safeText(m.category),safeText(m.unit),inr(m.rate),safeText(m.tax)+'%',fbDots(m.id)]}));
+    heads=['Item','HSN / SAC',`Category ${can('fnb','edit')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage categories" onclick="fbCategoryPopup(this,false)">⋮</button>':''}`,`Unit ${can('fnb','edit')||can('fnb','create')?'<button class="btn btn-sm p-0 ms-2" aria-label="Manage units" onclick="dmUnitPopup(this)">⋮</button>':''}`,'Rate','GST %','Actions'];
+    records=d.menu.map(m=>({id:m.id,search:[m.name,m.category,m.unit,m.rate,m.tax].join(' '),cells:[safeText(m.name),safeText(m.hsnSac||'—'),safeText(m.category),safeText(m.unit),inr(m.rate),safeText(m.tax)+'%',fbDots(m.id)]}));
   }else{
     heads=['File','Booking / resource','Guest','Uploaded by','Uploaded at','Status','Actions'];
     records=d.uploads.filter(u=>fbView==='uploads'||['review','failed'].includes(u.status)).slice().reverse().map(u=>{
       const b=fbBooking(u.bookingId);
-      return {id:u.id,search:[u.name,fbRoom(b),fbGuest(b),u.by,fbStatus(u.status)].join(' '),cells:[`<button class="btn btn-link p-0" onclick="${['review','failed'].includes(u.status)&&can('fnb','create')?'fbReview':'fbFile'}('${u.id}')"><i class="bi bi-file-earmark-text me-1"></i>${safeText(u.name)}</button>`,u.reservationId?safeText(u.room):b?`#${b.id} · ${safeText(fbRoom(b))}`:'Unlinked',safeText(u.guest||fbGuest(b)),safeText(u.by),safeText(fbDate(u.time)),fbBadge(u.status),(['review','failed'].includes(u.status)&&can('fnb','create')?`<button class="btn btn-sm btn-outline-primary me-1" onclick="fbReview('${u.id}')">Review</button>`:'')+fbDots(u.id)]};
+      return {id:u.id,search:[u.name,fbRoom(b),fbGuest(b),u.by,fbStatus(u.status)].join(' '),cells:[`<button class="btn btn-link p-0" onclick="${fbView!=='uploads'&&['review','failed'].includes(u.status)&&can('fnb','create')?'fbReview':'fbFile'}('${u.id}')"><i class="bi bi-file-earmark-text me-1"></i>${safeText(u.name)}</button>`,u.reservationId?safeText(u.room):b?`#${b.id} · ${safeText(fbRoom(b))}`:'Unlinked',safeText(u.guest||fbGuest(b)),safeText(u.by),safeText(fbDate(u.time)),fbBadge(u.status),(fbView!=='uploads'&&['review','failed'].includes(u.status)&&can('fnb','create')?`<button class="btn btn-sm btn-outline-primary me-1" onclick="fbReview('${u.id}')">Review</button>`:'')+fbDots(u.id)]};
     });
   }
   records=records.filter(r=>r.search.toLowerCase().includes(fbQuery.toLowerCase()));
@@ -274,7 +274,7 @@ const fbTicketCSS=`
 function fbTicketMarkup(o){
   const b=fbBooking(o.bookingId),t=fbTotals(o.lines);
   return `<article class="fb-ticket"><header><h2>${safeText(o.hotel||DB.settings.legalName||'Your Hotel')}</h2></header><div class="fb-ticket-title">KITCHEN ORDER TICKET (KOT)</div><section class="fb-ticket-meta"><div><b>KOT No.:</b> ${safeText(fbNumber(o))}<br><b>Date:</b> ${safeText(new Date(o.time).toLocaleDateString('en-IN'))}<br><b>Time:</b> ${safeText(new Date(o.time).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}))}</div><div><b>${o.resourceType===1?'Banquet:':o.resourceType===2?'Table:':'Room No.:'}</b> ${safeText(o.room||fbRoom(b))}<br><b>Guest:</b> ${safeText(o.guest||fbGuest(b))}<br><b>${o.reservationId?'Reservation:':'Booking:'}</b> ${o.reservationId?safeText(o.reservationId.slice(0,8)):'#'+o.bookingId}<br><b>Table No.:</b> ${safeText(o.tableNo||'—')}</div><div><b>Order by:</b> ${safeText(o.orderedBy||o.by||'—')}<br><b>Priority:</b> ${safeText(o.priority||'Normal')}<br><b>Status:</b> ${safeText(fbStatus(o.status))}<br><b>Reference:</b> ${safeText(o.reference||'—')}</div></section>
-  <table><thead><tr><th>S.No.</th><th>Item name</th><th class="num">Qty</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th><th class="num">GST (₹)</th><th>Remarks</th></tr></thead><tbody>${o.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${safeText(l.name)}</td><td class="num">${l.qty}</td><td class="num">${inr(l.rate)}</td><td class="num">${inr(l.amount)}</td><td class="num">${inr(l.gst)} <small>(${l.tax}%)</small></td><td>${safeText(l.remarks||'—')}</td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>S.No.</th><th>Item name</th><th>HSN / SAC</th><th class="num">Qty</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th><th class="num">GST (₹)</th><th>Remarks</th></tr></thead><tbody>${o.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${safeText(l.name)}</td><td>${safeText(l.hsnSac||"—")}</td><td class="num">${l.qty}</td><td class="num">${inr(l.rate)}</td><td class="num">${inr(l.amount)}</td><td class="num">${inr(l.gst)} <small>(${l.tax}%)</small></td><td>${safeText(l.remarks||'—')}</td></tr>`).join('')}</tbody></table>
   <div class="fb-ticket-bottom"><div class="fb-ticket-note"><b>Special Instructions</b><br>${safeText(o.instructions||'None')}</div><div class="fb-ticket-sum"><div><span>Sub Total</span><b>${inr(t.amount)}</b></div><div><span>GST</span><b>${inr(t.gst)}</b></div><div class="grand"><span>Total Amount</span><span>${inr(t.amount+t.gst)}</span></div></div></div></article>`;
 }
 function fbTicket(id){

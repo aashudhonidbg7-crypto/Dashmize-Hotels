@@ -58,14 +58,14 @@ window.supabase={createClient(){
   showPage('dashboard');renderDashboard();
  });
 
- await page.evaluate(()=>{window.qaTemplates={booking:[],kot:[]};window.qaCommands=[];const old=window.dmCoreQuery;window.dmCoreQuery=async(name,args)=>{if(name==='dm_excel_templates')return qaTemplates[args.p_kind];if(name==='dm_excel_template_save'){qaTemplates[args.p_kind].push({name:args.p_name,mapping:args.p_mapping});return null;}return old(name,args);};window.dmCoreCommand=async(action,payload)=>{qaCommands.push({action,payload});return {count:payload.rows.length};};window.dashmizeDeleteConfirm=async()=>true;});
+ await page.evaluate(()=>{window.dmArchiveSheet=async()=>{};window.qaTemplates={booking:[],kot:[]};window.qaCommands=[];const old=window.dmCoreQuery;window.dmCoreQuery=async(name,args)=>{if(name==='dm_excel_templates')return qaTemplates[args.p_kind];if(name==='dm_excel_template_save'){qaTemplates[args.p_kind].push({name:args.p_name,mapping:args.p_mapping});return null;}return old(name,args);};window.dmCoreCommand=async(action,payload)=>{qaCommands.push({action,payload});return {count:payload.rows.length};};window.dashmizeDeleteConfirm=async()=>true;});
  const today=await page.evaluate(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
  const tomorrow=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const file={name:'pms.csv',mimeType:'text/csv',buffer:Buffer.from('Export report\nBooking ID,Room,Guest,Phone,Check-in,Check-out,Status,Room rate,Notes\nB01,101,QA Guest,9999999999,'+today+','+tomorrow+',Confirmed,1800,Review me')};
  await page.locator('.nav-link[data-page=bookings]').click();await page.locator('#page-bookings .dropdown-toggle-split').first().click();await page.locator('#dmBookingExcelUpload').click();const dialog=page.locator('.dm-excel-review');await dialog.waitFor({state:'visible'});assert.equal(await dialog.locator('input:not([type=file])').count(),0);await dialog.locator('input[type=file]').setInputFiles(file);
- const map=page.locator('.dm-import-mapping');await map.waitFor({state:'visible'});assert((await map.innerText()).includes('Header row'));assert((await map.locator('.text-danger').count())>=7);await map.getByText('Inspect unmapped data').click();await map.locator('details').getByText('Review me',{exact:true}).waitFor();await map.locator('input[type=checkbox]').check();await map.getByPlaceholder('e.g. Existing PMS export').fill('PMS template');await map.getByRole('button',{name:'Preview'}).click();await map.waitFor({state:'detached'});await dialog.getByLabel('External booking ID record 1').waitFor();assert.equal(await dialog.getByLabel('External booking ID record 1').inputValue(),'B01');assert.equal(await page.evaluate(()=>qaCommands.length),0);await dialog.getByRole('button',{name:'Import records'}).click();await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>qaCommands[0].action),'booking.excel_import');assert.equal(await page.evaluate(()=>qaCommands[0].payload.rows[0].externalId),'B01');
- await page.locator('.nav-link[data-page=bookings]').click();await page.locator('#page-bookings .dropdown-toggle-split').first().click();await page.locator('#dmBookingExcelUpload').click();await dialog.locator('input[type=file]').setInputFiles(file);await map.waitFor({state:'visible'});await map.locator('select').first().selectOption('PMS template');await map.locator('input[type=checkbox]').check();await map.getByRole('button',{name:'Preview'}).click();await dialog.getByLabel('External booking ID record 1').waitFor();await dialog.getByRole('button',{name:'Cancel'}).click();
- await page.locator('.nav-link[data-page=fnb]').click();await page.getByRole('button',{name:'Menu Master',exact:false}).click();assert(!await page.locator('#dmKotExcelUpload').isVisible());await page.getByRole('button',{name:'All Orders',exact:false}).click();await page.locator('.dm-kot-upload .dropdown-toggle-split').first().click();await page.locator('#dmKotExcelUpload').click();assert.equal(await dialog.locator('input:not([type=file])').count(),0);await dialog.locator('input[type=file]').setInputFiles({name:'kot.csv',mimeType:'text/csv',buffer:Buffer.from('Export report\nKOT No,Date,Status,Table,Item,Qty,Rate,GST %\nK01,'+today+',pending,Table 1,Tea,2,20,5\nK01,'+today+',pending,Table 1,Coffee,1,30,5')});await map.waitFor({state:'visible'});await map.getByRole('button',{name:'Preview'}).click();await dialog.getByLabel('External KOT number record 1').waitFor();await dialog.getByRole('button',{name:'Import records'}).click();await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>qaCommands[1].payload.rows.length),1);assert.equal(await page.evaluate(()=>qaCommands[1].payload.rows[0].items.length),2);
+ const map=page.locator('.dm-import-mapping');await map.waitFor({state:'visible'});assert(!(await map.innerText()).includes('Header row'));assert((await map.locator('.text-danger').count())>=7);await map.getByText('Inspect unmapped data').click();await map.locator('details').getByText('Review me',{exact:true}).waitFor();await map.locator('input[type=checkbox]').check();await map.getByText('Save template').click();await map.getByPlaceholder('Template name').fill('PMS template');await map.getByRole('button',{name:'Preview'}).click();await map.waitFor({state:'detached'});await dialog.getByLabel('External booking ID record 1').waitFor();assert.equal(await dialog.getByLabel('External booking ID record 1').inputValue(),'B01');assert.equal(await page.evaluate(()=>qaCommands.length),0);await dialog.getByLabel('Select all visible rows').check();await dialog.locator('button[type=submit]').click();await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>qaCommands[0].action),'booking.excel_import');assert.equal(await page.evaluate(()=>qaCommands[0].payload.rows[0].externalId),'B01');
+ await page.locator('.nav-link[data-page=bookings]').click();await page.locator('#page-bookings .dropdown-toggle-split').first().click();await page.locator('#dmBookingExcelUpload').click();await dialog.locator('input[type=file]').setInputFiles(file);await map.waitFor({state:'visible'});await map.locator('select').first().selectOption('PMS template');await map.locator('input[type=checkbox]').check();await map.getByRole('button',{name:'Preview'}).click();await dialog.getByLabel('External booking ID record 1').waitFor();await dialog.getByLabel('Close',{exact:true}).click();
+ await page.locator('.nav-link[data-page=fnb]').click();await page.getByRole('button',{name:'Menu Master',exact:false}).click();assert(!await page.locator('#dmKotExcelUpload').isVisible());await page.getByRole('button',{name:'All Orders',exact:false}).click();await page.locator('.dm-kot-upload .dropdown-toggle-split').first().click();await page.locator('#dmKotExcelUpload').click();assert.equal(await dialog.locator('input:not([type=file])').count(),0);await dialog.locator('input[type=file]').setInputFiles({name:'kot.csv',mimeType:'text/csv',buffer:Buffer.from('Export report\nKOT No,Date,Status,Table,Item,Qty,Rate,GST %\nK01,'+today+',pending,Table 1,Tea,2,20,5\nK01,'+today+',pending,Table 1,Coffee,1,30,5')});await map.waitFor({state:'visible'});await map.getByRole('button',{name:'Preview'}).click();await dialog.getByLabel('External KOT number record 1').waitFor();await dialog.getByLabel('Select all visible rows').check();await dialog.locator('button[type=submit]').click();await dialog.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>qaCommands[1].payload.rows.length),1);assert.equal(await page.evaluate(()=>qaCommands[1].payload.rows[0].items.length),2);
  // Multi-sheet workbook with formula results and tax information stays in review until explicitly acknowledged.
  const Excel=require('../frontend/assets/vendor/exceljs.min.js'),wb=new Excel.Workbook(),main=wb.addWorksheet('Bookings'),tax=wb.addWorksheet('Tax');
  main.addRow(['Hotel report']);main.addRow(['Booking ID','Room','Guest','Phone','Arrival','Departure','Status','Stay total']);
@@ -75,23 +75,52 @@ window.supabase={createClient(){
  await page.locator('#dmBookingExcelUpload').click();
  await dialog.locator('input[type=file]').setInputFiles({name:'test.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await wb.xlsx.writeBuffer())});
  await page.getByRole('button',{name:'Map fields',exact:true}).click();
- await map.getByRole('button',{name:'Preview'}).click();await dialog.getByText('105',{exact:true}).waitFor();
- const save=dialog.getByRole('button',{name:'Import records'});
+ await map.getByRole('button',{name:'Preview'}).click();await dialog.getByText('105',{exact:true}).first().waitFor();
+ await dialog.getByLabel('Select all visible rows').check();const save=dialog.locator('button[type=submit]');
  assert(await save.isDisabled());await dialog.getByRole('button',{name:'Review Tax'}).click();
  await map.getByRole('button',{name:'Preview'}).click();await dialog.getByText('996311').waitFor();assert(await save.isDisabled());
- await dialog.locator('input[type=checkbox]').check();assert(await save.isEnabled());await dialog.getByRole('button',{name:'Cancel'}).click();
+ await dialog.locator('label input[type=checkbox]').check();assert(await save.isEnabled());await dialog.getByLabel('Close',{exact:true}).click();
  assert.equal(await page.evaluate(()=>qaCommands.length),2);
- await page.evaluate(()=>{window.dmCoreQuery=async()=>{throw Error('Simulated template outage');};});
+ await page.evaluate(()=>{const query=window.dmCoreQuery;window.dmCoreQuery=async(name,args)=>{if(name==='dm_excel_templates')throw Error('Simulated template outage');return query(name,args);};});
  const filtered=new Excel.Workbook(),sheet=filtered.addWorksheet('Filtered');
  sheet.addRow(['Front desk export']);sheet.mergeCells('A1:D1');
  sheet.addRow(['Booking ID','Guest','Room','Stay total']);sheet.addRow(['B03','Guest A','101',{formula:'120+30',result:150}]);
  sheet.addRow(['B04','Guest B','102',{formula:'50+80'}]);sheet.getRow(4).hidden=true;sheet.autoFilter='A2:D4';
  await page.locator('#page-bookings .dropdown-toggle-split').first().click();await page.locator('#dmBookingExcelUpload').click();
- await dialog.screenshot({path:'/workspace/Excel-browse.png'});
+ await dialog.screenshot({path:'/tmp/qa/Excel-browse.png'});
  await dialog.locator('input[type=file]').setInputFiles({name:'filtered.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await filtered.xlsx.writeBuffer())});
  await map.waitFor({state:'visible',timeout:5000});
  assert((await map.innerText()).includes('D4'));assert((await map.innerText()).includes('B04'));
  await map.getByRole('button',{name:'Preview'}).click();assert(await map.isVisible());
- await map.getByRole('button',{name:'Cancel'}).click();
+ await map.getByRole('button',{name:'Back'}).click();
+ await dialog.getByLabel('Close',{exact:true}).click();
+ await page.evaluate(()=>{qaCommands=[];window.dmCoreCommand=async(action,payload)=>{qaCommands.push({action,payload});return {count:payload.rows?.length||1}};});
+ for(const [name,data] of [
+ ['guests','Guest name,Mobile\nAnand,9999999999'],
+ ['inventory','Item name,Unit,Unit cost,Reorder level,HSN\nRice,kg,32,5,1006'],
+ ['procurement','Invoice number,Vendor,Invoice date,Item,HSN,Quantity,Rate,GST %,GST treatment\nINV1,QA Vendor,2026-12-01,Rice,1006,2,25,5,local'],
+ ['expenses','Invoice number,Vendor,Invoice date,Item,HSN,Quantity,Rate,GST %,GST treatment\nINV2,QA Vendor,2026-12-01,Rice,1006,2,25,5,local']]){
+  await page.evaluate(n=>showPage(n),name);await page.waitForTimeout(250);
+  const root=page.locator('#page-'+name);
+  if(name==='guests'){await root.locator('.guest-name-link').click();const edit=root.getByLabel('Edit guest name');await edit.fill('Guest updated');await edit.press('Enter');}
+  await root.locator('[data-upload-menu] .dropdown-toggle').click();
+  await root.getByText('Upload Excel',{exact:true}).first().click();
+  await page.locator('.dm-excel-review input[type=file]').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(data)});
+  await page.locator('.dm-import-mapping').waitFor();
+  await page.locator('.dm-import-mapping').getByRole('button',{name:'Preview'}).click();
+  const dialog=page.locator('.dm-excel-review');
+  await dialog.getByLabel('Select all visible rows').check();
+  await dialog.locator('button[type=submit]').click();await dialog.waitFor({state:'detached'});
+ }
+ assert.deepEqual(await page.evaluate(()=>qaCommands.map(r=>r.action)),['guest.edit','guest.bulk','stock.bulk','expense.create','expense.create']);
+ assert.equal(await page.evaluate(()=>qaCommands[3].payload.lineItems[0].hsnSac),'1006');
+ await page.evaluate(()=>showPage('reports'));
+ await page.locator('#dmReportsHeadingRow [data-export]').waitFor();
+ assert.equal(await page.locator('#dmReportWorkspace .dm-filter-button,#dmReportWorkspace input[placeholder^=Search]').count(),0);
+ await page.evaluate(()=>showPage('bookings'));
+ const trigger=page.locator('#page-bookings .v3-actions button').first();await trigger.click();
+ const rect=await trigger.boundingBox(),menu=await page.locator('.dm-float-menu.show').boundingBox();
+ assert(Math.abs(menu.y-rect.y-rect.height)<15);
+
  assert.deepEqual(errors,[]);console.log('PASS: actual booking and KOT mapping dialogs, automatic header, mandatory marks, unmapped preview, saved mapping reuse, editable review and grouped command payloads (mock RPC).');
  }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

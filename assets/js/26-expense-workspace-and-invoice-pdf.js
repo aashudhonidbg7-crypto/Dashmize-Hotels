@@ -258,9 +258,9 @@ async function dmInvoiceDocument(i,format){
   const logo=await dmLoadCompanyLogo(hotel),bank=dmInvoiceBank(hotel);
   const {accent,tint}=dmInvoicePalette(format);
   const ink='#161616',band=tint,bandText=accent,soft=tint,background='#ffffff';
-  const lines=[['Room charges',i.packs||DB.bookings.find(b=>b.id===i.bookingId)?.numGuests||1,i.nights,i.roomCharges]];
+  const lines=[['Room charges'+(i.hotelSnapshot?.roomSac?' · SAC '+i.hotelSnapshot.roomSac:''),i.packs||DB.bookings.find(b=>b.id===i.bookingId)?.numGuests||1,i.nights,i.roomCharges]];
   if(i.extraCharges>0)lines.push(['Extra person / early morning','—','—',i.extraCharges]);
-  if((i.fnbItems||[]).length)lines.push(['Food & Beverages','—','—',i.fnbItems.reduce((sum,f)=>sum+Number(f.amount||0),0)]);
+  for(const line of i.fnbItems||[])lines.push([line.name+(line.hsn?' · HSN/SAC '+line.hsn:''),line.qty,'—',line.amount]);
   if(i.laundry>0)lines.push(['Laundry','—','—',i.laundry]);
   for(const o of i.otherCharges||[])lines.push([o.desc,'—','—',o.amount]);
   if(i.discount>0)lines.push(['Discount','—','—',-i.discount]);

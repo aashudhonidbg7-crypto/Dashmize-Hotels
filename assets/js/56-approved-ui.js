@@ -14,14 +14,14 @@ fbRender=()=>{
  for(const [i,b] of [...byId('fbTabs').querySelectorAll('button')].entries()){const key=Object.keys(fbViews)[i];if(Object.hasOwn(counts,key))b.textContent=fbViews[key]+' ('+counts[key]+')';}
  if(!['uploads','review'].includes(fbView)||currentUser?.role!=='Owner')return;
  const reviewing=fbView==='review',rows=data.uploads.filter(u=>!reviewing||u.status==='review');
- dmvRegister('fbContent',{key:'kot-'+fbView,showSearch:true,rows,selectable:can('fnb','edit'),export:false,defaultColumns:['name','number','time','room','status'],columns:[
+ dmvRegister('fbContent',{key:'kot-'+fbView,showSearch:true,rows,selectable:false,export:false,defaultColumns:['name','number','time','room','status'],columns:[
  {key:'name',label:'File',html:u=>dmDocumentLink(u.name,(reviewing?'fbReview':'fbFile')+"('"+u.id+"')")},
  {key:'number',label:'KOT no.',value:u=>u.orderId?'KOT-'+String(u.orderId).padStart(5,'0'):'—'},
  {key:'time',label:'Received date',value:u=>fbDate(u.time),filter:true},
  {key:'room',label:'Room / table',filter:true},
  {key:'status',label:reviewing?'KOT status':'Upload status',value:u=>reviewing?'Needs review':u.status==='discarded'?'Discarded':'Uploaded',filter:true},
  {key:'guest',label:'Guest',value:u=>fbGuest(fbBooking(u.bookingId))},{key:'by',label:'Uploaded by',filter:true}
- ],actions:u=>[['View original',()=>fbFile(u.id)],['Download',()=>fbDownload(u.id)],...(u.status==='review'&&can('fnb','edit')?[['Discard',()=>dmDiscardKots([u])]]:[])],onBulkDelete:dmDiscardKots});
+ ],actions:u=>[['View original',()=>fbFile(u.id)],['Download',()=>fbDownload(u.id)]]});if(!reviewing)dmSheetHistory(byId('fbContent'),'fnb');
 };
 async function dmDiscardKots(rows){const eligible=rows.filter(u=>u.status==='review');if(!eligible.length)return showToast('Only unprocessed KOTs may be discarded.',true);if(!await dashmizeDeleteConfirm('Discard '+eligible.length+' KOT upload(s)?','No kitchen order will be created.'))return;const hotel=DB_KEY;let saved=0;try{for(const u of eligible){if(DB_KEY!==hotel)break;await window.dmCoreQuery('dm_kot_discard',{p_hotel:hotel,p_id:u.id});saved++;}}finally{await window.dmReloadFnb(true);fbRender();showToast(saved+' KOT upload(s) discarded.');}}
 const dmApprovedKotOpen=fbUploadOpen;
@@ -98,6 +98,10 @@ dmFoodTaxSettings=async()=>{
 };
 dmFoodTaxQuick=dmFoodTaxSettings;
 const dmFoodMenuBase=fbMenu;
-fbMenu=id=>{dmFoodMenuBase(id);const tax=byId('fbm_tax'),rate=dmFoodRate();if(tax&&rate!==null){tax.value=rate;tax.readOnly=true;tax.title='Set in Business Settings → F&B GST settings';}};
+fbMenu=id=>{dmFoodMenuBase(id);
+ const label=document.createElement('label');label.className='col-md-6';label.textContent='HSN / SAC';
+ const code=document.createElement('input');code.className='form-control';code.id='fbm_code';code.maxLength=8;code.pattern='[0-9]{4}([0-9]{2}){0,2}';code.inputMode='numeric';
+ code.value=fbData().menu.find(x=>String(x.id)===String(id))?.hsnSac||'';label.append(code);byId('fbm_name').closest('.row').append(label);
+ const tax=byId('fbm_tax'),rate=dmFoodRate();if(tax&&rate!==null){tax.value=rate;tax.readOnly=true;tax.title='Set in Business Settings → F&B GST settings';}};
 const dmFoodBulkBase=fbBulkAddRow;
 fbBulkAddRow=()=>{dmFoodBulkBase();const tax=byId('fbBulkRows')?.lastElementChild?.querySelector('.dm-food-rate'),rate=dmFoodRate();if(tax&&rate!==null){tax.value=rate;tax.readOnly=true;}};

@@ -13,7 +13,7 @@ const cleanHeader=v=>norm(v).replace(/\s*\*$/,'');
 const inferFloor=v=>{const n=trim(v);if(!/^\d{3,}$/.test(n))return '';const floor=Math.floor(Number(n)/100);return Number.isSafeInteger(floor)&&floor>=0&&floor<=200?String(floor):'';};
 window.dmInferRoomFloor=inferFloor;
 const vendorFields=[field('name','Vendor name',true,{aliases:['Vendor'],max:160}),field('company','Company name',false,{aliases:['Company'],max:160}),field('registration','GST registration',false,{options:['','Registered','Unregistered']}),field('gstin','GSTIN',false,{max:15}),field('email','Email address',false,{type:'email',aliases:['Email'],max:254}),field('phone','Phone number',false,{aliases:['Phone','Mobile'],max:25}),field('contactPerson','Contact person',false,{max:160}),field('state','State',false,{max:80}),field('address','Business address',false,{max:500})];
-const stockFields=[field('sku','SKU',false,{max:80}),field('name','Item name',true,{aliases:['Name'],max:160}),field('category','Category',false,{max:80}),field('unit','Unit',true,{max:24}),field('cost','Unit cost (₹)',true,{aliases:['Cost'],number:true,dp:2}),field('reorder','Reorder level',true,{number:true,dp:3})];
+const stockFields=[field('hsnSac','HSN / SAC',false,{aliases:['HSN','SAC'],max:8}),field('sku','SKU',false,{max:80}),field('name','Item name',true,{aliases:['Name'],max:160}),field('category','Category',false,{max:80}),field('unit','Unit',true,{max:24}),field('cost','Unit cost (₹)',true,{aliases:['Cost'],number:true,dp:2}),field('reorder','Reorder level',true,{number:true,dp:3})];
 window.dmVendorFields=vendorFields;window.dmStockFields=stockFields;
 function checkVendor(v){
  v.gstin=gstin(v.gstin);if(v.registration==='Registered'&&!v.gstin)throw warn('GSTIN is required for a registered vendor.');if(v.registration==='Unregistered'&&v.gstin)throw warn('Remove GSTIN or select Registered.');
@@ -42,7 +42,7 @@ async function read(file,fields){
 window.dmReadBulkFile=read;
 // Import mapping is separate from the strict master-template reader. Header discovery is internal.
 const headingKey=v=>norm(v).replace(/[^a-z0-9]+/g,' ').trim();
-const menuFields=rate=>[field('name','Item name',true,{aliases:['Item','Menu item','Product','Product name','Dish','Description','Item description'],max:160}),field('category','Category',true,{aliases:['Group','Item group','Item category','Menu category','Product category'],max:80,catalog:'categories'}),field('unit','Unit',true,{aliases:['UOM','Unit of measure','Serving unit'],max:24,catalog:'units'}),field('price','Rate (₹)',true,{aliases:['Rate','Price','Selling price','Unit price','Basic rate','Amount','MRP'],number:true}),field('gst','GST %',true,{aliases:['Tax','GST','Tax %','Tax rate','GST rate'],number:true,...(rate!=null?{fixed:String(rate)}:{})})];
+const menuFields=rate=>[field('hsnSac','HSN / SAC',false,{aliases:['HSN','SAC'],max:8}),field('name','Item name',true,{aliases:['Item','Menu item','Product','Product name','Dish','Description','Item description'],max:160}),field('category','Category',true,{aliases:['Group','Item group','Item category','Menu category','Product category'],max:80,catalog:'categories'}),field('unit','Unit',true,{aliases:['UOM','Unit of measure','Serving unit'],max:24,catalog:'units'}),field('price','Rate (₹)',true,{aliases:['Rate','Price','Selling price','Unit price','Basic rate','Amount','MRP'],number:true}),field('gst','GST %',true,{aliases:['Tax','GST','Tax %','Tax rate','GST rate'],number:true,...(rate!=null?{fixed:String(rate)}:{})})];
 function detectedHeader(raw,fields,selected){
  const names=fields.map(f=>new Set([f.label,f.key,...(f.aliases||[])].map(headingKey)));
  const populated=raw.map((row,index)=>({row,index})).filter(x=>x.row.filter(v=>trim(v)).length>=2);
@@ -154,7 +154,24 @@ function mappingDialog(data,fields,options={}){
   const d=el('dialog','dm-ops-dialog dm-import-mapping'),f=el('form'),head=el('header','dm-dialog-heading'),close=el('button','btn btn-light','×');
   close.type='button';close.setAttribute('aria-label','Close mapping');head.append(el('h5','','Map '+(options.label||'menu')+' columns'),close);
   const body=el('div','dm-ops-fields'),notice=el('p','text-muted small','Match your spreadsheet columns to Dashmize fields. '+data.rows.length+' records detected.');
-  body.append(notice);let templateChoice,templateName;if(options.kind&&!options.related){const l=el('label','dm-ops-field','Saved template');templateChoice=el('select','form-select');templateChoice.append(new Option('Choose a template',''));for(const t of options.templates||[])templateChoice.append(new Option(t.name,t.name));l.append(templateChoice);const named=el('label','dm-ops-field','Save mapping as (optional)');templateName=el('input','form-control');templateName.maxLength=100;templateName.placeholder='e.g. Existing PMS export';named.append(templateName);body.append(l,named);}const selects={},names=data.header.map((v,i)=>v||'Unnamed column '+(i+1));
+  body.append(notice);let templateChoice,templateName;
+  if(options.kind&&!options.related){
+   const tools=el('div','d-flex align-items-center gap-2 ms-auto');
+   if(options.templates?.length){
+    templateChoice=el('select','form-select form-select-sm');templateChoice.setAttribute('aria-label','Choose template');
+    templateChoice.append(new Option('Choose template',''));
+    for(const t of options.templates)templateChoice.append(new Option(t.name,t.name));
+    tools.append(templateChoice);
+   }
+   if(options.saveTemplate){
+    const save=el('button','btn btn-outline-secondary text-nowrap','Save template');save.type='button';
+    templateName=el('input','form-control');templateName.maxLength=100;templateName.placeholder='Template name';templateName.hidden=true;
+    save.onclick=()=>{templateName.hidden=!templateName.hidden;save.textContent=templateName.hidden?'Save template':'Don’t save';if(templateName.hidden)templateName.value='';else templateName.focus();};
+    tools.append(templateName,save);
+   }
+   body.append(tools);
+  }
+  const selects={},names=data.header.map((v,i)=>v||'Unnamed column '+(i+1));
   for(const field of fields){
    const label=el('label','dm-ops-field',field.label);
    if(field.required)label.append(el('span','text-danger',' *'));
@@ -170,18 +187,7 @@ function mappingDialog(data,fields,options={}){
     const message=el('p','text-danger small','Missing or invalid Excel results at '+data.issues.slice(0,10).join(', ')+'. Recalculate, save and reopen the workbook before importing.');
     body.append(message);
    }
-   if(data.withHeader){
-    const control=el('label','dm-ops-field','Header row'),num=el('input','form-control'),apply=el('button','btn btn-outline-secondary','Use header row');
-    num.type='number';num.min='1';num.value=String(data.headerRow);control.append(num);apply.type='button';
-    apply.onclick=()=>{
-     try{
-      const nextData=data.withHeader(Number(num.value)-1);
-      result=mappingDialog(nextData,fields,options);d.close();
-     }catch(e){errors.textContent=e.message;}
-    };
-    body.append(control,apply);
-   }
-   notice.textContent=[data.sheetName,'Header row '+data.headerRow,data.rows.length+' rows',data.excludedTotal?'Final total excluded':'',data.formulas?'Check '+data.formulas+' saved formula results before importing.':''].filter(Boolean).join(' · ');
+   notice.textContent=[data.sheetName,data.rows.length+' rows',data.excludedTotal?'Final total excluded':'',data.formulas?'Check '+data.formulas+' saved formula results before importing.':''].filter(Boolean).join(' · ');
    for(const s of Object.values(selects))s.parentElement.hidden=true;
    const wrap=el('div','dm-form-wide dm-map-wrap'),grid=el('table','table align-middle'),h=grid.createTHead().insertRow(),tb=grid.createTBody();
    for(const title of ['Excel Header Fields','Dashmize Fields','Data Preview'])h.append(el('th','',title));
@@ -191,7 +197,7 @@ function mappingDialog(data,fields,options={}){
     row.insertCell().textContent=name;row.insertCell().append(choice);
     row.insertCell().textContent=data.rows.map(r=>trim(r[i])).filter(Boolean).slice(0,3).join(' · ');
     choice.setAttribute('aria-label','Map '+name);choice.append(new Option('Skip column',''));
-    for(const field of fields)choice.append(new Option(field.label+(field.required?' *':''),field.key));
+    for(const field of fields)choice.append(new Option(field.label,field.key));
     choice.onchange=()=>{
      for(const s of Object.values(selects))if(Number(s.value)===i)s.value='-1';
      if(choice.value)selects[choice.value].value=String(i);
@@ -206,16 +212,22 @@ function mappingDialog(data,fields,options={}){
   const ft=el('footer','dm-dialog-footer'),cancel=el('button','btn btn-outline-secondary','Cancel'),next=el('button','btn btn-primary','Review records');cancel.type='button';next.type='submit';if(options.kind){
    const reset=el('button','btn btn-outline-secondary me-auto','Reset mapping');reset.type='button';
    reset.onclick=()=>{if(templateChoice)templateChoice.value='';for(const field of fields)selects[field.key].value=String(data.mapping[field.key]??-1);update();};
-   ft.append(reset);next.textContent='Preview';
+   cancel.textContent='Back';ft.append(reset);next.textContent='Preview';
   }
   ft.append(cancel,next);f.append(head,body,ft);d.append(f);document.body.append(d);
   let result=null,extras=[];
   function update(){
-   for(const {i,choice} of columns)choice.value=fields.find(f=>Number(selects[f.key].value)===i)?.key||'';
+   for(const {i,choice} of columns){
+    const match=fields.find(f=>Number(selects[f.key].value)===i);
+    choice.value=match?.key||'';choice.setAttribute('aria-required',String(!!match?.required));
+    choice.parentElement.querySelector('span')?.remove();
+    if(match?.required)choice.after(el('span','text-danger','*'));
+   }
    const used=new Set(Object.values(selects).map(s=>Number(s.value)));extras=names.map((name,i)=>({name,i})).filter(x=>!used.has(x.i)&&data.rows.some(r=>trim(r[x.i])));unused.textContent=extras.length?'Unmapped columns: '+extras.map(x=>x.name).join(', '):'';ignore.hidden=extraDetails.hidden=!extras.length;extraWrap.replaceChildren();if(extras.length){const t=el('table','table table-sm'),h=el('thead'),r=el('tr');for(const x of extras)r.append(el('th','',x.name));h.append(r);const tb=el('tbody');for(const record of data.rows.slice(0,100)){const tr=el('tr');for(const x of extras)tr.append(el('td','',trim(record[x.i])));tb.append(tr);}t.append(h,tb);extraWrap.append(t);}check.checked=false;errors.textContent='';}
   for(const s of Object.values(selects))s.addEventListener('change',update);if(templateChoice)templateChoice.onchange=()=>{const template=options.templates.find(t=>t.name===templateChoice.value);if(!template)return;for(const field of fields){const v=template.mapping[field.key];const matches=data.header.map((h,i)=>headingKey(h)===headingKey(v)&&trim(v)?i:-1).filter(i=>i>=0);selects[field.key].value=String(matches.length===1?matches[0]:-1);}update();};update();
   f.onsubmit=async e=>{e.preventDefault();if(next.disabled)return;if(options.kind&&data.rows.length>100){errors.textContent='Mapping is available for review. Split into batches of up to 100 rows for import.';return;}if(data.issues?.length){errors.textContent='Resolve missing formula values in Excel before continuing.';return;}const ids=Object.values(selects).map(s=>Number(s.value)).filter(i=>i>=0);if(new Set(ids).size!==ids.length){errors.textContent='Map each column to only one field.';return;}if(!options.allowIncomplete&&fields.some(f=>f.required&&f.fixed==null&&!f.catalog&&Number(selects[f.key].value)<0)){errors.textContent='Map all required fields. Categories and units may be completed in the review grid.';return;}if(extras.length&&!check.checked){errors.textContent='Review or confirm the unmapped columns.';return;}
    if(templateName?.value.trim()){const mapping=Object.fromEntries(fields.filter(f=>Number(selects[f.key].value)>=0).map(f=>[f.key,data.header[Number(selects[f.key].value)]]));if(Object.values(mapping).some(v=>!v||data.header.filter(h=>headingKey(h)===headingKey(v)).length!==1)){errors.textContent='Saved templates require unique, named source columns.';return;}if((options.templates||[]).some(t=>t.name===templateName.value.trim())&&!await dashmizeDeleteConfirm('Replace saved template?',templateName.value.trim()))return;next.disabled=cancel.disabled=close.disabled=true;try{await options.saveTemplate(templateName.value.trim(),mapping);}catch(e){errors.textContent='Template could not be saved. Review the name and try again.';return;}finally{next.disabled=cancel.disabled=close.disabled=false;}}
+   options.onMapping?.(Object.fromEntries(fields.map(f=>[f.key,Number(selects[f.key].value)])));
    result=data.rows.map(row=>Object.fromEntries(fields.map(f=>[f.key,f.fixed??trim(row[Number(selects[f.key].value)])])));d.close();
   };
   close.onclick=cancel.onclick=()=>d.close();d.addEventListener('cancel',e=>{if(next.disabled)e.preventDefault();});d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});d.showModal();
@@ -242,7 +254,8 @@ function editor({title,name,fields,convert,existing=[],keyOf,command,refresh,per
  function renumber(){[...body.rows].forEach((r,i)=>r.cells[0].textContent=i+1);count.textContent=body.rows.length+' editable rows';}
  function addRow(v={}){if(fields.some(x=>x.key==='floor')&&(v.floor==null||v.floor==='')){v={...v,floor:inferFloor(v.number)};v._autoFloor=true;}if(body.rows.length>=100){err.textContent='Maximum 100 rows.';return;}const r=el('tr');r.append(el('td','dm-bulk-row-number'));for(const x of fields){const td=el('td'),input=el(x.options?'select':'input',x.options?'form-select':'form-control');input.dataset.key=x.key;if(lists[x.key]){input.setAttribute('list',lists[x.key]);input.placeholder='Select or create '+x.label.toLowerCase();}input.setAttribute('aria-label',x.label);if(x.options){input.append(new Option('',''));for(const a of x.options.filter(Boolean))input.append(new Option(a,a));if(v[x.key]&&!x.options.includes(v[x.key]))input.append(new Option(v[x.key],v[x.key]));}else{input.type=x.type||'text';if(x.number)input.inputMode='decimal';if(x.max)input.maxLength=x.max;}input.value=x.fixed??v[x.key]??'';if(x.fixed!=null){input.disabled=true;input.dataset.fixed='1';}input.oninput=()=>{if(x.key==='floor')r.dataset.floorManual=input.value?'1':'';if(x.key==='number'&&r.dataset.floorManual!=='1'){const floor=r.querySelector('[data-key=floor]');if(floor)floor.value=inferFloor(input.value);}input.classList.remove('is-invalid');r.classList.remove('dm-bulk-invalid');err.textContent='';};td.append(input);r.append(td);}const td=el('td'),remove=el('button','btn btn-sm btn-light','×');remove.type='button';remove.setAttribute('aria-label','Remove row');remove.onclick=()=>{r.remove();if(!body.rows.length)addRow();renumber();};td.append(remove);r.append(td);if(v.floor!=null&&v.floor!==''&&!v._autoFloor)r.dataset.floorManual='1';body.append(r);renumber();return r;}
  for(let i=0;i<3;i++)addRow();add.onclick=()=>addRow();browse.onclick=()=>file.click();close.onclick=cancel.onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{d.remove();afterClose?.();},{once:true});
- const importFile=async selected=>{if(busy||!selected)return;browse.disabled=download.disabled=true;err.textContent='';try{const records=mapped?await mappingDialog(await readMapping(selected,fields),fields):await read(selected,fields);if(!records||!d.isConnected||!active())return;body.replaceChildren();records.forEach(addRow);count.textContent=records.length+' rows loaded · Review before saving';}catch(e){err.textContent=e.message||'Unable to read workbook.';}finally{browse.disabled=download.disabled=false;file.value='';}};
+ const importFile=async selected=>{if(busy||!selected)return;browse.disabled=download.disabled=true;err.textContent='';try{const sheet=await readMapping(selected,fields,true);if(!sheet)return;
+ const records=await mappingDialog(sheet,fields,{kind:command,label:title,allowIncomplete:true});if(!records||!d.isConnected||!active())return;body.replaceChildren();records.forEach(addRow);count.textContent=records.length+' rows loaded · Review before saving';}catch(e){err.textContent=e.message||'Unable to read workbook.';}finally{browse.disabled=download.disabled=false;file.value='';}};
  file.onchange=()=>importFile(file.files[0]);tools.ondragover=e=>{e.preventDefault();tools.classList.add('dm-dragging');};tools.ondragleave=()=>tools.classList.remove('dm-dragging');tools.ondrop=e=>{e.preventDefault();tools.classList.remove('dm-dragging');if(e.dataTransfer.files.length!==1){err.textContent='Drop one workbook.';return;}void importFile(e.dataTransfer.files[0]);};
  download.onclick=async()=>{download.disabled=true;try{await template(fields,name);}catch(e){err.textContent=e.message||'Could not download template.';}finally{download.disabled=false;}};
  body.addEventListener('paste',e=>{const input=e.target.closest('[data-key]'),text=e.clipboardData?.getData('text/plain');if(!input||!text||!/[\t\n]/.test(text))return;e.preventDefault();const start=input.closest('tr').sectionRowIndex,col=fields.findIndex(x=>x.key===input.dataset.key),lines=text.replace(/\r/g,'').trimEnd().split('\n').map(r=>r.split('\t'));if(start+lines.length>100||lines.some(r=>col+r.length>fields.length)){err.textContent='Pasted data exceeds the grid size.';return;}while(body.rows.length<start+lines.length)addRow();lines.forEach((line,i)=>line.forEach((v,j)=>{const x=body.rows[start+i].querySelectorAll('[data-key]')[col+j];if(!x.disabled){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));}}));});
@@ -259,8 +272,8 @@ function editor({title,name,fields,convert,existing=[],keyOf,command,refresh,per
 }
 window.dmBulkEditor=editor;
 window.dmBulkVendors=async ctx=>{try{const existing=await window.dmOpsHelpers.list(ctx,'vendors');if(ctx.hotel!==DB_KEY&&ctx.hotel!==window.dmStaffHotelId)return;editor({hotelId:ctx.hotel,title:'Add Bulk Vendors',name:'Vendor_Master_Template',fields:vendorFields,existing:existing.filter(v=>v.active!==false),keyOf:v=>norm(v.name)+'|'+norm(v.company),convert:checkVendor,command:'vendor.bulk',refresh:ctx.refresh||(()=>window.dmOpsHelpers.draw(ctx)),permission:()=>ctx.owner?can('expenses','create'):(ctx.perms?.expenses||[]).includes('create')});}catch(e){showToast(e.message||'Unable to load vendors.',true);}};
-window.dmBulkStock=async ctx=>{try{const existing=await window.dmOpsHelpers.list(ctx,'stock');if(ctx.hotel!==DB_KEY&&ctx.hotel!==window.dmStaffHotelId)return;editor({hotelId:ctx.hotel,title:'Add Bulk Stock Items',name:'Stock_Master_Template',fields:stockFields,existing:existing.filter(v=>v.active!==false),keyOf:v=>norm(v.sku)||'',convert:v=>({sku:v.sku,name:v.name,category:v.category,unit:v.unit,costPaise:scalar(v.cost),reorderMilli:scalar(v.reorder,3)}),command:'stock.bulk',refresh:ctx.refresh||(()=>window.dmOpsHelpers.draw(ctx)),permission:()=>ctx.owner?can('inventory','create'):(ctx.perms?.inventory||[]).includes('create')});}catch(e){showToast(e.message||'Unable to load inventory.',true);}};
-fbBulkEditor=()=>{const rate=dmFoodRate();editor({title:'Add Bulk F&B Items',name:'Menu_Master_Template',fields:menuFields(rate),mapped:true,existing:fbData().menu,keyOf:r=>norm(r.name),convert:v=>({name:v.name,category:v.category,unit:v.unit,pricePaise:scalar(v.price,2,1,1e9),taxBps:scalar(rate!=null?String(rate):v.gst,2,0,10000)}),command:'menu.bulk',refresh:async()=>{await window.dmReloadFnb(true);fbRender();},permission:()=>can('fnb','create')});};
+window.dmBulkStock=async ctx=>{try{const existing=await window.dmOpsHelpers.list(ctx,'stock');if(ctx.hotel!==DB_KEY&&ctx.hotel!==window.dmStaffHotelId)return;editor({hotelId:ctx.hotel,title:'Add Bulk Stock Items',name:'Stock_Master_Template',fields:stockFields,existing:existing.filter(v=>v.active!==false),keyOf:v=>norm(v.sku)||'',convert:v=>({hsnSac:v.hsnSac,sku:v.sku,name:v.name,category:v.category,unit:v.unit,costPaise:scalar(v.cost),reorderMilli:scalar(v.reorder,3)}),command:'stock.bulk',refresh:ctx.refresh||(()=>window.dmOpsHelpers.draw(ctx)),permission:()=>ctx.owner?can('inventory','create'):(ctx.perms?.inventory||[]).includes('create')});}catch(e){showToast(e.message||'Unable to load inventory.',true);}};
+fbBulkEditor=()=>{const rate=dmFoodRate();editor({title:'Add Bulk F&B Items',name:'Menu_Master_Template',fields:menuFields(rate),mapped:true,existing:fbData().menu,keyOf:r=>norm(r.name),convert:v=>({hsnSac:v.hsnSac,name:v.name,category:v.category,unit:v.unit,pricePaise:scalar(v.price,2,1,1e9),taxBps:scalar(rate!=null?String(rate):v.gst,2,0,10000)}),command:'menu.bulk',refresh:async()=>{await window.dmReloadFnb(true);fbRender();},permission:()=>can('fnb','create')});};
 dmBulkOpen=module=>{
  if(!['rooms','guests'].includes(module)||!can(module,'create'))return;
  const room=module==='rooms',master=document.getElementById('roomMasterModal'),wasOpen=room&&master.classList.contains('show');

@@ -70,9 +70,56 @@ function build(kind,rows,fields,now=localDay()){
  return records;
 }
 window.dmBuildExcelImport=(kind,rows,now)=>build(kind,rows,kind==='booking'?booking:kot,now);
+// Each adapter returns one validated command for an entire document.
+function adapter(kind){
+ if(kind==='guests')return {
+  unit:'guest',fields:[field('name','Guest name',true,['Name','Guest']),field('mobile','Mobile',true,['Phone']),...['city','district','state','address','gstin','idType','idLast4'].map(k=>field(k,({idType:'ID type',idLast4:'ID last 4 characters',gstin:'GSTIN'})[k]||k[0].toUpperCase()+k.slice(1)))],
+  build:([v])=>{if(!/^[6-9]\d{9}$/.test(v.mobile))throw invalid('Enter a 10-digit mobile number.');if(v.idLast4&&(!v.idType||!/^\w{4}$/.test(v.idLast4)))throw invalid('Check ID type and last four characters.');return {...v,gstin:v.gstin.toUpperCase()};},
+  send:(rows,h)=>dmCoreCommand('guest.bulk',{rows},h),refresh:()=>dmCoreView(()=>guestReset())
+ };
+ if(kind==='inventory')return {
+  unit:'item',fields:dmStockFields,build:([v])=>{
+   if(v.hsnSac&&!/^[0-9]{4}([0-9]{2}){0,2}$/.test(v.hsnSac))throw invalid('Check HSN / SAC.');
+   return {sku:v.sku,name:v.name,category:v.category,unit:v.unit,hsnSac:v.hsnSac,costPaise:dmBulkScalar(v.cost,2,0,1e9),reorderMilli:dmBulkScalar(v.reorder||'0',3,0,1e12)};
+  },send:(rows,h)=>dmCoreCommand('stock.bulk',{rows},h),refresh:()=>showPage(kind)
+ };
+ if(!['expenses','procurement'].includes(kind))return null;
+ let vendors=[],items=[];
+ return {
+  unit:'bill',fields:[field('invoiceRef','Invoice number',true,['Invoice No','Bill No','Supplier invoice number']),field('vendor','Vendor',true,['Supplier','Supplier name']),field('invoiceDate','Invoice date',true,['Bill date']),field('dueDate','Due date'),field('category','Category'),field('note','Narration'),field('description','Item',true,['Item name','Description']),field('hsnSac','HSN / SAC',false,['HSN','SAC']),field('qty','Quantity',true,['Qty']),field('rate','Rate',true,['Unit price']),field('gst','GST %',true,['GST rate']),field('treatment','GST treatment',false,['Tax type']),field('purchaseId','PO number')],
+  async prepare(h){
+   const ctx={hotel:h};vendors=await dmOpsHelpers.list(ctx,'vendors');
+   if(can('inventory','view'))items=await dmOpsHelpers.list(ctx,'stock').catch(()=>[]);
+  },
+  key:v=>JSON.stringify([v.vendor,v.invoiceRef]).toLowerCase(),
+  build:rows=>{
+   const v=rows[0],matches=vendors.filter(x=>x.active!==false&&x.name.toLowerCase()===v.vendor.toLowerCase());
+   if(matches.length!==1)throw invalid('Match one active vendor by name.');
+   if(rows.some(r=>['invoiceDate','dueDate','category','note','treatment','purchaseId'].some(k=>r[k]!==v[k])))throw invalid('Check bill details across lines.');
+   for(const r of rows){
+    const stock=items.filter(x=>x.active&&x.name.toLowerCase()===r.description.toLowerCase());
+    if(stock.length===1&&stock[0].hsn_sac&&r.hsnSac!==stock[0].hsn_sac)throw invalid('Check '+r.description+' against Item Master code '+stock[0].hsn_sac);
+   }
+   const treatment=({'igst':'inter','inter':'inter','local':'local','cgst + sgst':'local'})[v.treatment.toLowerCase()]||'';
+   const sum=dmCalculateBillLines(rows,treatment);
+   const invoiceDate=date(v.invoiceDate),dueDate=v.dueDate?date(v.dueDate):'';
+   if(dueDate&&dueDate<invoiceDate)throw invalid('Check due date.');
+   return {vendorId:matches[0].id,invoiceRef:v.invoiceRef,invoiceDate,dueDate,purchaseId:v.purchaseId?whole(v.purchaseId.replace(/^PO-/i,''),1,Number.MAX_SAFE_INTEGER):0,category:v.category||'Supplies',description:v.note,lineItems:sum.rows,taxablePaise:sum.taxable,cgstPaise:sum.cgst,sgstPaise:sum.sgst,igstPaise:sum.igst};
+  },
+  async send(rows,h){
+   let count=0;
+   for(const bill of rows){
+    try{if(DB_KEY!==h)throw invalid('Hotel changed.');await dmCoreCommand('expense.create',bill,h);count++;}
+    catch(e){e.completed=count;throw e;}
+   }
+   return {count};
+  },refresh:()=>showPage(kind)
+ };
+}
 window.dmOpenExcelImport=(kind,staffContext=null)=>{
- if(!['booking','kot'].includes(kind))return;
- const module=kind==='booking'?'bookings':'fnb',fields=kind==='booking'?booking:kot,hotel=staffContext?.hotel||DB_KEY,actor=staffContext?window.dmStaffUserId:currentUser?.username;
+ const spec=adapter(kind);if(!spec&&!['booking','kot'].includes(kind))return;
+ const module=spec?kind:kind==='booking'?'bookings':'fnb',fields=spec?spec.fields:kind==='booking'?booking:kot,hotel=staffContext?.hotel||DB_KEY,actor=staffContext?window.dmStaffUserId:currentUser?.username;
+ const templateKey=JSON.stringify(['sheet-template',hotel,currentUser?.userId||actor,kind]);
  const active=()=>staffContext?!!actor&&staffContext.root.isConnected&&staffContext.root.classList.contains('active')&&staffContext.root.dataset.dmStaffModule===module&&window.dmStaffHotelId===hotel&&window.dmStaffUserId===actor&&staffContext.perms.includes('view')&&staffContext.perms.includes('create'):!!hotel&&DB_KEY===hotel&&currentUser?.username===actor&&can(module,'create');
  if(!active())return showToast('Permission denied.',true);
  const d=el('dialog','dm-ops-dialog dm-excel-review'),f=el('form'),head=el('header','dm-dialog-heading'),title=el('h5','',kind==='booking'?'Import bookings from Excel':'Import KOTs from Excel'),close=el('button','btn btn-light','×');close.type='button';close.setAttribute('aria-label','Close');head.append(title,close);
@@ -85,19 +132,41 @@ window.dmOpenExcelImport=(kind,staffContext=null)=>{
  const foot=el('footer','dm-dialog-footer'),template=el('button','btn btn-outline-secondary me-auto','Download template'),cancel=el('button','btn btn-outline-secondary','Cancel'),save=el('button','btn btn-primary','Import records');template.type=cancel.type=close.type='button';save.type='submit';save.disabled=true;foot.append(template,cancel,save);f.append(head,body,foot);d.append(f);document.body.append(d);
  let records=[],busy=false,mappingSeq=0,uncertain=false;
  const linked=el('div','dm-form-wide');body.append(linked);
- const stage=ready=>{d.classList.toggle('dm-browse',!ready);foot.hidden=note.hidden=msg.hidden=!ready;};
+ const heading=spec?'Upload '+spec.unit+'s from Excel':title.textContent,unit=spec?spec.unit:kind==='booking'?'booking':'KOT';
+ const stage=ready=>{
+  d.classList.toggle('dm-browse',!ready);fileLabel.hidden=template.hidden=ready;
+  note.hidden=true;msg.hidden=save.hidden=cancel.hidden=!ready;
+  title.textContent=ready?'Review '+unit+'s':heading;cancel.textContent='Back';save.textContent='Create '+unit+'s';
+ };
+ let currentFile,previous,selectedRows=[],validateNow=()=>{};
  stage(false);
- const lock=v=>{busy=v;upload.disabled=close.disabled=cancel.disabled=template.disabled=v;save.disabled=v||!records.length||uncertain||!!linked.querySelector('input:not(:checked)');};
- close.onclick=cancel.onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{++mappingSeq;d.remove();},{once:true});
- template.onclick=async()=>{try{await dmDownloadBulkTemplate(fields,kind==='booking'?'Booking_Import':'KOT_Import');}catch{errors.textContent='Could not download the template.';}};
- upload.onchange=async()=>{
-  const file=upload.files[0];if(!file||busy)return;const seq=++mappingSeq;records=[];stage(false);linked.replaceChildren();review.hidden=true;review.replaceChildren();errors.textContent='';lock(true);
+ const lock=v=>{busy=v;review.inert=v;const tools=body.querySelector('.dm-review-tools');if(tools)tools.inert=v;upload.disabled=close.disabled=cancel.disabled=template.disabled=v;cancel.disabled=v||uncertain||!!review.dataset.posted;save.disabled=v||!records.length||uncertain||!!linked.querySelector('input:not(:checked)');};
+ close.onclick=()=>{if(!busy)d.close();};cancel.onclick=()=>{if(!busy&&!uncertain&&!review.dataset.posted)openFile(currentFile,true);};d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{++mappingSeq;d.remove();},{once:true});
+ template.onclick=async()=>{try{await dmDownloadBulkTemplate(fields,kind+'_Import');}catch{errors.textContent='Could not download the template.';}};
+ upload.onchange=()=>openFile(upload.files[0]);
+ fileLabel.ondragover=e=>e.preventDefault();
+ fileLabel.ondrop=e=>{e.preventDefault();openFile(e.dataTransfer.files[0]);};
+ async function openFile(file,back=false){
+  if(!file||busy||uncertain||review.dataset.posted)return;currentFile=file;if(!back)previous=null;
+  const seq=++mappingSeq;records=[];stage(false);body.querySelector('.dm-review-tools')?.remove();linked.replaceChildren();review.hidden=true;review.replaceChildren();errors.textContent='';lock(true);
   try{
-   const extra=kind==='booking'?bookingReview:kotReview;
+   const extra=spec?[]:kind==='booking'?bookingReview:kotReview;
    const mappingFields=[...fields,...extra.map(f=>({...f,label:f.label+' (review only)',aliases:[f.label,...f.aliases]}))];
-   const detected=await dmReadMappedImport(file,mappingFields,true);if(!detected)return;let saved=[],timer;
+   const progress=el('section','dm-upload-result is-transferring dm-form-wide');
+   if(!back){
+    title.textContent='Uploading documents…';fileLabel.hidden=template.hidden=true;
+    progress.innerHTML='<div class="dm-upload-result-card"><div class="dm-upload-visual"><i class="bi bi-file-earmark-text dm-upload-source"></i><span class="dm-upload-dots">· · ·</span><i class="bi bi-cloud-arrow-up dm-upload-destination"></i></div><div class="dm-upload-counts">Reading 1 file</div><progress class="dm-upload-track"></progress></div>';body.prepend(progress);
+   }
+   const detected=back?previous:await dmReadMappedImport(file,mappingFields,true);if(!detected)return;
+   if(!back){
+    if(!active())return;
+    await window.dmArchiveSheet(hotel,module,file);
+    if(!active())return;
+    await spec?.prepare?.(hotel);
+    progress.querySelector('progress').value=1;progress.querySelector('.dm-upload-counts').textContent='1 file ready · 100%';title.textContent='Upload complete';await new Promise(resolve=>setTimeout(resolve,400));}
+   previous=detected;let saved=[],timer;
    try{
-    const templates=await Promise.race([
+    const templates=spec?JSON.parse(localStorage.getItem(templateKey)||'[]'):await Promise.race([
      dmCoreQuery('dm_excel_templates',{p_hotel:hotel,p_kind:kind}),
      new Promise(resolve=>{timer=setTimeout(()=>resolve([]),1800);})
     ]);
@@ -105,11 +174,85 @@ window.dmOpenExcelImport=(kind,staffContext=null)=>{
    }catch{/* Optional templates must never prevent mapping a local file. */}
    finally{clearTimeout(timer);}
    if(!active()||!d.isConnected||seq!==mappingSeq)return;
-   const values=await dmMapImportDialog(detected,mappingFields,{allowIncomplete:true,label:kind==='booking'?'booking':'KOT',kind,templates:saved,saveTemplate:(name,mapping)=>{if(!active())throw invalid('Workspace changed.');return dmCoreQuery('dm_excel_template_save',{p_hotel:hotel,p_kind:kind,p_name:name,p_mapping:mapping});}});
+   progress.remove();stage(false);
+   const values=await dmMapImportDialog(detected,mappingFields,{onMapping:m=>detected.mapping=m,allowIncomplete:true,label:unit,kind,templates:saved,saveTemplate:(name,mapping)=>{if(!active())throw invalid('Workspace changed.');if(spec){localStorage.setItem(templateKey,JSON.stringify([...saved.filter(t=>t.name!==name),{name,mapping}]));return;}
+    return dmCoreQuery('dm_excel_template_save',{p_hotel:hotel,p_kind:kind,p_name:name,p_mapping:mapping});}});
    if(!values||!active()||!d.isConnected||seq!==mappingSeq)return;
-   const table=el('table','table table-sm'),thead=el('thead'),row=el('tr');row.append(el('th','','#'));for(const f of fields)row.append(el('th','',f.label));thead.append(row);const tb=el('tbody');
-   for(const [i,v] of values.entries()){const tr=el('tr');tr.append(el('td','',String(i+1)));for(const f of fields){const td=el('td'),input=el('input','form-control form-control-sm');input.value=v[f.key]||'';input.setAttribute('aria-label',f.label+' record '+(i+1));input.oninput=()=>{v[f.key]=input.value;validate();};td.append(input);tr.append(td);}tb.append(tr);}
-   table.append(thead,tb);review.append(table);stage(true);review.hidden=false;
+   const table=el('table','table table-sm'),row=table.createTHead().insertRow(),tb=table.createTBody();
+   const check=label=>{const c=el('input','form-check-input');c.type='checkbox';c.setAttribute('aria-label',label);return c;};
+   const all=check('Select all visible rows'),first=el('th');first.append(all);row.append(first);
+   const tools=el('div','dm-form-wide dm-review-tools'),filters={};
+   for(const key of spec?(spec.key?['vendor','invoiceRef']:['name']):kind==='booking'?['name','room']:['name','label']){
+    const input=el('input','form-control');input.placeholder=fields.find(x=>x.key===key).label;input.oninput=validate;
+    tools.append(input);filters[key]=input;
+   }
+   const status=el('select','form-select');status.setAttribute('aria-label','Filter status');
+   for(const v of ['','Ready','Review'])status.append(new Option(v||'All statuses',v));
+   status.onchange=validate;
+   const remove=el('button','btn btn-outline-danger text-nowrap','Remove selected');remove.type='button';
+   tools.append(status,remove);review.before(tools);
+   for(const field of fields){
+    const th=el('th','',field.label);if(field.required)th.append(el('span','text-danger',' *'));row.append(th);
+   }
+   if(kind==='booking')row.append(el('th','','Stay total'));
+   row.append(el('th','','Status'));
+   const entries=values.map((v,i)=>{
+    const tr=tb.insertRow(),box=check('Select row '+(i+1));tr.insertCell().append(box);
+    const entry={tr,box,v,inputs:{}};
+    for(const field of fields){
+     const input=el('input','form-control form-control-sm');input.value=v[field.key]||'';entry.inputs[field.key]=input;
+     input.setAttribute('aria-label',field.label+' record '+(i+1));input.oninput=()=>{v[field.key]=input.value;validate();};tr.insertCell().append(input);
+    }
+    if(kind==='booking')tr.insertCell().textContent=v.total||'—';
+    const cell=tr.insertCell(),label=el('span'),one=el('button','btn btn-sm','✓');
+    one.type='button';one.title='Create '+unit;cell.append(label,one);Object.assign(entry,{one,label});
+    box.onchange=()=>{for(const peer of entry.group)peer.box.checked=box.checked;validate();};
+    one.onclick=()=>{if(busy)return;for(const e of entries)e.box.checked=e.group===entry.group;validate();if(!save.disabled)f.requestSubmit(save);};
+    return entry;
+   });
+   function drop(group){
+    for(const e of group){e.tr.remove();entries.splice(entries.indexOf(e),1);}
+    validate();
+   }
+   review.removePosted=group=>{review.dataset.posted='1';drop(group);};
+   remove.onclick=async()=>{
+    const list=entries.filter(e=>e.box.checked);
+    if(!busy&&list.length&&await dashmizeDeleteConfirm('Remove '+list.length+' rows from preview?','The original file will not change.'))drop(list);
+   };
+   all.onchange=()=>{for(const e of entries)if(!e.tr.hidden)for(const peer of e.group)peer.box.checked=all.checked;validate();};
+   review.append(table);stage(true);review.hidden=false;
+   function validate(){
+    const groups=new Map();let ready=0;records=[];selectedRows=[];
+    for(const entry of entries){
+     const id=spec?(spec.key?.(entry.v)||entry):trim(entry.v.externalId).toLowerCase()||entry;
+     if(!groups.has(id))groups.set(id,[]);groups.get(id).push(entry);
+    }
+    const blocked=ack.isConnected&&!approved.checked;
+    for(const group of groups.values()){
+     let issue='',record;
+     try{
+      const rows=group.map(e=>e.v);
+      if(spec)for(const v of rows)for(const x of fields)if(x.required&&!trim(v[x.key]))throw invalid(x.label+' is required.');
+      record=spec?spec.build(rows):build(kind,rows,fields)[0];ready++;
+     }catch(e){issue=e.message.replace(/^Record \d+: /,'');}
+     const checked=group.some(e=>e.box.checked);
+     const state=issue?'Review':'Ready';
+     const visible=(!status.value||status.value===state)&&Object.entries(filters).every(([k,x])=>group.some(e=>String(e.v[k]||'').toLowerCase().includes(x.value.trim().toLowerCase())));
+     if(record&&checked&&visible){records.push(record);selectedRows.push(...group);}
+     for(const e of group){
+      e.group=group;e.tr.hidden=!visible;e.box.checked=visible&&checked;
+      e.label.textContent=state;e.label.title=issue;e.label.className=issue?'dm-review-error':'dm-review-ready';
+      e.one.hidden=!!issue;e.one.disabled=busy||blocked||uncertain;
+      for(const field of fields)e.inputs[field.key].classList.toggle('is-invalid',field.required&&!trim(e.v[field.key])||!!issue&&issue.toLowerCase().includes(field.label.toLowerCase()));
+      if(issue)e.label.textContent+=' · '+issue;
+     }
+    }
+    const shown=entries.filter(e=>!e.tr.hidden),n=shown.filter(e=>e.box.checked).length;
+    all.checked=!!n&&n===shown.length;all.indeterminate=n>0&&!all.checked;remove.disabled=!n||busy;
+    msg.textContent=ready+' Ready · '+(groups.size-ready)+' Review · '+records.length+' selected for creation';
+    save.textContent='Create '+unit+(records.length===1?'':'s')+' ('+records.length+')';
+    save.disabled=busy||!records.length||uncertain||blocked;
+   }
    const observed=extra.filter(f=>present(values,f));
    const approved=el('input','form-check-input me-2');approved.type='checkbox';
    const ack=el('label','small d-block my-2','Import operational fields only. Review-only amounts, codes and linked sheets will not be posted.');
@@ -134,16 +277,20 @@ window.dmOpenExcelImport=(kind,staffContext=null)=>{
      finally{lock(false);}
     };linked.append(link);
    }
-   function validate(){try{records=build(kind,values,fields);msg.textContent=values.length+' spreadsheet rows · '+records.length+' '+(kind==='booking'?'bookings':'KOTs')+' ready for review';errors.textContent='';}catch(e){records=[];msg.textContent='Review the record below before importing.';errors.textContent=e.message;}save.disabled=busy||!records.length||uncertain||(ack.isConnected&&!approved.checked);}
-   validate();
-  }catch(e){errors.textContent=e.userSafe?e.message:'Unable to open this file. Save an unprotected copy as .xlsx or CSV and retry.';}finally{upload.value='';if(d.isConnected)lock(false);}
+   validateNow=validate;validate();
+  }catch(e){errors.textContent=e.userSafe?e.message:'Unable to open this file. Save an unprotected copy as .xlsx or CSV and retry.';}finally{body.querySelector('.dm-upload-result')?.remove();if(review.hidden)stage(false);upload.value='';if(d.isConnected){lock(false);if(!review.hidden)validateNow();}}
  };
  f.onsubmit=async e=>{
   e.preventDefault();if(busy||save.disabled||!records.length||uncertain||!active())return;const name='Excel';const payload={sourceSystem:name,rows:records};
   if(new TextEncoder().encode(JSON.stringify(payload)).length>28000){errors.textContent='Split this import into smaller batches.';return;}
-  lock(true);if(!await dashmizeDeleteConfirm('Import '+records.length+' '+(kind==='booking'?'bookings':'KOTs')+'?','Records will be created together after server validation. No historical payments or invoices will be posted.')){if(d.isConnected)lock(false);return;}
+  lock(true);if(!await dashmizeDeleteConfirm('Create '+records.length+' '+(records.length===1?unit:unit+'s')+'?','Only selected ready records will be created. Supplier bills are saved as drafts.')){if(d.isConnected)lock(false);return;}
   if(!active()||!d.isConnected){if(d.isConnected)lock(false);return;}
-  try{const result=await dmCoreCommand(kind==='booking'?'booking.excel_import':'fnb.excel_import',payload,hotel);showToast(result.count+' records imported.');d.close();if(staffContext){if(active())showPage(module);}else if(kind==='booking')dmCoreView(()=>renderBookings());else{await dmReloadFnb(true);fbRender();}}catch(e){uncertain=!!e.uncertain||!!e.acknowledged||!!e.reported;errors.textContent=e.userSafe?e.message:'Import not confirmed. Check the register before retrying.';}finally{if(d.isConnected)lock(false);}
+  try{const result=spec?await spec.send(records,hotel):await dmCoreCommand(kind==='booking'?'booking.excel_import':'fnb.excel_import',payload,hotel);showToast(result.count+' '+unit+(result.count===1?'':'s')+' created.');
+   if(selectedRows.length<review.querySelectorAll('tbody tr').length){
+    review.removePosted(selectedRows);cancel.disabled=true;
+   }else d.close();if(spec){if(active())await spec.refresh();}else if(staffContext){if(!d.isConnected&&active())showPage(module);}else if(kind==='booking')dmCoreView(()=>renderBookings());else{await dmReloadFnb(true);fbRender();}}catch(e){
+     if(e.completed){review.removePosted([...new Set(selectedRows.map(x=>x.group))].slice(0,e.completed).flat());uncertain=!!(e.uncertain||e.acknowledged);errors.textContent=e.completed+' bills created. Check the register before reopening this file.';return;}
+     uncertain=!!e.uncertain||!!e.acknowledged||!!e.reported;errors.textContent=e.userSafe?e.message:'Import not confirmed. Check the register before retrying.';}finally{if(d.isConnected){lock(false);cancel.disabled=uncertain||!!review.dataset.posted;validateNow();}}
  };
  d.showModal();
 };
