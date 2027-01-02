@@ -356,15 +356,15 @@
 #appShell #page-bookings>.d-flex:first-child>.d-flex{flex-wrap:wrap}
 #appShell .fb-top>.dm-header-actions{flex-wrap:wrap}
 /* Shared register treatment, including the checkbox and reference as one pinned region. */
-#appShell{--dm-grid-head:#f6f8fc;--dm-grid-label:#536078;--dm-grid-line:#e3e7ef}
-#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th{height:48px!important;font-family:inherit!important;color:#536078!important;font-size:14px!important;font-weight:600!important}
-#appShell .page :is(.dm-interactive-grid,.dm-data-grid)>tbody>tr>td{height:54px!important}
+#appShell{--dm-grid-head:#fafafa;--dm-grid-label:#536078;--dm-grid-line:#e3e7ef}
+#appShell .page:not(#page-dashboard) :is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th{height:44px!important;font-family:inherit!important;color:#536078!important;font-size:13px!important;font-weight:500!important}
+#appShell .page :is(.dm-interactive-grid,.dm-data-grid)>tbody>tr>td{height:46px!important}
 #appShell .page table tr>*.dm-pin-id{position:sticky!important;left:56px!important;min-width:130px;white-space:nowrap;box-shadow:3px 0 5px -4px #33415555}
 #appShell .page table tbody tr>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:white!important;z-index:4}
 #appShell .page table tbody tr:hover>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:var(--dm-grid-hover)!important}
 #appShell .page table tbody tr:has(input:checked)>td:is(.dm-grid-gutter,.dm-pin-id,.dm-grid-pin-action){background-color:var(--dm-grid-selected)!important}
 #appShell .page:not(#page-dashboard) table:is(.dm-interactive-grid,.dm-data-grid)>thead>tr>th.dm-pin-id{z-index:15!important}
-#appShell .page :is(.dm-grid-action-cell,.dm-grid-actions) button:is(.fb-dots,:has(.bi-three-dots-vertical),[aria-label*="actions" i]){display:inline-grid!important;place-items:center;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;font-size:16px!important;border:0!important;background:#f4f6fa!important;color:#34425b!important;border-radius:7px!important}
+#appShell .page :is(.dm-grid-action-cell,.dm-grid-actions) button:is(.fb-dots,:has(.bi-three-dots-vertical),[aria-label*="actions" i]){display:inline-grid!important;place-items:center;width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;font-size:13px!important;border:0!important;background:#f4f6fa!important;color:#34425b!important;border-radius:7px!important}
 #appShell .dm-kot-upload:has(#fbUploadTop[hidden]),#appShell .dm-kot-upload:has(#dmKotExcelUpload[hidden]){display:none!important}
 #appShell .dm-kot-upload .dropdown-menu{min-width:165px}
 .dm-excel-review.dm-browse{width:min(480px,94vw)!important}
@@ -382,4 +382,47 @@ dialog.dm-transaction-map{width:min(1120px,96vw)!important;max-width:96vw!import
 /* Give both accessible menu buttons the same optical size irrespective of icon font. */
 #appShell :is(#page-bookings,#page-fnb) .dm-grid-action-cell :is(.v3-actions>button[aria-label="Actions"],button.fb-dots){font-size:0!important}
 #appShell #page-fnb .dm-grid-action-cell button.fb-dots i{display:none}
-#appShell :is(#page-bookings,#page-fnb) .dm-grid-action-cell :is(.v3-actions>button[aria-label="Actions"],button.fb-dots)::before{content:'';display:block;width:4px;height:4px;background:currentColor;box-shadow:0 -6px currentColor,0 6px currentColor;border-radius:50%}
+#appShell :is(#page-bookings,#page-fnb) .dm-grid-action-cell :is(.v3-actions>button[aria-label="Actions"],button.fb-dots)::before{content:'';display:block;width:2.5px;height:2.5px;background:currentColor;box-shadow:0 -4.5px currentColor,0 4.5px currentColor;border-radius:50%}
+
+/* Compact numbering settings, with a preview protected from long prefixes. */
+dialog.dm-numbering,dialog.dm-excel-review,dialog.dm-import-mapping,dialog.dm-sheet-choice{
+ padding:0;border:1px solid #e2e6ed;border-radius:13px;box-shadow:0 18px 56px #14203826;color:#23334c
+}
+dialog.dm-numbering{width:min(94vw,560px);max-height:92dvh;overflow:hidden}
+dialog.dm-numbering::backdrop{background:rgba(23,36,57,.34)}
+.dm-numbering form{display:flex;flex-direction:column;max-height:calc(92dvh - 2px);margin:0}
+.dm-numbering header,.dm-numbering footer{display:flex;align-items:center;gap:10px;padding:16px 22px;flex:none}
+.dm-numbering header{border-bottom:1px solid #e6eaf0;justify-content:space-between}
+.dm-numbering header h5{font-size:18px;font-weight:550}
+.dm-numbering .btn-close{font-size:13px}
+.dm-numbering section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:20px 22px;overflow:auto}
+.dm-numbering label{font-size:13px;font-weight:500;color:#304058}
+.dm-numbering label:first-child,.dm-numbering section>div,.dm-numbering section>p{grid-column:1/-1}
+.dm-numbering label small{display:block;margin-top:5px;font-weight:400;font-size:12px}
+.dm-numbering input.form-control{font-size:15px;padding:9px 12px;border-color:#dbe1eb}
+.dm-numbering-preview{border:1px solid #dfe5fa;border-radius:8px;background:#f6f8ff;padding:13px 15px;overflow-wrap:anywhere;font-size:14px;color:#31419d}
+.dm-numbering-preview p{margin:5px 0 0;font-size:13px}
+.dm-numbering section>p:empty{display:none}
+.dm-numbering footer{border-top:1px solid #e6eaf0;justify-content:flex-end}
+.dm-numbering footer button{font-size:14px;padding:8px 18px}
+.dm-numbering footer .btn-primary{background:#3545a4;border-color:#3545a4}
+#userFormModal .modal-dialog{width:min(920px,calc(100% - 32px));max-width:920px;margin-inline:auto}
+#userFormModal .modal-content{max-height:calc(100dvh - 60px)}
+#userFormModal .modal-body{overflow:auto}
+#userFormModal .perm-row{display:grid!important;grid-template-columns:180px minmax(0,1fr);gap:10px 20px;align-items:start;padding:13px 10px}
+#userFormModal .mod-name{font-size:14px;line-height:22px;white-space:normal}
+#userFormModal .perm-check{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;gap:9px 18px!important}
+#userFormModal .perm-check label{display:inline-flex;align-items:center;min-height:22px;gap:6px;margin:0!important;font-size:13px;white-space:nowrap}
+#userFormModal .perm-check input{margin:0!important}
+#appShell #page-expenses #expTabs{margin-top:0!important;margin-bottom:10px!important;padding-top:0!important}
+#appShell #page-expenses>.subtab-body{margin-top:0!important;padding-top:0!important}
+#appShell #page-expenses .expense-toolbar{margin-top:0!important;padding-top:0!important}
+#appShell #page-expenses>*:has(+ #expTabs){margin-bottom:6px!important;padding-bottom:0!important}
+#appShell #page-rooms button.btn-icon-gear{white-space:nowrap}
+@media(max-width:600px){
+ #userFormModal .perm-row,.dm-numbering section{grid-template-columns:minmax(0,1fr)}
+ .dm-numbering header,.dm-numbering footer,.dm-numbering section{padding:14px 16px}
+}
+#appShell #page-expenses>.d-flex:first-child{margin-bottom:6px!important}
+#appShell #page-expenses .subtab-body>[hidden],#appShell #page-expenses #expenseSummary[hidden]{display:none!important}
+#appShell #page-expenses .dm-exp-shared-register,#appShell #page-expenses .dm-exp-shared-register>.dmv-register{margin-top:0!important;padding-top:0!important}

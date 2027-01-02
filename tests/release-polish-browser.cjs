@@ -66,7 +66,9 @@ window.supabase={createClient(){
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download PDF'}).click();const dl=await download;assert(dl.suggestedFilename().endsWith('.pdf'));
  await page.evaluate(()=>dmInvoicePayment(1));await page.locator('.dm-receipt-dialog').waitFor({state:'visible'});await page.locator('.dm-receipt-dialog [name=mode]').selectOption('UPI');assert(await page.locator('.dm-receipt-dialog [name=reference]').evaluate(e=>e.required));await page.locator('.dm-receipt-dialog').getByRole('button',{name:'Cancel'}).click();
  await page.evaluate(()=>dmProfileOpen());await page.locator('.dm-account-dialog').waitFor({state:'visible'});assert((await page.locator('.dm-account-dialog').boundingBox()).width<=521);await page.locator('.dm-account-dialog [aria-label=Close]').click();
- await page.evaluate(()=>showPage('expenses'));await page.getByRole('button',{name:/Needs Review/}).first().click();await page.getByText('test.png',{exact:true}).click();await page.locator('.dm-bill-review-dialog').waitFor({state:'visible'});assert(await page.locator('.dm-bill-review-preview').isVisible());assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isVisible());assert(await page.locator('.dm-bill-review-dialog .dm-required-mark').count()>0);
+ await page.evaluate(()=>showPage('expenses'));await page.locator('#expTab-all .dmv-toolbar').waitFor();
+ await page.screenshot({path:'/tmp/spacing.png'});
+ await page.getByRole('button',{name:/Needs Review/}).first().click();await page.getByText('test.png',{exact:true}).click();await page.locator('.dm-bill-review-dialog').waitFor({state:'visible'});assert(await page.locator('.dm-bill-review-preview').isVisible());assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isVisible());assert(await page.locator('.dm-bill-review-dialog .dm-required-mark').count()>0);
  assert.equal(await page.getByText('Extract with AI',{exact:true}).count(),0);
  assert(await page.locator('.dm-bill-review-dialog [name=invoiceRef]').isEditable());
  await page.screenshot({path:'/tmp/dm-release-review.png'});await page.locator('.dm-bill-review-dialog').getByRole('button',{name:'Cancel'}).click();
@@ -76,5 +78,35 @@ window.supabase={createClient(){
  await page.evaluate(async()=>{const q=document.querySelector('[aria-label="Find locality by PIN code"]');q.value='560001';await q.oninput();const v=document.querySelector('[aria-label="Matching localities"]');v.selectedIndex=1;v.onchange();});
  assert.equal(await page.locator('#g_state').inputValue(),'Karnataka');
  assert.equal(await page.locator('#g_district').inputValue(),'Bengaluru Urban');
+ await page.evaluate(()=>{
+  const previous=window.dmCoreQuery;
+  window.dmCoreQuery=async(name,args)=>{
+   if(name==='dm_get_booking_numbering')return {prefix:'BK-',digits:6,nextNumber:30};
+   if(name==='dm_audit_events')return [{event_type:'core.room.create',occurred_at:new Date().toISOString(),details:{recordId:1,revision:42}}];
+   if(name==='dm_set_booking_numbering')throw Error('Unexpected settings write');
+   return previous(name,args);
+  };
+  showPage('rooms');dmResourceLogs();
+ });
+ await page.getByText('Revision 42').waitFor({timeout:5000});
+ await page.evaluate(()=>bootstrap.Modal.getInstance(byId('v2Modal')).hide());
+ await page.locator('#v2Modal').waitFor({state:'hidden'});
+ await page.evaluate(()=>{showPage('business');dmBusinessHub()});
+ await page.locator('#page-business button').filter({hasText:'Booking ID settings'}).first().click({timeout:5000});
+ const number=page.locator('.dm-numbering');
+ await number.getByText('Next Booking ID: BK-000030').waitFor({timeout:5000});
+ for(const width of [1280,390]){
+  await page.setViewportSize({width,height:800});
+  assert(await number.evaluate(d=>d.scrollWidth<=d.clientWidth&&d.getBoundingClientRect().width<=innerWidth));
+  await number.screenshot({path:'/workspace/Booking-ID-'+width+'.png'});
+ }
+ await number.locator('[name=prefix]').fill('HT-');await number.getByText('Next Booking ID: HT-000030').waitFor();
+ await number.getByRole('button',{name:'Cancel'}).click();
+ await page.setViewportSize({width:1280,height:900});
+ await page.evaluate(()=>{renderPermissionsBox();bootstrap.Modal.getOrCreateInstance(byId('userFormModal')).show();});
+ await page.locator('#userFormModal.show').waitFor();await page.waitForTimeout(450);
+ await page.evaluate(()=>{byId('permissionsBox').scrollIntoView();});
+ await page.locator('#userFormModal .modal-content').screenshot({path:'/workspace/Permissions.png'});
+ assert(await page.locator('#permissionsBox .perm-check').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)));
  assert.deepEqual(errors,[]);console.log('PASS: dashboard live data projection, invoice preview/download, structured receipt, compact profile, direct side-by-side supplier review (synthetic records).');
  }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

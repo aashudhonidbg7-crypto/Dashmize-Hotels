@@ -45,16 +45,24 @@ function roomChangeText(log) {
 }
 function roomLogs() {
     if (!can('rooms','view')) return;
-    Object.assign(roomLogState,{page:1,query:'',tab:'changes'});
+    Object.assign(roomLogState,{page:1,size:10,query:'',tab:'changes',events:[]});
     previewModal('Room Activity Logs', `<div class="room-log-workspace"><div class="room-log-tabs"><button onclick="roomLogTab('changes')">Change history</button><button onclick="roomLogTab('stays')">Guest stays</button></div><div class="room-log-toolbar"><input aria-label="Search room logs" placeholder="Search room, guest, user or status…" oninput="roomLogState.query=this.value;roomLogState.page=1;renderRoomLogs()"><span class="text-muted small">Activity history</span></div><div id="roomLogTable"></div><div class="room-log-footer"><label>Rows per page <select onchange="roomLogState.size=Number(this.value);roomLogState.page=1;renderRoomLogs()"><option>10</option><option>25</option><option>50</option><option>100</option></select></label><span id="roomLogCount"></span><button aria-label="Previous page" onclick="roomLogState.page--;renderRoomLogs()">‹</button><button aria-label="Next page" onclick="roomLogState.page++;renderRoomLogs()">›</button></div></div>`);
     renderRoomLogs();
+    const table=byId('roomLogTable'),status=byId('v2Body').querySelector('.room-log-toolbar span');
+    status.textContent='Loading history…';
+    dmMasterEvents(0).then(events=>{
+      if(!table.isConnected)return;
+      roomLogState.events=events;
+      status.textContent='Room changes in the latest 500 hotel events';
+      renderRoomLogs();
+    }).catch(()=>{if(table.isConnected)status.textContent='Could not load change history. Reopen to retry.';});
 }
 function roomLogTab(tab) { roomLogState.tab=tab;roomLogState.page=1;renderRoomLogs(); }
 function renderRoomLogs() {
     if (!byId('roomLogTable')) return;
     const stays=roomLogState.tab==='stays';
     const headers=stays?['Room','Guest','Check-in','Check-out','Status']:['Room','Date & time','Changed by','Activity','Change details'];
-    const rows=stays?DB.bookings.map(b=>[DB.rooms.find(r=>r.id===b.roomId)?.number,DB.guests.find(g=>g.id===b.guestId)?.name,b.actualCheckIn?new Date(b.actualCheckIn).toLocaleString('en-IN'):b.checkIn,b.actualCheckOut?new Date(b.actualCheckOut).toLocaleString('en-IN'):b.checkOut,roomLabel(b.status)]):(DB.roomAudit||[]).map(l=>[l.room,new Date(l.time).toLocaleString('en-IN'),l.user,l.action,roomChangeText(l)]);
+    const rows=stays?DB.bookings.map(b=>[DB.rooms.find(r=>r.id===b.roomId)?.number,DB.guests.find(g=>g.id===b.guestId)?.name,b.actualCheckIn?new Date(b.actualCheckIn).toLocaleString('en-IN'):b.checkIn,b.actualCheckOut?new Date(b.actualCheckOut).toLocaleString('en-IN'):b.checkOut,roomLabel(b.status)]):roomLogState.events.concat((DB.roomAudit||[]).map(l=>[l.room,new Date(l.time).toLocaleString('en-IN'),l.user,l.action,roomChangeText(l)]));
     const filtered=rows.filter(row=>row.join(' ').toLowerCase().includes(roomLogState.query.toLowerCase()));
     roomLogState.page=Math.max(1,Math.min(roomLogState.page,Math.ceil(filtered.length/roomLogState.size)));
     const offset=(roomLogState.page-1)*roomLogState.size;

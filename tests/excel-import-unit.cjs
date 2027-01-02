@@ -12,3 +12,20 @@ const grouped=sandbox.dmBuildExcelImport('kot',[k,{...k,name:'Coffee'}],'2026-12
 assert.throws(()=>sandbox.dmBuildExcelImport('kot',[k,{...k,label:'Table 2'}],'2026-12-31'),/different details/);
 assert.throws(()=>sandbox.dmBuildExcelImport('kot',[{...k,status:'Paid'}],'2026-12-31'),/pending/);
 (async()=>{const w=new ExcelJS.Workbook(),sheet=w.addWorksheet('Export');sheet.addRow(['Export report']);sheet.addRow(['Product','Selling price','Other']);sheet.addRow(['Tea','20','A']);const buf=await w.xlsx.writeBuffer();const blob=new Blob([buf]);const p=await sandbox.dmReadMappedImport({name:'custom.xlsx',size:blob.size,arrayBuffer:()=>blob.arrayBuffer()},fields);assert.equal(p.rows.length,1);assert.equal(p.mapping.name,0);console.log('PASS: custom XLSX header detection, room-floor inference, editable mapping, booking date/duplicate validation and KOT grouping.');})().catch(e=>{console.error(e);process.exitCode=1});
+
+// ExcelJS normally emits unprefixed SpreadsheetML. Simulate a prefixed export.
+(async()=>{
+ const zip=require('../frontend/assets/vendor/fflate.min.js');
+ sandbox.fflate=zip;
+ const book=new ExcelJS.Workbook(),ws=book.addWorksheet('Report');
+ ws.addRow(['Booking ID','Balance']);ws.addRow(['B01',{formula:'2-2',result:0}]);
+ const entries=zip.unzipSync(new Uint8Array(await book.xlsx.writeBuffer()));
+ for(const key of ['xl/workbook.xml','xl/worksheets/sheet1.xml']){
+  const xml=zip.strFromU8(entries[key]).replace('xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"','xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"').replace(/<(\/?)([a-zA-Z]+)(?=[\s>/])/g,'<$1x:$2');
+  entries[key]=zip.strToU8(xml);
+ }
+ const buffer=zip.zipSync(entries);
+ const data=await sandbox.dmReadMappedImport({name:'prefixed.xlsx',size:buffer.length,arrayBuffer:async()=>buffer.buffer},[{key:'externalId',label:'Booking ID'},{key:'balance',label:'Balance'}],true);
+ assert.equal(data.rows[0][1],'0');assert.equal(data.issues.length,0);
+ console.log('PASS: prefixed Excel XML and cached zero results');
+})().catch(e=>{console.error(e);process.exitCode=1});

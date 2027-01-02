@@ -225,27 +225,40 @@
   try {
    const cfg=await window.dmCoreQuery('dm_get_booking_numbering',{p_hotel:hotel});
    if(DB_KEY!==hotel)return;
-   const d=document.createElement('dialog');d.className='dm-add-dialog';d.style.width='min(95vw,540px)';
-   const f=document.createElement('form');f.append(txt('h5','Booking ID settings'));
-   const field=(name,label,type,value)=>{const l=txt('label',label,'d-block mb-3'),i=document.createElement('input');i.type=type;i.name=name;i.value=value;i.required=true;i.className='form-control mt-1';l.append(i);f.append(l);return i;};
+   const d=document.createElement('dialog');d.className='dm-numbering';
+   d.setAttribute('aria-labelledby','dm-numbering-heading');
+   const f=document.createElement('form'),head=document.createElement('header'),body=document.createElement('section'),footer=document.createElement('footer');
+   const title=txt('h5','Booking ID settings','m-0');title.id='dm-numbering-heading';
+   const close=btn('',()=>d.close(),'btn-close');close.setAttribute('aria-label','Close');
+   head.append(title,close);
+   const field=(name,label,type,value)=>{
+    const l=txt('label',label),i=document.createElement('input');
+    i.type=type;i.name=name;i.value=value;i.required=true;i.className='form-control mt-1';
+    l.append(i);body.append(l);return i;
+   };
    const prefix=field('prefix','Prefix','text',cfg.prefix);prefix.maxLength=25;prefix.placeholder='HBG-';prefix.autocomplete='off';
    const digits=field('digits','Minimum number of digits','number',cfg.digits);digits.min=3;digits.max=10;digits.step=1;
    const next=field('nextNumber','Next booking number','number',cfg.nextNumber);next.min=cfg.nextNumber;next.max=999999999999;next.step=1;
-   const preview=txt('p','','fw-semibold');const error=txt('p','','text-danger small mb-2');
+   const panel=txt('div','','dm-numbering-preview'),preview=txt('strong','');
+   preview.setAttribute('aria-live','polite');
+   const error=txt('p','','text-danger small mb-2');
    const note=txt('p','Existing booking IDs will not change.','text-muted small');
    function values(){const p=prefix.value.trim().toUpperCase(),n=Number(next.value),width=Number(digits.value);if(!/^[A-Z0-9][A-Z0-9/_-]{0,23}[-/_]$/.test(p)||!Number.isInteger(width)||width<3||width>10||!Number.isSafeInteger(n)||n<cfg.nextNumber||n>999999999999)return null;return {p,n,width};}
    function update(){const v=values();preview.textContent='Next Booking ID: '+(v?v.p+String(v.n).padStart(v.width,'0'):'—');}
    [prefix,digits,next].forEach(i=>i.addEventListener('input',update));update();
    const save=txt('button','Save','btn btn-primary me-2');save.type='submit';
    const cancel=btn('Cancel',()=>d.close(),'btn btn-outline-secondary');
-   f.append(preview,note,error,save,cancel);d.append(f);document.body.append(d);
+   error.setAttribute('role','alert');save.classList.remove('me-2');
+   prefix.parentNode.append(txt('small','End with a hyphen (-), slash (/) or underscore (_).','text-muted'));
+   panel.append(preview,note);body.append(panel,error);footer.append(cancel,save);
+   f.append(head,body,footer);d.append(f);document.body.append(d);
    d.addEventListener('close',()=>d.remove(),{once:true});d.addEventListener('cancel',ev=>{if(save.disabled)ev.preventDefault();});
    f.onsubmit=async ev=>{ev.preventDefault();error.textContent='';const v=values();if(!v){error.textContent='Use a prefix ending in -, / or _, 3–10 digits and a next number at or above the current sequence.';return;}
     if(DB_KEY!==hotel){d.close();return;}
-    save.disabled=cancel.disabled=true;save.textContent='Saving…';
+    close.disabled=save.disabled=cancel.disabled=true;save.textContent='Saving…';
     try {await window.dmCoreQuery('dm_set_booking_numbering',{p_hotel:hotel,p_prefix:v.p,p_digits:v.width,p_next_number:v.n});d.close();showToast('Booking ID settings saved successfully.');}
     catch(e){if(e.message?.startsWith('DM_VALIDATION:'))error.textContent=e.message.replace(/^DM_VALIDATION:/,'');else window.dmSupportError(e,'booking numbering');}
-    finally{save.disabled=cancel.disabled=false;save.textContent='Save';}
+    finally{close.disabled=save.disabled=cancel.disabled=false;save.textContent='Save';}
    };
    d.showModal();
   }catch(e){window.dmSupportError(e,'booking numbering');}finally{numberingLoading=false;}

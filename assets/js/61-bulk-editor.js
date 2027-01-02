@@ -53,8 +53,10 @@ function detectedHeader(raw,fields,selected){
  if(!h)throw warn('Select a header row containing at least two columns.');
  const header=h.row.map(trim),rows=raw.slice(h.index+1).filter(row=>row.some(v=>trim(v)));
  if(!rows.length)throw warn('No records found after the detected column names.');
- if(rows.length>100)throw warn('This import supports up to 100 spreadsheet records per batch. Split the file into batches to import every record.');
- if(rows.some(r=>r.length>header.length&&r.slice(header.length).some(v=>trim(v))))throw warn('Some data extends beyond the detected columns. Review the workbook before uploading.');
+ if(!fields.some(f=>f.key==='externalId')&&rows.length>100)throw warn('This import supports up to 100 spreadsheet records per batch. Split the file into batches to import every record.');
+ for(const row of rows){
+  while(row.length>header.length&&row.slice(header.length).some(v=>trim(v)))header.push('');
+ }
  const mapping=Object.fromEntries(fields.map((f,i)=>{const matches=header.map((v,j)=>names[i].has(headingKey(v))?j:-1).filter(j=>j>=0);return [f.key,matches.length===1?matches[0]:-1];}));
  const count=new Map();for(const i of Object.values(mapping))if(i>=0)count.set(i,(count.get(i)||0)+1);
  for(const k in mapping)if(count.get(mapping[k])>1)mapping[k]=-1;
@@ -63,7 +65,7 @@ function detectedHeader(raw,fields,selected){
 window.dmDetectImportHeader=detectedHeader;
 function chooseSheet(sheets){
  return new Promise(resolve=>{
-  const d=el('dialog','dm-ops-dialog'),box=el('div','p-4'),list=el('select','form-select my-3'),ok=el('button','btn btn-primary','Map fields'),cancel=el('button','btn btn-light me-2','Cancel');
+  const d=el('dialog','dm-ops-dialog dm-sheet-choice'),box=el('div','p-4'),list=el('select','form-select my-3'),ok=el('button','btn btn-primary','Map fields'),cancel=el('button','btn btn-light me-2','Cancel');
   for(const sheet of sheets) list.append(new Option(sheet.name,String(list.length)));
   list.setAttribute('aria-label','Worksheet');
   box.append(el('h5','','Select worksheet'),list,cancel,ok);d.append(box);document.body.append(d);
@@ -73,35 +75,74 @@ function chooseSheet(sheets){
 }
 function sheetData(rows,fields,info={},selected){
  const detected=detectedHeader(rows,fields,selected);
+ if(fields.some(f=>f.key==='externalId')&&detected.rows.length>1){
+  const tail=detected.rows.at(-1);
+  if(/^(?:grand total|total|sub total|subtotal)$/i.test(trim(tail[0]))&&tail.slice(1).some(v=>trim(v))&&tail.slice(1).every(v=>!trim(v)||Number.isFinite(Number(v)))){
+   detected.rows.pop();detected.excludedTotal=true;
+  }
+ }
  return {...detected,...info,withHeader:index=>sheetData(rows,fields,info,index)};
+}
+// Some spreadsheet exporters prefix the SpreadsheetML elements. ExcelJS
+// recognises the equivalent default namespace. Retry locally, preserving cell text.
+async function loadMappedWorkbook(buffer){
+ const book=new ExcelJS.Workbook();
+ try{await book.xlsx.load(buffer);if(book.worksheets.length)return book;}
+ catch(e){if(!window.fflate)throw e;}
+ const zip=window.fflate;
+ if(!zip)throw warn('Excel reader unavailable. Reload this page and retry.');
+ let bytes=0,entries=0,changed=false;
+ const parts=zip.unzipSync(new Uint8Array(buffer),{filter:entry=>{
+  bytes+=entry.originalSize;
+  if(++entries>3000||bytes>64000000)throw warn('Workbook expands beyond the supported size. Split it into smaller files.');
+  return /^(?:xl\/|_rels\/|\[Content_Types\])/.test(entry.name)&&!entry.name.includes('..');
+ }});
+ for(const path of Object.keys(parts)){
+  if(!/^xl\/(?:workbook|styles|sharedStrings|worksheets\/sheet\d+)\.xml$/.test(path))continue;
+  let xml=zip.strFromU8(parts[path]);
+  const ns=xml.match(/xmlns:([a-zA-Z_][\w.-]*)=["']http:\/\/schemas\.openxmlformats\.org\/spreadsheetml\/2006\/main["']/);
+  if(!ns||!xml.includes('<'+ns[1]+':'))continue;
+  xml=xml.replace(ns[0],'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"')
+   .replaceAll('<'+ns[1]+':','<').replaceAll('</'+ns[1]+':','</');
+  parts[path]=zip.strToU8(xml);changed=true;
+ }
+ if(!changed)throw warn('Could not read this Excel workbook. Save a fresh .xlsx or CSV copy.');
+ const retry=new ExcelJS.Workbook();
+ await retry.xlsx.load(zip.zipSync(parts,{level:0}));
+ return retry;
 }
 async function readMapping(file,fields,transaction=false){
  if(!file||file.size>5000000)throw warn('Choose an Excel or CSV file up to 5 MB.');
  if(/\.csv$/i.test(file.name))return sheetData(window.dmOpsHelpers.parseCSV((await file.text()).replace(/^\uFEFF/,'')),fields);
  if(!/\.xlsx$/i.test(file.name))throw warn('Only .xlsx or .csv is supported.');
- await window.dmLoadExcel();const book=new ExcelJS.Workbook();await book.xlsx.load(await file.arrayBuffer());
+ await window.dmLoadExcel();const book=await loadMappedWorkbook(await file.arrayBuffer());
  const sheets=book.worksheets.filter(s=>s.actualRowCount>0&&s.state!=='hidden'&&s.state!=='veryHidden');
  if(!sheets.length||(!transaction&&sheets.length!==1))throw warn('Choose a workbook with one populated worksheet for this import.');
  const primary=sheets.length===1?sheets[0]:await chooseSheet(sheets);if(!primary)return null;
  function parseSheet(sheet,fields){
- if(sheet.rowCount>5000||sheet.columnCount>100)throw warn('Workbook exceeds the supported size.');
- const rows=[];let formulas=0;
- for(let i=1;i<=sheet.rowCount;i++){
+ let lastRow=0,lastCol=0;
+ sheet.eachRow((r,i)=>{lastRow=i;r.eachCell((c,j)=>{if(!c.isMerged||c.master===c)lastCol=Math.max(lastCol,j);});});
+ if(lastRow>5000||lastCol>100)throw warn('This sheet exceeds 5,000 rows or 100 columns. Split it into smaller worksheets.');
+ const rows=[];let formulas=0;const issues=[];
+ for(let i=1;i<=lastRow;i++){
   const row=sheet.getRow(i),values=[];
-  for(let j=1;j<=sheet.columnCount;j++){
+  for(let j=1;j<=lastCol;j++){
    const c=row.getCell(j);let v=c.value;
    if(c.isMerged&&c.master!==c){values.push('');continue;}
    if(v?.formula||v?.sharedFormula){
     if(!transaction)throw warn('Paste values instead of formulas before uploading.');
-    formulas++;v=v.result;
-    if(v==null)throw warn('Recalculate and save the workbook. Missing result at '+c.address);
+    formulas++;v=c.result??v.result;
+    if(v==null){issues.push(c.address);values.push('');continue;}
    }
-   if(v?.error)throw warn('Correct the Excel error at '+c.address+' before importing.');
+   if(v?.error){
+    if(!transaction)throw warn('Correct the Excel error at '+c.address+' before importing.');
+    issues.push(c.address);values.push('');continue;
+   }
    values.push(v instanceof Date?v.toISOString().slice(0,10):typeof v==='object'?c.text||'':String(v??''));
   }
   rows.push(values);
  }
- return sheetData(rows,fields,{sheetName:sheet.name,formulas});
+ return sheetData(rows,fields,{sheetName:sheet.name,formulas,issues});
  }
  const main=parseSheet(primary,fields);
  main.related=sheets.filter(x=>x!==primary).map(sheet=>({name:sheet.name,read:fields=>parseSheet(sheet,fields)}));
@@ -125,6 +166,10 @@ function mappingDialog(data,fields,options={}){
   const columns=[];
   if(options.kind){
    d.classList.add('dm-transaction-map');
+   if(data.issues?.length){
+    const message=el('p','text-danger small','Missing or invalid Excel results at '+data.issues.slice(0,10).join(', ')+'. Recalculate, save and reopen the workbook before importing.');
+    body.append(message);
+   }
    if(data.withHeader){
     const control=el('label','dm-ops-field','Header row'),num=el('input','form-control'),apply=el('button','btn btn-outline-secondary','Use header row');
     num.type='number';num.min='1';num.value=String(data.headerRow);control.append(num);apply.type='button';
@@ -136,7 +181,7 @@ function mappingDialog(data,fields,options={}){
     };
     body.append(control,apply);
    }
-   notice.textContent=[data.sheetName,'Header row '+data.headerRow,data.rows.length+' rows',data.formulas?'Check '+data.formulas+' saved formula results before importing.':''].filter(Boolean).join(' · ');
+   notice.textContent=[data.sheetName,'Header row '+data.headerRow,data.rows.length+' rows',data.excludedTotal?'Final total excluded':'',data.formulas?'Check '+data.formulas+' saved formula results before importing.':''].filter(Boolean).join(' · ');
    for(const s of Object.values(selects))s.parentElement.hidden=true;
    const wrap=el('div','dm-form-wide dm-map-wrap'),grid=el('table','table align-middle'),h=grid.createTHead().insertRow(),tb=grid.createTBody();
    for(const title of ['Excel Header Fields','Dashmize Fields','Data Preview'])h.append(el('th','',title));
@@ -167,9 +212,9 @@ function mappingDialog(data,fields,options={}){
   let result=null,extras=[];
   function update(){
    for(const {i,choice} of columns)choice.value=fields.find(f=>Number(selects[f.key].value)===i)?.key||'';
-   const used=new Set(Object.values(selects).map(s=>Number(s.value)));extras=names.map((name,i)=>({name,i})).filter(x=>!used.has(x.i)&&data.rows.some(r=>trim(r[x.i])));unused.textContent=extras.length?'Unmapped columns: '+extras.map(x=>x.name).join(', '):'';ignore.hidden=extraDetails.hidden=!extras.length;extraWrap.replaceChildren();if(extras.length){const t=el('table','table table-sm'),h=el('thead'),r=el('tr');for(const x of extras)r.append(el('th','',x.name));h.append(r);const tb=el('tbody');for(const record of data.rows){const tr=el('tr');for(const x of extras)tr.append(el('td','',trim(record[x.i])));tb.append(tr);}t.append(h,tb);extraWrap.append(t);}check.checked=false;errors.textContent='';}
+   const used=new Set(Object.values(selects).map(s=>Number(s.value)));extras=names.map((name,i)=>({name,i})).filter(x=>!used.has(x.i)&&data.rows.some(r=>trim(r[x.i])));unused.textContent=extras.length?'Unmapped columns: '+extras.map(x=>x.name).join(', '):'';ignore.hidden=extraDetails.hidden=!extras.length;extraWrap.replaceChildren();if(extras.length){const t=el('table','table table-sm'),h=el('thead'),r=el('tr');for(const x of extras)r.append(el('th','',x.name));h.append(r);const tb=el('tbody');for(const record of data.rows.slice(0,100)){const tr=el('tr');for(const x of extras)tr.append(el('td','',trim(record[x.i])));tb.append(tr);}t.append(h,tb);extraWrap.append(t);}check.checked=false;errors.textContent='';}
   for(const s of Object.values(selects))s.addEventListener('change',update);if(templateChoice)templateChoice.onchange=()=>{const template=options.templates.find(t=>t.name===templateChoice.value);if(!template)return;for(const field of fields){const v=template.mapping[field.key];const matches=data.header.map((h,i)=>headingKey(h)===headingKey(v)&&trim(v)?i:-1).filter(i=>i>=0);selects[field.key].value=String(matches.length===1?matches[0]:-1);}update();};update();
-  f.onsubmit=async e=>{e.preventDefault();if(next.disabled)return;const ids=Object.values(selects).map(s=>Number(s.value)).filter(i=>i>=0);if(new Set(ids).size!==ids.length){errors.textContent='Map each column to only one field.';return;}if(!options.allowIncomplete&&fields.some(f=>f.required&&f.fixed==null&&!f.catalog&&Number(selects[f.key].value)<0)){errors.textContent='Map all required fields. Categories and units may be completed in the review grid.';return;}if(extras.length&&!check.checked){errors.textContent='Review or confirm the unmapped columns.';return;}
+  f.onsubmit=async e=>{e.preventDefault();if(next.disabled)return;if(options.kind&&data.rows.length>100){errors.textContent='Mapping is available for review. Split into batches of up to 100 rows for import.';return;}if(data.issues?.length){errors.textContent='Resolve missing formula values in Excel before continuing.';return;}const ids=Object.values(selects).map(s=>Number(s.value)).filter(i=>i>=0);if(new Set(ids).size!==ids.length){errors.textContent='Map each column to only one field.';return;}if(!options.allowIncomplete&&fields.some(f=>f.required&&f.fixed==null&&!f.catalog&&Number(selects[f.key].value)<0)){errors.textContent='Map all required fields. Categories and units may be completed in the review grid.';return;}if(extras.length&&!check.checked){errors.textContent='Review or confirm the unmapped columns.';return;}
    if(templateName?.value.trim()){const mapping=Object.fromEntries(fields.filter(f=>Number(selects[f.key].value)>=0).map(f=>[f.key,data.header[Number(selects[f.key].value)]]));if(Object.values(mapping).some(v=>!v||data.header.filter(h=>headingKey(h)===headingKey(v)).length!==1)){errors.textContent='Saved templates require unique, named source columns.';return;}if((options.templates||[]).some(t=>t.name===templateName.value.trim())&&!await dashmizeDeleteConfirm('Replace saved template?',templateName.value.trim()))return;next.disabled=cancel.disabled=close.disabled=true;try{await options.saveTemplate(templateName.value.trim(),mapping);}catch(e){errors.textContent='Template could not be saved. Review the name and try again.';return;}finally{next.disabled=cancel.disabled=close.disabled=false;}}
    result=data.rows.map(row=>Object.fromEntries(fields.map(f=>[f.key,f.fixed??trim(row[Number(selects[f.key].value)])])));d.close();
   };

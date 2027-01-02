@@ -71,7 +71,32 @@ function dmResEdit(k,id){
   return dmResMasterSave(r?'banquet.edit':'banquet.create',{...(r?{id:r.id}:{}),name:v.name.trim(),floor:v.floor.trim(),capacity:+v.capacity,ratePaise:Math.round(+v.rate*100),active:v.active==='yes',notes:v.notes},r?'Banquet updated successfully.':'Banquet added successfully.');
  });
 }
-function dmResourceLogs(){const k=dmResourceKind;if(k===0)return roomLogs();const logs=dmvData().activity.filter(x=>x.area===dmResourceNames[k]||k===0&&x.area==='Rooms');previewModal(dmResourceNames[k]+' · Activity Logs',dmvSimpleTable(['Date','Action','Reference','By'],logs.slice().reverse().map(x=>[dmvEscape(fbDate(x.date)),dmvEscape(x.action),dmvEscape(x.ref),dmvEscape(x.by)])));}
+async function dmMasterEvents(kind){
+ const hotel=DB_KEY;
+ if(currentUser?.role!=='Owner')return [];
+ const events=await window.dmCoreQuery('dm_audit_events',{p_hotel:hotel,p_limit:500});
+ if(DB_KEY!==hotel||currentUser?.role!=='Owner')throw Error('Workspace changed');
+ const pattern=[/^(?:core\.)?room[._]/,/^(?:core\.)?banquet[._]/,/^(?:core\.)?(?:restaurant|table)[._]/][kind];
+ return events.filter(e=>pattern.test(e.event_type)).map(e=>{
+  const id=e.details?.recordId??e.details?.roomId;
+  const ref=kind===0&&id!=null?DB.rooms.find(r=>String(r.id)===String(id))?.number:null;
+  const who=(DB.users||[]).find(u=>e.actor_id&&(u.id===e.actor_id||u.user_id===e.actor_id));
+  return [ref??(id!=null?'#'+id:'—'),new Date(e.occurred_at).toLocaleString('en-IN'),who?.name||(e.actor_id?'User '+e.actor_id.slice(0,8):'System'),roomLabel(e.event_type.replace(/^core\./,'').replaceAll('.',' ')),e.details?.revision!=null?'Revision '+e.details.revision:'—'];
+ });
+}
+async function dmResourceLogs(){
+ const k=dmResourceKind;if(k===0)return roomLogs();
+ if(!can('rooms','view'))return;
+ previewModal(dmResourceNames[k]+' · Activity Logs','<div id="dmMasterHistory">Loading history…</div>');
+ const host=byId('dmMasterHistory');
+ try{
+  const rows=await dmMasterEvents(k);
+  if(!host.isConnected)return;
+  const local=(dmvData().activity||[]).filter(x=>x.area===dmResourceNames[k]).reverse().map(x=>[x.ref,fbDate(x.date),x.by,x.action,'—']);
+  host.innerHTML=dmvSimpleTable(['Reference','Date & time','By','Activity','Details'],rows.concat(local).map(row=>row.map(dmvEscape)));
+ }catch{if(host.isConnected)host.textContent='Could not load change history. Reopen to retry.';}
+}
+
 function dmResReserve(k,id){
  if(!can('rooms','edit')||!can('bookings','create'))return;const r=dmResBy(k,id);if(!r||r.active===false)return showToast('Resource is inactive.',true);
  dmvForm(k===1?'Reserve banquet':'Reserve table',[{name:'guest',label:'Guest / event name',required:true,wide:true},{name:'phone',label:'Contact number',type:'tel'},{name:'date',label:'Date',type:'date',value:dmResourceDate,min:dmvToday(),required:true},{name:'start',label:'Start time',type:'time',value:'12:00',required:true},{name:'end',label:'End time',type:'time',value:'14:00',required:true},{name:'people',label:'Guests',type:'number',min:1,max:r.capacity,value:Math.min(2,r.capacity),required:true},{name:'rate',label:'Venue charge (₹, before tax)',type:'number',min:0,step:'0.01',value:k===1?r.rate:0,required:true},{name:'status',label:'Status',options:[['confirmed','Booked'],['in_use','In use']]},{name:'notes',label:'Requirements / notes',wide:true,type:'textarea'}],v=>{

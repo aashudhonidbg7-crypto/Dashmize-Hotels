@@ -81,5 +81,17 @@ window.supabase={createClient(){
  await map.getByRole('button',{name:'Preview'}).click();await dialog.getByText('996311').waitFor();assert(await save.isDisabled());
  await dialog.locator('input[type=checkbox]').check();assert(await save.isEnabled());await dialog.getByRole('button',{name:'Cancel'}).click();
  assert.equal(await page.evaluate(()=>qaCommands.length),2);
+ await page.evaluate(()=>{window.dmCoreQuery=async()=>{throw Error('Simulated template outage');};});
+ const filtered=new Excel.Workbook(),sheet=filtered.addWorksheet('Filtered');
+ sheet.addRow(['Front desk export']);sheet.mergeCells('A1:D1');
+ sheet.addRow(['Booking ID','Guest','Room','Stay total']);sheet.addRow(['B03','Guest A','101',{formula:'120+30',result:150}]);
+ sheet.addRow(['B04','Guest B','102',{formula:'50+80'}]);sheet.getRow(4).hidden=true;sheet.autoFilter='A2:D4';
+ await page.locator('#page-bookings .dropdown-toggle-split').first().click();await page.locator('#dmBookingExcelUpload').click();
+ await dialog.screenshot({path:'/workspace/Excel-browse.png'});
+ await dialog.locator('input[type=file]').setInputFiles({name:'filtered.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await filtered.xlsx.writeBuffer())});
+ await map.waitFor({state:'visible',timeout:5000});
+ assert((await map.innerText()).includes('D4'));assert((await map.innerText()).includes('B04'));
+ await map.getByRole('button',{name:'Preview'}).click();assert(await map.isVisible());
+ await map.getByRole('button',{name:'Cancel'}).click();
  assert.deepEqual(errors,[]);console.log('PASS: actual booking and KOT mapping dialogs, automatic header, mandatory marks, unmapped preview, saved mapping reuse, editable review and grouped command payloads (mock RPC).');
  }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -41,6 +41,7 @@ const price=v=>window.dmBulkScalar(v,2,1,1000000000);
 const localDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function build(kind,rows,fields,now=localDay()){
  const records=[],byRef=new Map();
+ if(rows.length>100)throw invalid('Split this file into batches of up to 100 rows before import.');
  for(const [i,r] of rows.entries()){
   try{
    for(const f of fields)if(f.required&&!trim(r[f.key]))throw invalid(f.label+' is required.');
@@ -94,7 +95,15 @@ window.dmOpenExcelImport=(kind,staffContext=null)=>{
   try{
    const extra=kind==='booking'?bookingReview:kotReview;
    const mappingFields=[...fields,...extra.map(f=>({...f,label:f.label+' (review only)',aliases:[f.label,...f.aliases]}))];
-   const detected=await dmReadMappedImport(file,mappingFields,true);if(!detected)return;const saved=await dmCoreQuery('dm_excel_templates',{p_hotel:hotel,p_kind:kind});
+   const detected=await dmReadMappedImport(file,mappingFields,true);if(!detected)return;let saved=[],timer;
+   try{
+    const templates=await Promise.race([
+     dmCoreQuery('dm_excel_templates',{p_hotel:hotel,p_kind:kind}),
+     new Promise(resolve=>{timer=setTimeout(()=>resolve([]),1800);})
+    ]);
+    if(Array.isArray(templates))saved=templates.filter(t=>t&&typeof t.name==='string'&&t.mapping);
+   }catch{/* Optional templates must never prevent mapping a local file. */}
+   finally{clearTimeout(timer);}
    if(!active()||!d.isConnected||seq!==mappingSeq)return;
    const values=await dmMapImportDialog(detected,mappingFields,{allowIncomplete:true,label:kind==='booking'?'booking':'KOT',kind,templates:saved,saveTemplate:(name,mapping)=>{if(!active())throw invalid('Workspace changed.');return dmCoreQuery('dm_excel_template_save',{p_hotel:hotel,p_kind:kind,p_name:name,p_mapping:mapping});}});
    if(!values||!active()||!d.isConnected||seq!==mappingSeq)return;
@@ -127,7 +136,7 @@ window.dmOpenExcelImport=(kind,staffContext=null)=>{
    }
    function validate(){try{records=build(kind,values,fields);msg.textContent=values.length+' spreadsheet rows · '+records.length+' '+(kind==='booking'?'bookings':'KOTs')+' ready for review';errors.textContent='';}catch(e){records=[];msg.textContent='Review the record below before importing.';errors.textContent=e.message;}save.disabled=busy||!records.length||uncertain||(ack.isConnected&&!approved.checked);}
    validate();
-  }catch(e){errors.textContent=e.userSafe?e.message:'Could not read or load the import mapping.';}finally{upload.value='';if(d.isConnected)lock(false);}
+  }catch(e){errors.textContent=e.userSafe?e.message:'Unable to open this file. Save an unprotected copy as .xlsx or CSV and retry.';}finally{upload.value='';if(d.isConnected)lock(false);}
  };
  f.onsubmit=async e=>{
   e.preventDefault();if(busy||save.disabled||!records.length||uncertain||!active())return;const name='Excel';const payload={sourceSystem:name,rows:records};

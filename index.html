@@ -225,7 +225,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <link rel="stylesheet" href="assets/css/44-approved-consistency.css?v=20261229-grid1">
 <link rel="stylesheet" href="assets/css/45-grid-and-workflow.css?v=20261229-workflow2">
 <link rel="stylesheet" href="assets/css/46-workspace-refinements.css?v=20261230-ai1">
-<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=workspace-0101b">
+<link rel="stylesheet" href="assets/css/47-universal-workspace.css?v=workspace-0102a">
 </head>
 <body>
 <div id="dmResumeScreen" role="status" aria-live="polite"><div class="dm-resume-spinner" aria-hidden="true"></div><span>Loading...</span><button id="dmResumeRetry" class="btn btn-outline-primary" hidden onclick="location.reload()">Retry</button></div>
@@ -475,7 +475,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="dm-resource-heading"><h4 id="dmResourceTitle" class="fw-bold mb-0">Room Management</h4><button class="dm-small-arrow" id="dmResourcePrev" onclick="dmResourceSwitch(-1)" aria-label="Previous management view" hidden><i class="bi bi-chevron-left"></i></button><button class="dm-small-arrow" id="dmResourceNext" onclick="dmResourceSwitch(1)" aria-label="Next management view"><i class="bi bi-chevron-right"></i></button></div>
         <div class="d-flex gap-2">
           <button class="btn-icon-gear" id="roomMasterBtn" onclick="dmResourceMaster()"><i class="bi bi-gear"></i> Master</button>
-          <button class="btn btn-outline-secondary" onclick="dmResourceLogs()"><i class="bi bi-clock-history"></i> Activity Logs</button>
+          <button class="btn-icon-gear" onclick="dmResourceLogs()"><i class="bi bi-clock-history"></i> Activity Logs</button>
         </div>
       </div>
       <div id="dmResourceTools"></div><div class="room-grid" id="roomGrid"></div><section id="dmResourceDetail" hidden></section>
@@ -1069,7 +1069,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/12-gst-reconciliation-core.js?v=20261228-restore2"></script>
 
 <div class="modal fade" id="v2Modal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 id="v2Title"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="v2Body"></div></div></div></div>
-<script src="assets/js/13-shared-ui-utils.js?v=20261230-1"></script>
+<script src="assets/js/13-shared-ui-utils.js?v=workspace-0102a"></script>
 <script src="assets/js/14-operations-workspaces.js?v=20261229-grid1"></script>
 
 <script src="assets/js/15-organisation-switcher.js?v=20261228-auth3"></script>
@@ -1156,7 +1156,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 <script src="assets/js/37-review-foundation.js?v=20261230-gst2"></script>
-<script src="assets/js/38-resource-management.js?v=20261231-next-rc1"></script>
+<script src="assets/js/38-resource-management.js?v=workspace-0102a"></script>
 <script src="assets/js/39-stock-procurement.js?v=20261228-auth3"></script>
 <script src="assets/js/40-finance-night-audit.js?v=20261228-auth3"></script>
 <script src="assets/js/41-workflow-integration.js?v=20261229-upload1"></script>
@@ -1172,7 +1172,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/46-responsive-navigation.js?v=20261228-auth3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="assets/js/47-cloud-backend.js?v=20261231-bookingfix1"></script>
-<script src="assets/js/48-core-operations.js?v=20261231-next-rc1"></script>
+<script src="assets/js/48-core-operations.js?v=workspace-0102a"></script>
 <script src="assets/js/49-account-polish.js?v=20261230-1"></script>
 <script src="assets/js/50-operating-modules.js?v=workspace-0101a"></script>
 <script src="assets/js/51-restored-workspaces.js?v=20261231-next-rc1"></script>
@@ -1185,11 +1185,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="assets/js/58-grid-and-workflow.js?v=workspace-0101a"></script>
 <script src="assets/js/59-document-viewer.js?v=20261230-1"></script>
 <script src="assets/js/60-universal-workspace.js?v=20261231-ui-hotfix1"></script>
-<script src="assets/js/61-bulk-editor.js?v=workspace-0101b"></script>
+<script src="assets/vendor/fflate.min.js?v=0.8.2"></script>
+<script src="assets/js/61-bulk-editor.js?v=workspace-0102a"></script>
 <script src="assets/js/62-form-standards.js?v=20261230-universal1"></script>
 <script src="assets/js/63-bank-reconciliation.js?v=20261231-ui1"></script>
 <script src="assets/js/64-gstr2b-reconciliation.js?v=20261230-gst2"></script>
-<script src="assets/js/65-excel-import.js?v=workspace-0101b"></script>
+<script src="assets/js/65-excel-import.js?v=workspace-0102a"></script>
 <script src="assets/js/66-booking-charges.js?v=20261231-rc1"></script>
 </body>
 </html>
